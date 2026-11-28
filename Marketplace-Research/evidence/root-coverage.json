@@ -1,0 +1,93 @@
+[
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/dokan-pro.php",
+    "mode": "excerpts",
+    "ranges": [
+      [
+        1,
+        180
+      ]
+    ],
+    "reason": "ترويسة الإصدار والإقلاع والتبعيات"
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/vendor/composer/installed.json",
+    "mode": "indexed",
+    "ranges": [],
+    "reason": "تحليل JSON آلي للحزم وإصداراتها وrequire/license، وليس تدقيق المكتبات"
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/functions.php",
+    "mode": "full",
+    "ranges": [
+      [
+        1,
+        57
+      ]
+    ],
+    "reason": "نقطة الدخول والثوابت وتحميل Framework"
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/style.css",
+    "mode": "excerpts",
+    "ranges": [
+      [
+        1,
+        180
+      ]
+    ],
+    "reason": "الإصدار وCSS tokens الأولية، لا كامل stylesheet"
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/classes/class-theme.php",
+    "mode": "excerpts",
+    "ranges": [
+      [
+        1,
+        130
+      ]
+    ],
+    "reason": "تحميل الوحدات وتكاملات المحرر"
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/dokan.php",
+    "mode": "full",
+    "ranges": [
+      [
+        1,
+        146
+      ]
+    ],
+    "reason": "حدود تكامل القالب والدوكان والشحن والخريطة"
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/configs/compatible-plugins.php",
+    "mode": "full",
+    "ranges": [
+      [
+        1,
+        79
+      ]
+    ],
+    "reason": "تمييز إعلان توافق عن dependency إلزامي"
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/configs/js-libraries.php",
+    "mode": "full",
+    "ranges": [
+      [
+        1,
+        213
+      ]
+    ],
+    "reason": "سجل المكتبات وحالة التحميل"
+  }
+]

@@ -1,0 +1,54 @@
+{
+  "date": "2026-11-28",
+  "matrix_rows": 246,
+  "matrix_unique_ids": 246,
+  "matrix_origin_counts": {
+    "Dokan architecture/function": 92,
+    "Dokan business/finance": 27,
+    "WoodMart": 103,
+    "External comparison": 24
+  },
+  "classification_counts": {
+    "وظائف لم يمكن التحقق منها": 17,
+    "قواعد عمل جديرة بالاعتماد": 45,
+    "مفاهيم هندسية جديرة بالاعتماد": 82,
+    "ممارسات غير مناسبة للنظام المستقل": 4,
+    "مفاهيم تحتاج إلى تحسين": 17,
+    "ممارسات تجربة مستخدم جديرة بالاعتماد": 79,
+    "وظائف تتطلب مراجع إضافية": 2
+  },
+  "source_file_records": 11641,
+  "local_review_counts": {
+    "excerpts": 396,
+    "indexed-only": 10226,
+    "binary-inventory-only": 1014,
+    "full": 5
+  },
+  "local_review_by_archive": {
+    "dokan-professional-5.2.1.zip": {
+      "excerpts": 263,
+      "indexed-only": 4511,
+      "binary-inventory-only": 159
+    },
+    "woodmart.zip": {
+      "indexed-only": 5676,
+      "binary-inventory-only": 846,
+      "excerpts": 130,
+      "full": 4
+    },
+    "woodmart.zip!woodmart/inc/plugins/woodmart-core.zip": {
+      "excerpts": 3,
+      "indexed-only": 39,
+      "binary-inventory-only": 9,
+      "full": 1
+    }
+  },
+  "remote_dokan_review_paths": 37,
+  "local_coverage_log_records": 1522,
+  "original_hashes": {
+    "dokan-professional-5.2.1.zip": "bc7318b47400e6f95d0c436b49baa9640c8d276a8017fb8ba358e7cfd9088c08",
+    "woodmart.zip": "4a0c837f965cd8249d39323c18c6409fdd5a5a32421e24b872ccb381855bcb96"
+  },
+  "original_archives_unchanged": true,
+  "errors": []
+}

@@ -1,0 +1,16 @@
+{
+  "date": "2026-11-28",
+  "expected_deliverables": 17,
+  "deliverables_present": 17,
+  "matrix_rows": 246,
+  "matrix_columns": 22,
+  "unique_ids": 246,
+  "local_source_references_checked": 1015,
+  "context_relative_references": 0,
+  "original_archive_hashes_match": {
+    "dokan-professional-5.2.1.zip": true,
+    "woodmart.zip": true
+  },
+  "errors": [],
+  "validation_scope": "Document completeness, UTF-8, CSV structure, local links, resolvable source line bounds, and unchanged source archives. No product execution, runtime/security/business correctness proof, or Mermaid rendering."
+}

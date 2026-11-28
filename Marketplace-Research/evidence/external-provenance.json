@@ -1,0 +1,97 @@
+{
+  "initial_research_date": "2026-11-24",
+  "completion_review_date": "2026-11-28",
+  "repositories": [
+    {
+      "repository": "GrapesJS/grapesjs",
+      "commit": "bf2d83cd750528cb5f4a56aa1d3f8c95b007f833",
+      "source_url": "https://github.com/GrapesJS/grapesjs/tree/bf2d83cd750528cb5f4a56aa1d3f8c95b007f833",
+      "metadata": {
+        "full_name": "GrapesJS/grapesjs",
+        "default_branch": "dev",
+        "license_api": "NOASSERTION",
+        "created": "2016-01-22T00:23:19Z",
+        "pushed": "2026-11-13T10:01:59Z",
+        "archived": false,
+        "fork": false,
+        "homepage": "https://grapesjs.com"
+      }
+    },
+    {
+      "repository": "puckeditor/puck",
+      "commit": "aea29a71a228f1b9ddf828d7659733f6872c2548",
+      "source_url": "https://github.com/puckeditor/puck/tree/aea29a71a228f1b9ddf828d7659733f6872c2548",
+      "metadata": {
+        "full_name": "puckeditor/puck",
+        "default_branch": "main",
+        "license_api": "MIT",
+        "created": "2023-06-02T12:23:41Z",
+        "pushed": "2026-11-25T10:16:29Z",
+        "archived": false,
+        "fork": false,
+        "homepage": "https://puckeditor.com"
+      }
+    },
+    {
+      "repository": "prevwong/craft.js",
+      "commit": "23f44f3208ebf78d1632ec4aa7094001f513eb41",
+      "source_url": "https://github.com/prevwong/craft.js/tree/23f44f3208ebf78d1632ec4aa7094001f513eb41",
+      "metadata": {
+        "full_name": "prevwong/craft.js",
+        "default_branch": "main",
+        "license_api": "MIT",
+        "created": "2019-06-04T18:08:50Z",
+        "pushed": "2025-02-14T09:25:28Z",
+        "archived": false,
+        "fork": false,
+        "homepage": "https://craft.js.org"
+      }
+    },
+    {
+      "repository": "bagisto/bagisto",
+      "commit": "ac4bd606e7a57061c8abe3c204addfdad8a5f526",
+      "source_url": "https://github.com/bagisto/bagisto/tree/ac4bd606e7a57061c8abe3c204addfdad8a5f526",
+      "metadata": {
+        "full_name": "bagisto/bagisto",
+        "default_branch": "2.5",
+        "license_api": "MIT",
+        "created": "2018-09-10T09:12:41Z",
+        "pushed": "2026-11-25T11:23:38Z",
+        "archived": false,
+        "fork": false,
+        "homepage": "https://bagisto.com"
+      }
+    },
+    {
+      "repository": "woocommerce/woocommerce",
+      "commit": "9a7d52a603ac7a8ef87398b703bc74442cfb25f3",
+      "source_url": "https://github.com/woocommerce/woocommerce/tree/9a7d52a603ac7a8ef87398b703bc74442cfb25f3",
+      "metadata": null
+    },
+    {
+      "repository": "medusajs/medusa",
+      "commit": "2cf5235e8d47acb274b018a9a6d94c266eeeb5d0",
+      "source_url": "https://github.com/medusajs/medusa/tree/2cf5235e8d47acb274b018a9a6d94c266eeeb5d0",
+      "metadata": null
+    },
+    {
+      "repository": "mercurjs/mercur",
+      "commit": "752e3d6ee73e437d9250bab907afe9d5d86f5757",
+      "source_url": "https://github.com/mercurjs/mercur/tree/752e3d6ee73e437d9250bab907afe9d5d86f5757",
+      "metadata": null
+    },
+    {
+      "repository": "eclipsesource/jsonforms",
+      "commit": "fe789f416c47c7e6685fcec93cea333ba9b7725e",
+      "source_url": "https://github.com/eclipsesource/jsonforms/tree/fe789f416c47c7e6685fcec93cea333ba9b7725e",
+      "metadata": null
+    }
+  ],
+  "selection": "Pinned source snapshots; branch snapshots are not certified stable releases; sources read only with GET, no clones, installs or code imports.",
+  "redirects": [
+    {
+      "requested": "https://github.com/measuredco/puck",
+      "canonical": "https://github.com/puckeditor/puck"
+    }
+  ]
+}

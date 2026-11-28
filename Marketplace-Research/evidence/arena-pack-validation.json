@@ -1,0 +1,15 @@
+{
+  "archive": "ARENA-RESEARCH-PACK.zip",
+  "members": 40,
+  "bytes": 1265902,
+  "sha256": "a9bad641719d693b954fa31685e0c202b4d4d83940645d619e0e9ab8204d0483",
+  "report_files": 17,
+  "contains_original_archives": false,
+  "contains_product_source_files": false,
+  "included_formats": [
+    "md",
+    "csv",
+    "json"
+  ],
+  "purpose": "Manual transfer of research reports and descriptive evidence only; nothing uploaded."
+}

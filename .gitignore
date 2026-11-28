@@ -1,0 +1,13 @@
+# Do not commit proprietary product archives or local secret files.
+*.zip
+*.rar
+*.7z
+*.tar
+*.gz
+.env
+.env.*
+!.env.example
+node_modules/
+vendor/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,650 @@
+[
+  {
+    "id": "EXT-01",
+    "name": "وثيقة المشروع القابلة للتحرير",
+    "source": "GrapesJS/grapesjs@bf2d83cd750528cb5f4a56aa1d3f8c95b007f833",
+    "path": "docs/modules/Storage.md",
+    "lines": "53-99",
+    "description": "حفظ JSON المشروع بدلاً من الاكتفاء بـHTML/CSS الناتج",
+    "logic": "المخرجات البصرية لا تحفظ بالضرورة نوع المكوّن وخصائص تحريره",
+    "dependencies": "Storage Manager، Project schema",
+    "entities": "مشروع، صفحة، styles",
+    "rules": "JSON أصل التحرير؛ المخرجات مشتقة",
+    "importance": "عالية للمقارنة؛ ليست قرار اعتماد منتج",
+    "complexity": "متوسطة إلى عالية كتقدير تصميمي، لا قياس تنفيذ",
+    "risks": "فقد معنى التحرير عند حفظ HTML وحده",
+    "strengths_weaknesses": "استرجاع الوثيقة جيد؛ يحتاج إصداراً وتحققاً من المراجع",
+    "reuse": "وثيقة محتوى مستقلة",
+    "independent_design": "حفظ وتحميل نفس البنية ثم توليد العرض",
+    "future_test": "round-trip يحفظ النوع والهوية والخصائص",
+    "confidence": "عالية للمصدر المحدد؛ توصية التصميم استنتاج؛ بلا تحقق تشغيلي",
+    "classification": "external-static-or-official-documentation",
+    "knowledge_class": "مفاهيم هندسية جديرة بالاعتماد",
+    "related_sources": [
+      {
+        "url": "https://github.com/GrapesJS/grapesjs/blob/bf2d83cd750528cb5f4a56aa1d3f8c95b007f833/docs/modules/Storage.md#L53"
+      }
+    ]
+  },
+  {
+    "id": "EXT-02",
+    "name": "تعريف نوع المكون ونسخته",
+    "source": "GrapesJS/grapesjs@bf2d83cd750528cb5f4a56aa1d3f8c95b007f833",
+    "path": "docs/modules/Components.md",
+    "lines": "60-146",
+    "description": "التمييز بين Component Definition وtype وinstance/model",
+    "logic": "يتعرف parser على النوع ثم يبني model مسؤولاً عن بياناته",
+    "dependencies": "Component registry، parser",
+    "entities": "نوع، instance، children",
+    "rules": "ترتيب التعرف يؤثر في النوع المختار",
+    "importance": "عالية للمقارنة؛ ليست قرار اعتماد منتج",
+    "complexity": "متوسطة إلى عالية كتقدير تصميمي، لا قياس تنفيذ",
+    "risks": "تضارب التعرف وتغير إصدارات الأنواع",
+    "strengths_weaknesses": "فصل model مفيد؛ استيراد markup ملتبس",
+    "reuse": "سجل أنواع معتمدة",
+    "independent_design": "تعريف وإصدار وهوية instance منفصلان",
+    "future_test": "رفض نوع غير معروف دون إفساد الأصل",
+    "confidence": "عالية للمصدر المحدد؛ توصية التصميم استنتاج؛ بلا تحقق تشغيلي",
+    "classification": "external-static-or-official-documentation",
+    "knowledge_class": "مفاهيم هندسية جديرة بالاعتماد",
+    "related_sources": [
+      {
+        "url": "https://github.com/GrapesJS/grapesjs/blob/bf2d83cd750528cb5f4a56aa1d3f8c95b007f833/docs/modules/Components.md#L60"
+      }
+    ]
+  },
+  {
+    "id": "EXT-03",
+    "name": "ربط البيانات بالمكونات والخصائص",
+    "source": "GrapesJS/grapesjs@bf2d83cd750528cb5f4a56aa1d3f8c95b007f833",
+    "path": "docs/modules/DataSources.md",
+    "lines": "9-17,166-174",
+    "description": "مصادر records وربط مكونات وstyles وtraits مع التحكم في التخزين",
+    "logic": "Binding specification منفصلة عن القيمة المحلولة",
+    "dependencies": "DataSource، resolver، transformers",
+    "entities": "مصدر، record، selector",
+    "rules": "قد يستبعد مصدر من project storage",
+    "importance": "عالية للمقارنة؛ ليست قرار اعتماد منتج",
+    "complexity": "متوسطة إلى عالية كتقدير تصميمي، لا قياس تنفيذ",
+    "risks": "تسرب بيانات أو snapshots قديمة",
+    "strengths_weaknesses": "مرونة المصدر جيدة؛ التفويض خارج العقد المفحوص",
+    "reuse": "binding typed وسياقي",
+    "independent_design": "مصادر مسموحة لكل متجر مع fallback",
+    "future_test": "تغيّر المصدر لا يسرب بيانات متجر آخر",
+    "confidence": "عالية للمصدر المحدد؛ توصية التصميم استنتاج؛ بلا تحقق تشغيلي",
+    "classification": "external-static-or-official-documentation",
+    "knowledge_class": "مفاهيم هندسية جديرة بالاعتماد",
+    "related_sources": [
+      {
+        "url": "https://github.com/GrapesJS/grapesjs/blob/bf2d83cd750528cb5f4a56aa1d3f8c95b007f833/docs/modules/DataSources.md#L9"
+      }
+    ]
+  },
+  {
+    "id": "EXT-04",
+    "name": "قابلية استبدال مخزن التخصيص",
+    "source": "GrapesJS/grapesjs@bf2d83cd750528cb5f4a56aa1d3f8c95b007f833",
+    "path": "packages/core/src/storage_manager/index.ts",
+    "lines": "55-71,115-143",
+    "description": "Registry لمحولات load/store",
+    "logic": "اختيار adapter لا يغير وثيقة المحتوى",
+    "dependencies": "IStorage، local/remote adapters",
+    "entities": "مشروع، storage type",
+    "rules": "نوع مخزن مسجل قبل استعماله",
+    "importance": "عالية للمقارنة؛ ليست قرار اعتماد منتج",
+    "complexity": "متوسطة إلى عالية كتقدير تصميمي، لا قياس تنفيذ",
+    "risks": "localStorage ليس حفظاً متعدد الأجهزة ولا تفويضاً",
+    "strengths_weaknesses": "عقد صغير؛ durability/security يحتاجان backend",
+    "reuse": "Persistence port مستقل",
+    "independent_design": "خدمة حفظ بإصدارات وصلاحيات مستقلة عن المحرر",
+    "future_test": "adapter جديد يمر اختبارات التوافق نفسها",
+    "confidence": "عالية للمصدر المحدد؛ توصية التصميم استنتاج؛ بلا تحقق تشغيلي",
+    "classification": "external-static-or-official-documentation",
+    "knowledge_class": "مفاهيم هندسية جديرة بالاعتماد",
+    "related_sources": [
+      {
+        "url": "https://github.com/GrapesJS/grapesjs/blob/bf2d83cd750528cb5f4a56aa1d3f8c95b007f833/packages/core/src/storage_manager/index.ts#L55"
+      }
+    ]
+  },
+  {
+    "id": "EXT-05",
+    "name": "حقول تخصيص ديناميكية",
+    "source": "puckeditor/puck@aea29a71a228f1b9ddf828d7659733f6872c2548",
+    "path": "apps/docs/pages/docs/editor/components-and-fields/dynamic-fields.mdx",
+    "lines": "5-9,90-103",
+    "description": "اختيار تكوين fields بحسب props وبحث async عند الحاجة",
+    "logic": "schema محرر متغير مع سياق الاختيار",
+    "dependencies": "Component config، resolveFields",
+    "entities": "props، fields، options",
+    "rules": "تغيير فئة قد يغير حقول التحرير",
+    "importance": "عالية للمقارنة؛ ليست قرار اعتماد منتج",
+    "complexity": "متوسطة إلى عالية كتقدير تصميمي، لا قياس تنفيذ",
+    "risks": "طلبات قديمة أو خيارات لا توافق النوع الجديد",
+    "strengths_weaknesses": "يفصل حقول التحرير عن العرض؛ يلزم ضبط التزامن",
+    "reuse": "توليد لوحة خصائص سياقية",
+    "independent_design": "Field schema يسمح بالمصادر المعتمدة",
+    "future_test": "تغيير سريع للفئة لا يثبت خيارات استجابة قديمة",
+    "confidence": "عالية للمصدر المحدد؛ توصية التصميم استنتاج؛ بلا تحقق تشغيلي",
+    "classification": "external-static-or-official-documentation",
+    "knowledge_class": "مفاهيم هندسية جديرة بالاعتماد",
+    "related_sources": [
+      {
+        "url": "https://github.com/puckeditor/puck/blob/aea29a71a228f1b9ddf828d7659733f6872c2548/apps/docs/pages/docs/editor/components-and-fields/dynamic-fields.mdx#L5"
+      }
+    ]
+  },
+  {
+    "id": "EXT-06",
+    "name": "حل المحتوى الديناميكي للعرض",
+    "source": "puckeditor/puck@aea29a71a228f1b9ddf828d7659733f6872c2548",
+    "path": "apps/docs/pages/docs/editor/data-and-rendering/dynamic-props.mdx",
+    "lines": "5-9,68-122",
+    "description": "resolveData يغير props ويحدد read-only ويقلل الطلبات المكلفة",
+    "logic": "فصل مدخل المحرر عن نتيجة API",
+    "dependencies": "API معتمد، Component config",
+    "entities": "binding، props محلولة",
+    "rules": "لا يطلب محتوى مكلفاً إلا عند تغير مدخله عند تطبيق الحارس",
+    "importance": "عالية للمقارنة؛ ليست قرار اعتماد منتج",
+    "complexity": "متوسطة إلى عالية كتقدير تصميمي، لا قياس تنفيذ",
+    "risks": "read-only بصري لا يمنع تزوير payload",
+    "strengths_weaknesses": "عقد مفيد؛ الكاش والتفويض والتعامل مع الأخطاء خارجه",
+    "reuse": "View models تجارية للبطاقات",
+    "independent_design": "السعر من المحرك التجاري لا من وثيقة template",
+    "future_test": "منتج غير متاح يظهر fallback ولا يصبح قابلاً للشراء",
+    "confidence": "عالية للمصدر المحدد؛ توصية التصميم استنتاج؛ بلا تحقق تشغيلي",
+    "classification": "external-static-or-official-documentation",
+    "knowledge_class": "مفاهيم هندسية جديرة بالاعتماد",
+    "related_sources": [
+      {
+        "url": "https://github.com/puckeditor/puck/blob/aea29a71a228f1b9ddf828d7659733f6872c2548/apps/docs/pages/docs/editor/data-and-rendering/dynamic-props.mdx#L5"
+      }
+    ]
+  },
+  {
+    "id": "EXT-07",
+    "name": "مهاجرات محتوى المكونات",
+    "source": "puckeditor/puck@aea29a71a228f1b9ddf828d7659733f6872c2548",
+    "path": "apps/docs/pages/docs/editor/migrations/data-migration.mdx",
+    "lines": "3-36",
+    "description": "أثر تغيير props في البيانات القديمة وأدوات التحويل",
+    "logic": "تطور Component schema منفصل عن بيانات المنشورات المحفوظة",
+    "dependencies": "Versioning، transformProps",
+    "entities": "وثيقة، props، revision",
+    "rules": "إعادة تسمية prop قد تكسر العرض القديم",
+    "importance": "عالية للمقارنة؛ ليست قرار اعتماد منتج",
+    "complexity": "متوسطة إلى عالية كتقدير تصميمي، لا قياس تنفيذ",
+    "risks": "ترحيل صامت أو غير قابل للعكس",
+    "strengths_weaknesses": "توثيق كسر التوافق جيد؛ استراتيجية النسخ مسؤولية التطبيق",
+    "reuse": "schema versions ومهاجرات معلنة",
+    "independent_design": "معاينة ترحيل والاحتفاظ بنسخة أصلية",
+    "future_test": "نفس الترحيل مرتين لا يغير الناتج ثانية",
+    "confidence": "عالية للمصدر المحدد؛ توصية التصميم استنتاج؛ بلا تحقق تشغيلي",
+    "classification": "external-static-or-official-documentation",
+    "knowledge_class": "مفاهيم هندسية جديرة بالاعتماد",
+    "related_sources": [
+      {
+        "url": "https://github.com/puckeditor/puck/blob/aea29a71a228f1b9ddf828d7659733f6872c2548/apps/docs/pages/docs/editor/migrations/data-migration.mdx#L3"
+      }
+    ]
+  },
+  {
+    "id": "EXT-08",
+    "name": "معاينة الشاشات وعزل الأنماط",
+    "source": "puckeditor/puck@aea29a71a228f1b9ddf828d7659733f6872c2548",
+    "path": "apps/docs/pages/docs/editor/customize/viewports.mdx",
+    "lines": "1-18,38-59",
+    "description": "iframe للمعاينة قابل لتغيير الأبعاد وعزل styles",
+    "logic": "Viewport simulation يختلف عن device runtime",
+    "dependencies": "Preview renderer، iframe",
+    "entities": "viewport، dimensions",
+    "rules": "إلغاء iframe يلغي عزل style أيضاً",
+    "importance": "عالية للمقارنة؛ ليست قرار اعتماد منتج",
+    "complexity": "متوسطة إلى عالية كتقدير تصميمي، لا قياس تنفيذ",
+    "risks": "المعاينة لا تختبر touch/keyboard/reader",
+    "strengths_weaknesses": "مفيد للتحرير؛ ليس برهان تجاوب فعلي",
+    "reuse": "معاينة متعددة الشاشات",
+    "independent_design": "Renderer مستقل مع فحص أجهزة لاحق",
+    "future_test": "RTL والهاتف ولوحة المفاتيح تعمل في QA فعلي لاحق",
+    "confidence": "عالية للمصدر المحدد؛ توصية التصميم استنتاج؛ بلا تحقق تشغيلي",
+    "classification": "external-static-or-official-documentation",
+    "knowledge_class": "ممارسات تجربة مستخدم جديرة بالاعتماد",
+    "related_sources": [
+      {
+        "url": "https://github.com/puckeditor/puck/blob/aea29a71a228f1b9ddf828d7659733f6872c2548/apps/docs/pages/docs/editor/customize/viewports.mdx#L1"
+      }
+    ]
+  },
+  {
+    "id": "EXT-09",
+    "name": "صلاحيات أدوات التحرير متعددة المستويات",
+    "source": "puckeditor/puck@aea29a71a228f1b9ddf828d7659733f6872c2548",
+    "path": "apps/docs/pages/docs/editor/api-reference/permissions.mdx",
+    "lines": "1-15,22-55",
+    "description": "Global/type/instance editor permissions",
+    "logic": "قرار تمكين feature داخل المحرر مستقل عن حق الحفظ والنشر",
+    "dependencies": "Permissions config، backend authorization",
+    "entities": "مستخدم، component، action",
+    "rules": "حذف/سحب/تحرير يمكن تعطيلها",
+    "importance": "عالية للمقارنة؛ ليست قرار اعتماد منتج",
+    "complexity": "متوسطة إلى عالية كتقدير تصميمي، لا قياس تنفيذ",
+    "risks": "لا يعادل تعطيل الزر authorization",
+    "strengths_weaknesses": "تحكم دقيق؛ يلزم تكرار السياسة في boundary آمن",
+    "reuse": "فصل تحرير المحتوى عن نشره",
+    "independent_design": "Capability على instance وفحص مستقل لحفظ الوثيقة",
+    "future_test": "طلب API مباشر يفشل حتى لو تم تجاوز واجهة المحرر",
+    "confidence": "عالية للمصدر المحدد؛ توصية التصميم استنتاج؛ بلا تحقق تشغيلي",
+    "classification": "external-static-or-official-documentation",
+    "knowledge_class": "مفاهيم تحتاج إلى تحسين",
+    "related_sources": [
+      {
+        "url": "https://github.com/puckeditor/puck/blob/aea29a71a228f1b9ddf828d7659733f6872c2548/apps/docs/pages/docs/editor/api-reference/permissions.mdx#L1"
+      }
+    ]
+  },
+  {
+    "id": "EXT-10",
+    "name": "Serialization بمراجع أنواع معتمدة",
+    "source": "prevwong/craft.js@23f44f3208ebf78d1632ec4aa7094001f513eb41",
+    "path": "packages/core/src/utils/serializeNode.tsx",
+    "lines": "8-46",
+    "description": "تحويل نوع المكون إلى resolvedName واستبعاد props الدوال",
+    "logic": "الوثيقة بيانات تشير إلى registry وليست كوداً منقولاً",
+    "dependencies": "Resolver، serialize/deserialize",
+    "entities": "Node، type، props",
+    "rules": "لا تحفظ function كبيانات props",
+    "importance": "عالية للمقارنة؛ ليست قرار اعتماد منتج",
+    "complexity": "متوسطة إلى عالية كتقدير تصميمي، لا قياس تنفيذ",
+    "risks": "اسم نوع مفقود أو registry متغير يكسر الاستعادة",
+    "strengths_weaknesses": "معنى الأنواع محفوظ؛ لا يثبت validation أمنياً",
+    "reuse": "Data document لا يحتوي تنفيذ المكون",
+    "independent_design": "Resolver whitelist مع نسخة نوع",
+    "future_test": "استيراد مرجع غير موجود يعطي خطأ قابل للاسترداد",
+    "confidence": "عالية للمصدر المحدد؛ توصية التصميم استنتاج؛ بلا تحقق تشغيلي",
+    "classification": "external-static-or-official-documentation",
+    "knowledge_class": "مفاهيم هندسية جديرة بالاعتماد",
+    "related_sources": [
+      {
+        "url": "https://github.com/prevwong/craft.js/blob/23f44f3208ebf78d1632ec4aa7094001f513eb41/packages/core/src/utils/serializeNode.tsx#L8"
+      }
+    ]
+  },
+  {
+    "id": "EXT-11",
+    "name": "قيود تركيب المناطق والمكونات",
+    "source": "prevwong/craft.js@23f44f3208ebf78d1632ec4aa7094001f513eb41",
+    "path": "site/docs/concepts/user-components.md",
+    "lines": "19-46,128-144,243-258",
+    "description": "قواعد drag/drop وlinked nodes وقيم افتراضية مسجلة",
+    "logic": "قابلية التحرير تخضع لعقد region/node",
+    "dependencies": "User components، Canvas nodes",
+    "entities": "Node، linked region، default props",
+    "rules": "ليس كل child مكوناً مستقلاً قابلاً للتحرير دون Node",
+    "importance": "عالية للمقارنة؛ ليست قرار اعتماد منتج",
+    "complexity": "متوسطة إلى عالية كتقدير تصميمي، لا قياس تنفيذ",
+    "risks": "نقل مكوّن إلى موضع محظور أو ضياع قيم افتراضية",
+    "strengths_weaknesses": "تحكم تركيبي قوي؛ بناء editor shell مطلوب",
+    "reuse": "slots وقواعد nesting",
+    "independent_design": "مواضع محددة للمكون التجاري الحساس",
+    "future_test": "لا يسمح بحذف حقول دفع واجبة أو تركيبها في موضع غير صالح",
+    "confidence": "عالية للمصدر المحدد؛ توصية التصميم استنتاج؛ بلا تحقق تشغيلي",
+    "classification": "external-static-or-official-documentation",
+    "knowledge_class": "مفاهيم هندسية جديرة بالاعتماد",
+    "related_sources": [
+      {
+        "url": "https://github.com/prevwong/craft.js/blob/23f44f3208ebf78d1632ec4aa7094001f513eb41/site/docs/concepts/user-components.md#L19"
+      }
+    ]
+  },
+  {
+    "id": "EXT-12",
+    "name": "فصل مسودة تخصيص القسم عن المنشور",
+    "source": "bagisto/bagisto@ac4bd606e7a57061c8abe3c204addfdad8a5f526",
+    "path": "packages/Webkul/Theme/src/Repositories/SectionRepository.php",
+    "lines": "146-236",
+    "description": "saveDraft وpublishDraft مع prepareForStorage/sanitize",
+    "logic": "draft options مستقلة عن options العامة",
+    "dependencies": "Section type، translations، sanitizer",
+    "entities": "Section، draft، locale",
+    "rules": "النشر يرقّي drafts اللغات في المسار المعاين",
+    "importance": "عالية للمقارنة؛ ليست قرار اعتماد منتج",
+    "complexity": "متوسطة إلى عالية كتقدير تصميمي، لا قياس تنفيذ",
+    "risks": "لم يثبت publish ذري لمجموعة صفحات كاملة",
+    "strengths_weaknesses": "فصل جيد؛ revision history والتعارض غير محسومين",
+    "reuse": "Publication boundary مستقل",
+    "independent_design": "Draft/revision/publish بعقد آمن",
+    "future_test": "فشل النشر لا يظهر نصف تعديل للزائر",
+    "confidence": "عالية للمصدر المحدد؛ توصية التصميم استنتاج؛ بلا تحقق تشغيلي",
+    "classification": "external-static-or-official-documentation",
+    "knowledge_class": "مفاهيم هندسية جديرة بالاعتماد",
+    "related_sources": [
+      {
+        "url": "https://github.com/bagisto/bagisto/blob/ac4bd606e7a57061c8abe3c204addfdad8a5f526/packages/Webkul/Theme/src/Repositories/SectionRepository.php#L146"
+      }
+    ]
+  },
+  {
+    "id": "EXT-13",
+    "name": "نطاق تخصيص حسب القناة والثيم واللغة",
+    "source": "bagisto/bagisto@ac4bd606e7a57061c8abe3c204addfdad8a5f526",
+    "path": "packages/Webkul/Theme/src/Models/Section.php",
+    "lines": "79-125",
+    "description": "Section يملك channel_id وtheme_code وحقولاً مترجمة",
+    "logic": "Scope جزء من هوية التخصيص",
+    "dependencies": "Channel، Theme، translation store",
+    "entities": "Section، channel، theme، locale",
+    "rules": "خيار المنشور يختلف عن draft وترتيبه",
+    "importance": "عالية للمقارنة؛ ليست قرار اعتماد منتج",
+    "complexity": "متوسطة إلى عالية كتقدير تصميمي، لا قياس تنفيذ",
+    "risks": "ربط تخصيص بواجهة قناة أخرى",
+    "strengths_weaknesses": "ملكية صريحة؛ tenancy marketplace يحتاج توسعة مستقلة",
+    "reuse": "تخصيص scoped",
+    "independent_design": "فصل store/channel/theme/locale في عقد القراءة",
+    "future_test": "تغيير لغة متجر لا يغير قناة أخرى",
+    "confidence": "عالية للمصدر المحدد؛ توصية التصميم استنتاج؛ بلا تحقق تشغيلي",
+    "classification": "external-static-or-official-documentation",
+    "knowledge_class": "مفاهيم هندسية جديرة بالاعتماد",
+    "related_sources": [
+      {
+        "url": "https://github.com/bagisto/bagisto/blob/ac4bd606e7a57061c8abe3c204addfdad8a5f526/packages/Webkul/Theme/src/Models/Section.php#L79"
+      }
+    ]
+  },
+  {
+    "id": "EXT-14",
+    "name": "سجل أنواع أقسام قابل للتوسعة",
+    "source": "bagisto/bagisto@ac4bd606e7a57061c8abe3c204addfdad8a5f526",
+    "path": "packages/Webkul/Theme/src/SectionSchema.php",
+    "lines": "47-81,110-128",
+    "description": "قراءة أنواع theme وحسم أول تعريف صالح وتخطي تعريف غير صالح",
+    "logic": "Schema registry كحد امتداد",
+    "dependencies": "SectionType contract، Theme config",
+    "entities": "Type، field schema",
+    "rules": "أول code يفوز؛ fallback للأنواع الأساسية",
+    "importance": "عالية للمقارنة؛ ليست قرار اعتماد منتج",
+    "complexity": "متوسطة إلى عالية كتقدير تصميمي، لا قياس تنفيذ",
+    "risks": "تعارض code أو fallback يخفي فقد مكوّن",
+    "strengths_weaknesses": "فشل معزول مفيد؛ يلزم إظهار diagnostic",
+    "reuse": "Extension registry versioned",
+    "independent_design": "تعريف يعلن الهوية والتوافق والتبعيات",
+    "future_test": "نوع فاسد لا يعطل باقي المكتبة ويظهر سبب رفضه",
+    "confidence": "عالية للمصدر المحدد؛ توصية التصميم استنتاج؛ بلا تحقق تشغيلي",
+    "classification": "external-static-or-official-documentation",
+    "knowledge_class": "مفاهيم هندسية جديرة بالاعتماد",
+    "related_sources": [
+      {
+        "url": "https://github.com/bagisto/bagisto/blob/ac4bd606e7a57061c8abe3c204addfdad8a5f526/packages/Webkul/Theme/src/SectionSchema.php#L47"
+      }
+    ]
+  },
+  {
+    "id": "EXT-15",
+    "name": "حقول عرض قائمة منتجات مرتبطة بالكتالوج",
+    "source": "bagisto/bagisto@ac4bd606e7a57061c8abe3c204addfdad8a5f526",
+    "path": "packages/Webkul/Theme/src/Sections/ProductCarousel.php",
+    "lines": "26-59",
+    "description": "عنوان وfilters من خيارات sorting/category/limit",
+    "logic": "خيار العرض يعلن query intent بدلاً من امتلاك الكتالوج",
+    "dependencies": "Product toolbar، category options، product API",
+    "entities": "Carousel، filters، catalog query",
+    "rules": "مصدر sorting يحدد الخيارات المتاحة",
+    "importance": "عالية للمقارنة؛ ليست قرار اعتماد منتج",
+    "complexity": "متوسطة إلى عالية كتقدير تصميمي، لا قياس تنفيذ",
+    "risks": "استعلام غير محدود أو لا يراعي visibility",
+    "strengths_weaknesses": "schema واضح؛ scope/limits يجب فرضها بالخادم",
+    "reuse": "Query contract للواجهة",
+    "independent_design": "منع المتصفح من طلب حقول خاصة أو نتائج خارج النطاق",
+    "future_test": "فلتر محفوظ يبقى مقيداً بحدود الخادم والمتجر",
+    "confidence": "عالية للمصدر المحدد؛ توصية التصميم استنتاج؛ بلا تحقق تشغيلي",
+    "classification": "external-static-or-official-documentation",
+    "knowledge_class": "مفاهيم هندسية جديرة بالاعتماد",
+    "related_sources": [
+      {
+        "url": "https://github.com/bagisto/bagisto/blob/ac4bd606e7a57061c8abe3c204addfdad8a5f526/packages/Webkul/Theme/src/Sections/ProductCarousel.php#L26"
+      }
+    ]
+  },
+  {
+    "id": "EXT-16",
+    "name": "فصل Data schema عن UI schema",
+    "source": "eclipsesource/jsonforms@fe789f416c47c7e6685fcec93cea333ba9b7725e",
+    "path": "https://jsonforms.io/docs/tutorial/custom-renderers/",
+    "lines": "صفحة HTML حية؛ لا أسطر ZIP",
+    "description": "سجل renderers مع testers مرتبة",
+    "logic": "اختيار control من schema دون ربط بياناته بتطبيق بصري واحد",
+    "dependencies": "Schema، UI schema، renderer registry",
+    "entities": "Field، renderer، rank",
+    "rules": "renderer المناسب يختار وفق applicability",
+    "importance": "عالية للمقارنة؛ ليست قرار اعتماد منتج",
+    "complexity": "متوسطة إلى عالية كتقدير تصميمي، لا قياس تنفيذ",
+    "risks": "تعادل رتبة أو renderer لا يطبق validation",
+    "strengths_weaknesses": "قابل لإعادة الاستخدام؛ لا يغني عن validation server",
+    "reuse": "نواة نموذج خيارات مستقلة",
+    "independent_design": "المجال يعلن constraints والواجهة تختار control",
+    "future_test": "نفس schema يعمل مع مجموعتي controls دون تغيير قواعده",
+    "confidence": "عالية للمصدر المحدد؛ توصية التصميم استنتاج؛ بلا تحقق تشغيلي",
+    "classification": "external-static-or-official-documentation",
+    "knowledge_class": "مفاهيم هندسية جديرة بالاعتماد",
+    "related_sources": [
+      {
+        "url": "https://jsonforms.io/docs/tutorial/custom-renderers/"
+      }
+    ]
+  },
+  {
+    "id": "EXT-17",
+    "name": "شروط إظهار وتمكين خيارات التخصيص",
+    "source": "eclipsesource/jsonforms@fe789f416c47c7e6685fcec93cea333ba9b7725e",
+    "path": "packages/core/src/util/runtime.ts",
+    "lines": "65-94,121-158",
+    "description": "تقييم scope/condition ثم أثر SHOW/HIDE/ENABLE/DISABLE",
+    "logic": "أثر العرض منفصل عن حقيقة صلاحية القيمة",
+    "dependencies": "AJV، UI schema، scope resolver",
+    "entities": "Rule، scope، value",
+    "rules": "failWhenUndefined يؤثر في مطابقة القيمة الغائبة",
+    "importance": "عالية للمقارنة؛ ليست قرار اعتماد منتج",
+    "complexity": "متوسطة إلى عالية كتقدير تصميمي، لا قياس تنفيذ",
+    "risks": "إخفاء أو تعطيل control لا يمنع حفظ قيمة محظورة",
+    "strengths_weaknesses": "منطق قابل للتفسير؛ authorization ليس ضمنه",
+    "reuse": "Conditions schema صريحة",
+    "independent_design": "policy محلية للعرض وتحقيق تجاري مستقل",
+    "future_test": "غياب القيمة لا ينشط شرطاً خلاف السياسة المعلنة",
+    "confidence": "عالية للمصدر المحدد؛ توصية التصميم استنتاج؛ بلا تحقق تشغيلي",
+    "classification": "external-static-or-official-documentation",
+    "knowledge_class": "مفاهيم تحتاج إلى تحسين",
+    "related_sources": [
+      {
+        "url": "https://github.com/eclipsesource/jsonforms/blob/fe789f416c47c7e6685fcec93cea333ba9b7725e/packages/core/src/util/runtime.ts#L65"
+      }
+    ]
+  },
+  {
+    "id": "EXT-18",
+    "name": "فصل كيان الطلب عن مخزن HPOS",
+    "source": "woocommerce/woocommerce@9a7d52a603ac7a8ef87398b703bc74442cfb25f3",
+    "path": "plugins/woocommerce/src/Internal/DataStores/Orders/OrdersTableDataStore.php",
+    "lines": "244-265,3625-3704",
+    "description": "orders/addresses/operational/meta مع parent/refund وitems",
+    "logic": "واجهة الكيان لا تساوي شكل التخزين الفيزيائي",
+    "dependencies": "WP DB، WC CRUD، HPOS datastore",
+    "entities": "Order، Address، metadata، Item",
+    "rules": "لا يفترض wp_posts لكل الطلبات",
+    "importance": "عالية للمقارنة؛ ليست قرار اعتماد منتج",
+    "complexity": "متوسطة إلى عالية كتقدير تصميمي، لا قياس تنفيذ",
+    "risks": "snapshot حديث لا يثبت توافقه مع Pro المحلي",
+    "strengths_weaknesses": "حد تخزين واضح؛ مازال WP coupling",
+    "reuse": "Persistence contracts",
+    "independent_design": "كيان طلب بمستودع خلف boundary مستقل",
+    "future_test": "تبديل مخزن لا يغير ربط الأب والأبناء أو إجمالي الطلب",
+    "confidence": "عالية للمصدر المحدد؛ توصية التصميم استنتاج؛ بلا تحقق تشغيلي",
+    "classification": "external-static-or-official-documentation",
+    "knowledge_class": "مفاهيم هندسية جديرة بالاعتماد",
+    "related_sources": [
+      {
+        "url": "https://github.com/woocommerce/woocommerce/blob/9a7d52a603ac7a8ef87398b703bc74442cfb25f3/plugins/woocommerce/src/Internal/DataStores/Orders/OrdersTableDataStore.php#L244"
+      }
+    ]
+  },
+  {
+    "id": "EXT-19",
+    "name": "التحقق من الإجمالي الموافق عليه",
+    "source": "woocommerce/woocommerce@9a7d52a603ac7a8ef87398b703bc74442cfb25f3",
+    "path": "plugins/woocommerce/src/StoreApi/Routes/V1/Checkout.php",
+    "lines": "117-121",
+    "description": "schema expected_total كعدد وحدات عملة صغرى نصي",
+    "logic": "منع تحصيل إجمالي تغير دون تأكيد العميل وفق عقد المسار",
+    "dependencies": "Store API، server cart totals",
+    "entities": "Checkout، price confirmation",
+    "rules": "schema digits-only؛ يصف رفض الإجمالي المخالف",
+    "importance": "عالية للمقارنة؛ ليست قرار اعتماد منتج",
+    "complexity": "متوسطة إلى عالية كتقدير تصميمي، لا قياس تنفيذ",
+    "risks": "لم تتبع كل فروع تنفيذ checkout أو نسخة Woo المقترنة",
+    "strengths_weaknesses": "عقد صريح مفيد؛ إثبات end-to-end يحتاج تتبع أوسع",
+    "reuse": "سعر مؤكد من الخادم",
+    "independent_design": "Confirmation version مرتبط بالتسعير النهائي",
+    "future_test": "تغير السعر بين العرض والدفع يعيد موافقة العميل",
+    "confidence": "عالية للمصدر المحدد؛ توصية التصميم استنتاج؛ بلا تحقق تشغيلي",
+    "classification": "external-static-or-official-documentation",
+    "knowledge_class": "مفاهيم هندسية جديرة بالاعتماد",
+    "related_sources": [
+      {
+        "url": "https://github.com/woocommerce/woocommerce/blob/9a7d52a603ac7a8ef87398b703bc74442cfb25f3/plugins/woocommerce/src/StoreApi/Routes/V1/Checkout.php#L117"
+      }
+    ]
+  },
+  {
+    "id": "EXT-20",
+    "name": "إعادة محاولة الرد بقفل وسجل مراحل",
+    "source": "medusajs/medusa@2cf5235e8d47acb274b018a9a6d94c266eeeb5d0",
+    "path": "packages/modules/payment/src/services/payment-module.ts",
+    "lines": "1005-1056,1089-1155",
+    "description": "قفل دفع وإعادة حساب السقف ومطابقة مفتاح الطلب بالمبلغ",
+    "logic": "هوية العملية وحجز سقفها منفصلان عن workflow الأعلى",
+    "dependencies": "Payment DB transaction، provider idempotency",
+    "entities": "Payment، capture، refund، attempt",
+    "rules": "نفس المفتاح لا يستخدم لمبلغ مختلف؛ حالة pending تختلف عن succeeded",
+    "importance": "عالية للمقارنة؛ ليست قرار اعتماد منتج",
+    "complexity": "متوسطة إلى عالية كتقدير تصميمي، لا قياس تنفيذ",
+    "risks": "فحص workflow المبكر وسلوك المزود يحدان ضمان end-to-end",
+    "strengths_weaknesses": "قفل ومفتاح قويان؛ اختبار كامل السلسلة ضروري",
+    "reuse": "حجز مالي ومحاولة موثقة",
+    "independent_design": "لا يعد نجاح service وحده نجاح دورة API كاملة",
+    "future_test": "refund متزامن أو مكرر لا يتجاوز المقبوض",
+    "confidence": "عالية للمصدر المحدد؛ توصية التصميم استنتاج؛ بلا تحقق تشغيلي",
+    "classification": "external-static-or-official-documentation",
+    "knowledge_class": "قواعد عمل جديرة بالاعتماد",
+    "related_sources": [
+      {
+        "url": "https://github.com/medusajs/medusa/blob/2cf5235e8d47acb274b018a9a6d94c266eeeb5d0/packages/modules/payment/src/services/payment-module.ts#L1005"
+      }
+    ]
+  },
+  {
+    "id": "EXT-21",
+    "name": "عكس الصرف ككيان مستقل",
+    "source": "mercurjs/mercur@752e3d6ee73e437d9250bab907afe9d5d86f5757",
+    "path": "packages/core/src/modules/payout/models/payout-reversal.ts",
+    "lines": "6-34",
+    "description": "PayoutReversal يربط payout/refund وله قيد فريد جزئي",
+    "logic": "فصل رد العميل عن عكس التزام البائع",
+    "dependencies": "Payout model، refund reference، migrations",
+    "entities": "Payout، reversal، currency",
+    "rules": "مرجع refund غير المحذوف فريد وفق التعريف",
+    "importance": "عالية للمقارنة؛ ليست قرار اعتماد منتج",
+    "complexity": "متوسطة إلى عالية كتقدير تصميمي، لا قياس تنفيذ",
+    "risks": "تعريف قيد لا يثبت تحويل مزود أو حماية كل الاستدعاءات",
+    "strengths_weaknesses": "هوية علاقة واضحة؛ split payouts الآلية enterprise منفصلة",
+    "reuse": "Reversal مرتبط بأصل مالي",
+    "independent_design": "قيد عكس مستقل ومطابقة بمرجع الرد",
+    "future_test": "نفس refund لا يعكس صرف البائع مرتين",
+    "confidence": "عالية للمصدر المحدد؛ توصية التصميم استنتاج؛ بلا تحقق تشغيلي",
+    "classification": "external-static-or-official-documentation",
+    "knowledge_class": "قواعد عمل جديرة بالاعتماد",
+    "related_sources": [
+      {
+        "url": "https://github.com/mercurjs/mercur/blob/752e3d6ee73e437d9250bab907afe9d5d86f5757/packages/core/src/modules/payout/models/payout-reversal.ts#L6"
+      }
+    ]
+  },
+  {
+    "id": "EXT-22",
+    "name": "قرار عمولة مرتبط بالمصدر والسطر",
+    "source": "mercurjs/mercur@752e3d6ee73e437d9250bab907afe9d5d86f5757",
+    "path": "packages/core/src/modules/commission/models/commission-line.ts",
+    "lines": "3-25",
+    "description": "CommissionLine بمبلغ ونسبة وقاعدة ومصدر وصنف/شحن",
+    "logic": "نتيجة السياسة بيانات قابلة للفحص",
+    "dependencies": "Commission service، provider، rate/rule",
+    "entities": "CommissionLine، item، shipping method",
+    "rules": "مصدر القرار يسجل مع قيمته",
+    "importance": "عالية للمقارنة؛ ليست قرار اعتماد منتج",
+    "complexity": "متوسطة إلى عالية كتقدير تصميمي، لا قياس تنفيذ",
+    "risks": "upsert يحذف سطوراً سابقة؛ ليس audit immutable تلقائياً",
+    "strengths_weaknesses": "تفسير جيد؛ التاريخ الدفتري يحتاج طبقة مستقلة",
+    "reuse": "Decision snapshot",
+    "independent_design": "إصدار ومصدر وحفظ عكس/تصحيح بدل محو التاريخ المالي",
+    "future_test": "تغير السياسة لا يعيد كتابة قيد تاريخي بصمت",
+    "confidence": "عالية للمصدر المحدد؛ توصية التصميم استنتاج؛ بلا تحقق تشغيلي",
+    "classification": "external-static-or-official-documentation",
+    "knowledge_class": "قواعد عمل جديرة بالاعتماد",
+    "related_sources": [
+      {
+        "url": "https://github.com/mercurjs/mercur/blob/752e3d6ee73e437d9250bab907afe9d5d86f5757/packages/core/src/modules/commission/models/commission-line.ts#L3"
+      }
+    ]
+  },
+  {
+    "id": "EXT-23",
+    "name": "قابلية نقل القالب مع اعتمادات معلنة",
+    "source": "WoodMart official docs",
+    "path": "https://woodmarttheme.com/docs/export-and-import-headers/",
+    "lines": "صفحة HTML حية؛ لا أسطر ZIP",
+    "description": "ملف Header JSON لا يحمل القوائم وHTML blocks المشار إليها",
+    "logic": "البنية قابلة للنقل مع مراجع تحتاج إعادة ربط",
+    "dependencies": "Template manifest، asset/content IDs",
+    "entities": "Header، menu، content block",
+    "rules": "لا يعتبر غياب المرجع نجاح استيراد كامل",
+    "importance": "عالية للمقارنة؛ ليست قرار اعتماد منتج",
+    "complexity": "متوسطة إلى عالية كتقدير تصميمي، لا قياس تنفيذ",
+    "risks": "روابط مفقودة أو موارد غير مرخصة للنقل",
+    "strengths_weaknesses": "فصل تعريف عن مورد؛ portability محدودة بلا manifest",
+    "reuse": "Import validation",
+    "independent_design": "قائمة اعتمادات ونطاق كتابة ومعاينة فروق",
+    "future_test": "استيراد رأس بكتلة مفقودة يوقف النشر ويشرح السبب",
+    "confidence": "عالية للمصدر المحدد؛ توصية التصميم استنتاج؛ بلا تحقق تشغيلي",
+    "classification": "external-static-or-official-documentation",
+    "knowledge_class": "مفاهيم هندسية جديرة بالاعتماد",
+    "related_sources": [
+      {
+        "url": "https://woodmarttheme.com/docs/export-and-import-headers/"
+      }
+    ]
+  },
+  {
+    "id": "EXT-24",
+    "name": "تمييز feature الحديثة عن الحزمة الأصلية",
+    "source": "WoodMart official docs",
+    "path": "https://woodmarttheme.com/whats-new/changelog/",
+    "lines": "صفحة HTML حية؛ لا أسطر ZIP",
+    "description": "Loop Item في8.4.0 مقابل Dynamic Content العامة في8.5.0",
+    "logic": "تاريخ الميزة جزء من الإثبات",
+    "dependencies": "Changelog، local version header",
+    "entities": "Version، feature availability",
+    "rules": "8.4.1 لا يثبت محرر binding العام الحديث",
+    "importance": "عالية للمقارنة؛ ليست قرار اعتماد منتج",
+    "complexity": "متوسطة إلى عالية كتقدير تصميمي، لا قياس تنفيذ",
+    "risks": "نقل دليل إصدار أحدث إلى حكم على الإصدار المحلي",
+    "strengths_weaknesses": "تتبع الإصدار يمنع false positives",
+    "reuse": "Capability version map",
+    "independent_design": "مصدر ونسخة لكل feature مع unknown واضح",
+    "future_test": "لا تمنح نسخة قديمة capability استناداً لوثيقة حديثة",
+    "confidence": "عالية للمصدر المحدد؛ توصية التصميم استنتاج؛ بلا تحقق تشغيلي",
+    "classification": "external-static-or-official-documentation",
+    "knowledge_class": "وظائف تتطلب مراجع إضافية",
+    "related_sources": [
+      {
+        "url": "https://woodmarttheme.com/whats-new/changelog/"
+      }
+    ]
+  }
+]

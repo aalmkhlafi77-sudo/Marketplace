@@ -1,0 +1,1226 @@
+[
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/includes/Upgrade/Upgraders/V_3_2_4.php",
+    "kind": "create_table",
+    "lines": [
+      22
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/includes/Install/Installer.php",
+    "kind": "create_table",
+    "lines": [
+      47,
+      57,
+      84
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/includes/Admin/License/RestController.php",
+    "kind": "rest_route",
+    "lines": [
+      59,
+      76,
+      86
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/includes/Announcement/PostType.php",
+    "kind": "post_type",
+    "lines": [
+      41,
+      42
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/includes/REST/ProductVariationBlockController.php",
+    "kind": "rest_route",
+    "lines": [
+      34
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/includes/REST/MenuManagerController.php",
+    "kind": "rest_route",
+    "lines": [
+      34
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/includes/REST/ReportsController.php",
+    "kind": "rest_route",
+    "lines": [
+      32,
+      41,
+      50,
+      59
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/includes/REST/ModulesController.php",
+    "kind": "rest_route",
+    "lines": [
+      26,
+      36,
+      47
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/includes/REST/DashboardController.php",
+    "kind": "rest_route",
+    "lines": [
+      43
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/includes/REST/ChangeLogController.php",
+    "kind": "rest_route",
+    "lines": [
+      31
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/includes/REST/ManualOrderActionsController.php",
+    "kind": "rest_route",
+    "lines": [
+      43
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/includes/REST/AdminReportEarningsController.php",
+    "kind": "rest_route",
+    "lines": [
+      56,
+      68
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/includes/REST/ProductVariationControllerV2.php",
+    "kind": "rest_route",
+    "lines": [
+      59,
+      86,
+      128,
+      149
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/includes/REST/ProductVariationController.php",
+    "kind": "rest_route",
+    "lines": [
+      48,
+      71,
+      104
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/includes/REST/StoreController.php",
+    "kind": "rest_route",
+    "lines": [
+      27,
+      53,
+      65,
+      86,
+      117
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/includes/REST/ShippingStatusController.php",
+    "kind": "rest_route",
+    "lines": [
+      30,
+      39,
+      65
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/includes/REST/CouponController.php",
+    "kind": "rest_route",
+    "lines": [
+      50,
+      76,
+      108
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/includes/REST/AdminReportLogsController.php",
+    "kind": "rest_route",
+    "lines": [
+      54
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/includes/REST/LogsController.php",
+    "kind": "rest_route",
+    "lines": [
+      27,
+      41
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/includes/REST/ReportStatementController.php",
+    "kind": "rest_route",
+    "lines": [
+      46,
+      60,
+      73
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/includes/REST/ReviewsController.php",
+    "kind": "rest_route",
+    "lines": [
+      44,
+      55,
+      66,
+      89,
+      127,
+      159,
+      175
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/includes/REST/SiteHealthController.php",
+    "kind": "rest_route",
+    "lines": [
+      41
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/includes/REST/ProductRejectionController.php",
+    "kind": "rest_route",
+    "lines": [
+      71
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/includes/REST/ProductController.php",
+    "kind": "rest_route",
+    "lines": [
+      30,
+      48
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/includes/REST/ToolsController.php",
+    "kind": "rest_route",
+    "lines": [
+      49,
+      59,
+      95,
+      113
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/includes/REST/ManualOrderShippingMethodsController.php",
+    "kind": "rest_route",
+    "lines": [
+      35
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/includes/REST/RefundController.php",
+    "kind": "rest_route",
+    "lines": [
+      48,
+      85,
+      108,
+      125,
+      143
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/includes/REST/AdminReportStatsController.php",
+    "kind": "rest_route",
+    "lines": [
+      35,
+      47
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/includes/REST/StoreCategoryController.php",
+    "kind": "rest_route",
+    "lines": [
+      61
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/includes/REST/AnnouncementController.php",
+    "kind": "rest_route",
+    "lines": [
+      81,
+      135,
+      173,
+      192,
+      238,
+      258
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/includes/REST/WithdrawControllerV2.php",
+    "kind": "rest_route",
+    "lines": [
+      24,
+      42
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/includes/REST/VendorShippingController.php",
+    "kind": "rest_route",
+    "lines": [
+      20,
+      33,
+      106,
+      142,
+      170,
+      187
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/modules/vendor-verification/includes/Installer.php",
+    "kind": "create_table",
+    "lines": [
+      33,
+      45
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/modules/vendor-verification/includes/REST/VerificationMethodsApi.php",
+    "kind": "rest_route",
+    "lines": [
+      51,
+      71
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/modules/vendor-verification/includes/REST/VerificationRequestsApi.php",
+    "kind": "rest_route",
+    "lines": [
+      57,
+      77,
+      111
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/modules/vendor-verification/includes/REST/VendorVerification.php",
+    "kind": "rest_route",
+    "lines": [
+      26,
+      42,
+      59
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/modules/delivery-time/includes/REST/VendorStoreSettingsApi.php",
+    "kind": "rest_route",
+    "lines": [
+      40
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/modules/delivery-time/includes/REST/TimeSlotApi.php",
+    "kind": "rest_route",
+    "lines": [
+      41
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/modules/delivery-time/includes/REST/LocationSlotApi.php",
+    "kind": "rest_route",
+    "lines": [
+      40
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/modules/delivery-time/includes/REST/CalendarEventsApi.php",
+    "kind": "rest_route",
+    "lines": [
+      40
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/modules/delivery-time/includes/REST/OrderController.php",
+    "kind": "rest_route",
+    "lines": [
+      40
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/modules/delivery-time/module.php",
+    "kind": "create_table",
+    "lines": [
+      149
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/modules/rank-math/includes/REST/RankMathController.php",
+    "kind": "rest_route",
+    "lines": [
+      47,
+      67
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/modules/table-rate-shipping/includes/REST/DistanceRateController.php",
+    "kind": "rest_route",
+    "lines": [
+      36
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/modules/table-rate-shipping/includes/REST/TableRateController.php",
+    "kind": "rest_route",
+    "lines": [
+      29
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/modules/table-rate-shipping/includes/REST/TableRateShippingSettingsController.php",
+    "kind": "rest_route",
+    "lines": [
+      30
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/modules/table-rate-shipping/includes/REST/DistanceRateSettingsController.php",
+    "kind": "rest_route",
+    "lines": [
+      37
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/modules/table-rate-shipping/module.php",
+    "kind": "create_table",
+    "lines": [
+      664,
+      690
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/modules/product-editor/includes/REST/ProductEditorController.php",
+    "kind": "rest_route",
+    "lines": [
+      47
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/modules/product-addon/includes/Rest/VendorProductAddonController.php",
+    "kind": "rest_route",
+    "lines": [
+      39,
+      53,
+      82,
+      92
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/modules/seller-badge/includes/Manager.php",
+    "kind": "transaction",
+    "lines": [
+      835,
+      857,
+      865,
+      957,
+      987,
+      995,
+      1247,
+      1278,
+      1285
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/modules/seller-badge/includes/Installer.php",
+    "kind": "create_table",
+    "lines": [
+      41,
+      53,
+      63
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/modules/seller-badge/includes/REST/SellerBadgeController.php",
+    "kind": "rest_route",
+    "lines": [
+      48,
+      66,
+      96,
+      108,
+      120,
+      131,
+      143,
+      154
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/modules/subscription/includes/classes/Helper.php",
+    "kind": "transaction",
+    "lines": [
+      953,
+      1056,
+      1061
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/modules/subscription/api/class-vendor-subscription-orders-controller.php",
+    "kind": "rest_route",
+    "lines": [
+      36
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/modules/subscription/api/class-vendor-subscription-packages-controller.php",
+    "kind": "rest_route",
+    "lines": [
+      36,
+      47
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/modules/subscription/api/class-subscription-controller.php",
+    "kind": "rest_route",
+    "lines": [
+      38,
+      68,
+      79,
+      90,
+      101,
+      112,
+      122
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/modules/subscription/api/class-vendor-subscription-controller.php",
+    "kind": "rest_route",
+    "lines": [
+      36,
+      52
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/modules/vendor-support/includes/APIs/TicketsController.php",
+    "kind": "rest_route",
+    "lines": [
+      45,
+      65,
+      95,
+      109
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/modules/vendor-support/includes/APIs/ConversationsController.php",
+    "kind": "rest_route",
+    "lines": [
+      46,
+      73,
+      104
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/modules/vendor-support/includes/Installer.php",
+    "kind": "create_table",
+    "lines": [
+      43,
+      64,
+      80
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/modules/report-abuse/includes/RestController.php",
+    "kind": "rest_route",
+    "lines": [
+      34,
+      72,
+      90,
+      115
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/modules/report-abuse/includes/Rest.php",
+    "kind": "rest_route",
+    "lines": [
+      54
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/modules/report-abuse/module.php",
+    "kind": "create_table",
+    "lines": [
+      181
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/modules/paystack/includes/REST/PaystackController.php",
+    "kind": "rest_route",
+    "lines": [
+      37,
+      46,
+      69,
+      84
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/modules/store-support/includes/Rest/class-dokan-vendor-store-support-rest-controller.php",
+    "kind": "rest_route",
+    "lines": [
+      56,
+      71,
+      91,
+      119,
+      152
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/modules/store-support/includes/Rest/class-dokan-admin-store-support-rest-controller.php",
+    "kind": "rest_route",
+    "lines": [
+      41,
+      52,
+      62,
+      72,
+      89,
+      126,
+      150,
+      167
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/modules/store-support/includes/Rest/CustomerStoreSupportTicketController.php",
+    "kind": "rest_route",
+    "lines": [
+      17
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/modules/store-support/module.php",
+    "kind": "post_type",
+    "lines": [
+      363
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/modules/single-product-multiple-vendor/module.php",
+    "kind": "create_table",
+    "lines": [
+      142
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/modules/single-product-multiple-vendor/REST/SpmvProductController.php",
+    "kind": "rest_route",
+    "lines": [
+      46,
+      57,
+      69
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/modules/store-reviews/classes/api/class-store-reviews-controller.php",
+    "kind": "rest_route",
+    "lines": [
+      40,
+      55,
+      91,
+      106
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/modules/store-reviews/module.php",
+    "kind": "post_type",
+    "lines": [
+      157
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/modules/mangopay/includes/REST/BlockRestController.php",
+    "kind": "rest_route",
+    "lines": [
+      46
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/modules/follow-store/includes/class-dokan-follow-store-rest-controller.php",
+    "kind": "rest_route",
+    "lines": [
+      36,
+      54
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/modules/follow-store/includes/class-dokan-follow-store-install.php",
+    "kind": "create_table",
+    "lines": [
+      80
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/modules/rma/includes/Api/WarrantyConversationController.php",
+    "kind": "rest_route",
+    "lines": [
+      59
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/modules/rma/includes/Api/CustomerWarrantyRequestController.php",
+    "kind": "rest_route",
+    "lines": [
+      27,
+      47
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/modules/rma/includes/Api/WarrantyRequestController.php",
+    "kind": "rest_route",
+    "lines": [
+      51,
+      71,
+      107,
+      119
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/modules/rma/includes/Api/CouponController.php",
+    "kind": "rest_route",
+    "lines": [
+      51
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/modules/rma/includes/Api/RefundController.php",
+    "kind": "rest_route",
+    "lines": [
+      53
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/modules/rma/module.php",
+    "kind": "create_table",
+    "lines": [
+      413,
+      427,
+      436
+    ]
+  },
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/modules/stripe/includes/REST/StripeController.php",
+    "kind": "rest_route",
+    "lines": [
+      77,
+      89
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/css/parts/int-woo-dokan-backend.min.css",
+    "kind": "dokan_integration",
+    "lines": [
+      1
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/css/parts/int-woo-dokan-vend.min.css",
+    "kind": "dokan_integration",
+    "lines": [
+      1
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/css/style-elementor.css",
+    "kind": "dokan_integration",
+    "lines": [
+      21555,
+      21560,
+      21563,
+      21567,
+      21573,
+      21579,
+      21583,
+      21586,
+      21589,
+      21593,
+      21598,
+      21601,
+      21604,
+      21607
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/css/style-elementor.min.css",
+    "kind": "dokan_integration",
+    "lines": [
+      489,
+      490
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/css/style-rtl-elementor.css",
+    "kind": "dokan_integration",
+    "lines": [
+      21563,
+      21568,
+      21571,
+      21575,
+      21581,
+      21587,
+      21591,
+      21594,
+      21597,
+      21601,
+      21606,
+      21609,
+      21612,
+      21615
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/css/style-rtl-elementor.min.css",
+    "kind": "dokan_integration",
+    "lines": [
+      489,
+      490
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/css/style-rtl.css",
+    "kind": "dokan_integration",
+    "lines": [
+      20917,
+      20922,
+      20925,
+      20929,
+      20935,
+      20941,
+      20945,
+      20948,
+      20951,
+      20955,
+      20960,
+      20963,
+      20966,
+      20969
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/css/style-rtl.min.css",
+    "kind": "dokan_integration",
+    "lines": [
+      467,
+      468
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/actions.php",
+    "kind": "dokan_integration",
+    "lines": [
+      95,
+      96
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/classes/class-layout.php",
+    "kind": "dokan_integration",
+    "lines": [
+      301,
+      303
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/classes/class-theme.php",
+    "kind": "dokan_integration",
+    "lines": [
+      162
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/configs/compatible-plugins.php",
+    "kind": "dokan_integration",
+    "lines": [
+      54,
+      55,
+      56,
+      61
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/configs/css-files.php",
+    "kind": "dokan_integration",
+    "lines": [
+      2190,
+      2192,
+      2193,
+      2194,
+      2197,
+      2199,
+      2200,
+      2201
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/enqueue.php",
+    "kind": "dokan_integration",
+    "lines": [
+      352,
+      354,
+      355,
+      359,
+      360,
+      767,
+      768,
+      771,
+      773,
+      774,
+      1118
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/dokan.php",
+    "kind": "dokan_integration",
+    "lines": [
+      3,
+      12,
+      14,
+      18,
+      22,
+      25,
+      27,
+      31,
+      35,
+      38,
+      40,
+      44,
+      58,
+      61,
+      63,
+      67,
+      68,
+      72,
+      75,
+      76,
+      80,
+      83,
+      85,
+      89,
+      90,
+      94,
+      95,
+      96,
+      97,
+      104,
+      106,
+      110,
+      116,
+      119,
+      121,
+      128,
+      129,
+      145
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/elementor/elements/class-page-heading.php",
+    "kind": "dokan_integration",
+    "lines": [
+      162
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/gutenberg/class-gutenberg.php",
+    "kind": "rest_route",
+    "lines": [
+      349,
+      361,
+      373,
+      385,
+      397,
+      409,
+      421
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/woocommerce/functions.php",
+    "kind": "dokan_integration",
+    "lines": [
+      1603,
+      1605,
+      1608,
+      1609
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/woocommerce/modules/marketing-consent/class-db-storage.php",
+    "kind": "create_table",
+    "lines": [
+      243
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/woocommerce/modules/marketing-consent/class-unsubscribed-emails.php",
+    "kind": "create_table",
+    "lines": [
+      143
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/woocommerce/modules/price-tracker/class-db-storage.php",
+    "kind": "create_table",
+    "lines": [
+      785
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/woocommerce/modules/waitlist/class-db-storage.php",
+    "kind": "create_table",
+    "lines": [
+      398
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/woocommerce/modules/wishlist/class-wc-wishlist.php",
+    "kind": "create_table",
+    "lines": [
+      382,
+      390
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/woocommerce/template-tags.php",
+    "kind": "dokan_integration",
+    "lines": [
+      2140,
+      2141,
+      3052,
+      3053,
+      3074,
+      3075
+    ]
+  },
+  {
+    "archive": "woodmart.zip!woodmart/inc/plugins/woodmart-core.zip",
+    "path": "woodmart-core/class-post-types.php",
+    "kind": "post_type",
+    "lines": [
+      88,
+      162,
+      206,
+      241,
+      275,
+      309,
+      343,
+      377,
+      411,
+      445
+    ]
+  },
+  {
+    "archive": "woodmart.zip!woodmart/inc/plugins/woodmart-core.zip",
+    "path": "woodmart-core/inc/auth.php",
+    "kind": "dokan_integration",
+    "lines": [
+      203
+    ]
+  },
+  {
+    "archive": "woodmart.zip!woodmart/inc/plugins/woodmart-core.zip",
+    "path": "woodmart-core/post-types.php",
+    "kind": "post_type",
+    "lines": [
+      89,
+      272,
+      312,
+      437,
+      490
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/shortcodes/page-heading.php",
+    "kind": "dokan_integration",
+    "lines": [
+      25
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/template-tags/template-tags.php",
+    "kind": "dokan_integration",
+    "lines": [
+      1302
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/js/scripts/combine.js",
+    "kind": "dokan_integration",
+    "lines": [
+      17652
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/js/scripts/combine.min.js",
+    "kind": "dokan_integration",
+    "lines": [
+      5
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/js/scripts/wc/woocommerceNotices.js",
+    "kind": "dokan_integration",
+    "lines": [
+      4
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/js/scripts/wc/woocommerceNotices.min.js",
+    "kind": "dokan_integration",
+    "lines": [
+      1
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/languages/woodmart.pot",
+    "kind": "dokan_integration",
+    "lines": [
+      22561,
+      22565
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/style.css",
+    "kind": "dokan_integration",
+    "lines": [
+      20923,
+      20928,
+      20931,
+      20935,
+      20941,
+      20947,
+      20951,
+      20954,
+      20957,
+      20961,
+      20966,
+      20969,
+      20972,
+      20975
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/style.min.css",
+    "kind": "dokan_integration",
+    "lines": [
+      467,
+      468
+    ]
+  }
+]

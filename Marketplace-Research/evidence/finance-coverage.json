@@ -1,0 +1,2135 @@
+[
+  {
+    "path": "includes/Commission.php",
+    "source": "Dokan Lite v5.2.1 @ caa2dc7557c018ab0c36e77460afeb78f14f2844",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "204-245",
+      "364-395"
+    ],
+    "evidence_ids": [
+      "FIN-07",
+      "FIN-16"
+    ],
+    "selection_reason": [
+      "مصدر الإيراد التاريخي وقيد الطلب",
+      "كشف البائع وإعادة بناء العمولة"
+    ],
+    "url": "https://github.com/getdokan/dokan/blob/caa2dc7557c018ab0c36e77460afeb78f14f2844/includes/Commission.php",
+    "archive": "Dokan Lite v5.2.1 @ caa2dc7557c018ab0c36e77460afeb78f14f2844",
+    "mode": "excerpts",
+    "reason": "مصدر الإيراد التاريخي وقيد الطلب، كشف البائع وإعادة بناء العمولة",
+    "ranges": [
+      [
+        204,
+        245
+      ],
+      [
+        364,
+        395
+      ]
+    ],
+    "reports": [
+      "06-FINANCIAL-ENGINE.md"
+    ]
+  },
+  {
+    "path": "includes/Commission/Calculator.php",
+    "source": "Dokan Lite v5.2.1 @ caa2dc7557c018ab0c36e77460afeb78f14f2844",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "114-149",
+      "160-171",
+      "191-211"
+    ],
+    "evidence_ids": [
+      "FIN-03",
+      "FIN-12"
+    ],
+    "selection_reason": [
+      "معادلة العمولة وصافي المنتج",
+      "توزيع الرد النسبي والقيد العكسي"
+    ],
+    "url": "https://github.com/getdokan/dokan/blob/caa2dc7557c018ab0c36e77460afeb78f14f2844/includes/Commission/Calculator.php",
+    "archive": "Dokan Lite v5.2.1 @ caa2dc7557c018ab0c36e77460afeb78f14f2844",
+    "mode": "excerpts",
+    "reason": "معادلة العمولة وصافي المنتج، توزيع الرد النسبي والقيد العكسي",
+    "ranges": [
+      [
+        114,
+        149
+      ],
+      [
+        160,
+        171
+      ],
+      [
+        191,
+        211
+      ]
+    ],
+    "reports": [
+      "06-FINANCIAL-ENGINE.md"
+    ]
+  },
+  {
+    "path": "includes/Commission/CouponInfo.php",
+    "source": "Dokan Lite v5.2.1 @ caa2dc7557c018ab0c36e77460afeb78f14f2844",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "27-36",
+      "74-115"
+    ],
+    "evidence_ids": [
+      "FIN-04"
+    ],
+    "selection_reason": [
+      "تحميل القسيمة ووجود مسار حساب آخر في Pro"
+    ],
+    "url": "https://github.com/getdokan/dokan/blob/caa2dc7557c018ab0c36e77460afeb78f14f2844/includes/Commission/CouponInfo.php",
+    "archive": "Dokan Lite v5.2.1 @ caa2dc7557c018ab0c36e77460afeb78f14f2844",
+    "mode": "excerpts",
+    "reason": "تحميل القسيمة ووجود مسار حساب آخر في Pro",
+    "ranges": [
+      [
+        27,
+        36
+      ],
+      [
+        74,
+        115
+      ]
+    ],
+    "reports": [
+      "06-FINANCIAL-ENGINE.md"
+    ]
+  },
+  {
+    "path": "includes/Commission/Model/Setting.php",
+    "source": "Dokan Lite v5.2.1 @ caa2dc7557c018ab0c36e77460afeb78f14f2844",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "220-242",
+      "263-265",
+      "289-291"
+    ],
+    "evidence_ids": [
+      "FIN-01",
+      "FIN-03"
+    ],
+    "selection_reason": [
+      "اختيار مصدر العمولة وتثبيت اللقطة",
+      "معادلة العمولة وصافي المنتج"
+    ],
+    "url": "https://github.com/getdokan/dokan/blob/caa2dc7557c018ab0c36e77460afeb78f14f2844/includes/Commission/Model/Setting.php",
+    "archive": "Dokan Lite v5.2.1 @ caa2dc7557c018ab0c36e77460afeb78f14f2844",
+    "mode": "excerpts",
+    "reason": "اختيار مصدر العمولة وتثبيت اللقطة، معادلة العمولة وصافي المنتج",
+    "ranges": [
+      [
+        220,
+        242
+      ],
+      [
+        263,
+        265
+      ],
+      [
+        289,
+        291
+      ]
+    ],
+    "reports": [
+      "06-FINANCIAL-ENGINE.md"
+    ]
+  },
+  {
+    "path": "includes/Commission/OrderCommission.php",
+    "source": "Dokan Lite v5.2.1 @ caa2dc7557c018ab0c36e77460afeb78f14f2844",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "65-118",
+      "130-181",
+      "204-262",
+      "272-307",
+      "317-345",
+      "354-366",
+      "573-610"
+    ],
+    "evidence_ids": [
+      "FIN-03",
+      "FIN-05",
+      "FIN-12",
+      "FIN-13"
+    ],
+    "selection_reason": [
+      "معادلة العمولة وصافي المنتج",
+      "قيمة الشحن والضريبة ومتلقي الرسوم",
+      "توزيع الرد النسبي والقيد العكسي",
+      "Stripe Express والتحويل أو تعليق الكسب"
+    ],
+    "url": "https://github.com/getdokan/dokan/blob/caa2dc7557c018ab0c36e77460afeb78f14f2844/includes/Commission/OrderCommission.php",
+    "archive": "Dokan Lite v5.2.1 @ caa2dc7557c018ab0c36e77460afeb78f14f2844",
+    "mode": "excerpts",
+    "reason": "معادلة العمولة وصافي المنتج، قيمة الشحن والضريبة ومتلقي الرسوم، توزيع الرد النسبي والقيد العكسي، Stripe Express والتحويل أو تعليق الكسب",
+    "ranges": [
+      [
+        65,
+        118
+      ],
+      [
+        130,
+        181
+      ],
+      [
+        204,
+        262
+      ],
+      [
+        272,
+        307
+      ],
+      [
+        317,
+        345
+      ],
+      [
+        354,
+        366
+      ],
+      [
+        573,
+        610
+      ]
+    ],
+    "reports": [
+      "06-FINANCIAL-ENGINE.md"
+    ]
+  },
+  {
+    "path": "includes/Commission/OrderLineItemCommission.php",
+    "source": "Dokan Lite v5.2.1 @ caa2dc7557c018ab0c36e77460afeb78f14f2844",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "67-72",
+      "108-146",
+      "117-142"
+    ],
+    "evidence_ids": [
+      "FIN-03",
+      "FIN-04"
+    ],
+    "selection_reason": [
+      "معادلة العمولة وصافي المنتج",
+      "تحميل القسيمة ووجود مسار حساب آخر في Pro"
+    ],
+    "url": "https://github.com/getdokan/dokan/blob/caa2dc7557c018ab0c36e77460afeb78f14f2844/includes/Commission/OrderLineItemCommission.php",
+    "archive": "Dokan Lite v5.2.1 @ caa2dc7557c018ab0c36e77460afeb78f14f2844",
+    "mode": "excerpts",
+    "reason": "معادلة العمولة وصافي المنتج، تحميل القسيمة ووجود مسار حساب آخر في Pro",
+    "ranges": [
+      [
+        67,
+        72
+      ],
+      [
+        108,
+        146
+      ],
+      [
+        117,
+        142
+      ]
+    ],
+    "reports": [
+      "06-FINANCIAL-ENGINE.md"
+    ]
+  },
+  {
+    "path": "includes/Commission/OrderRefundCommission.php",
+    "source": "Dokan Lite v5.2.1 @ caa2dc7557c018ab0c36e77460afeb78f14f2844",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "287-315",
+      "417-454"
+    ],
+    "evidence_ids": [
+      "FIN-12"
+    ],
+    "selection_reason": [
+      "توزيع الرد النسبي والقيد العكسي"
+    ],
+    "url": "https://github.com/getdokan/dokan/blob/caa2dc7557c018ab0c36e77460afeb78f14f2844/includes/Commission/OrderRefundCommission.php",
+    "archive": "Dokan Lite v5.2.1 @ caa2dc7557c018ab0c36e77460afeb78f14f2844",
+    "mode": "excerpts",
+    "reason": "توزيع الرد النسبي والقيد العكسي",
+    "ranges": [
+      [
+        287,
+        315
+      ],
+      [
+        417,
+        454
+      ]
+    ],
+    "reports": [
+      "06-FINANCIAL-ENGINE.md"
+    ]
+  },
+  {
+    "path": "includes/Commission/Settings/GlobalSetting.php",
+    "source": "Dokan Lite v5.2.1 @ caa2dc7557c018ab0c36e77460afeb78f14f2844",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "36-61"
+    ],
+    "evidence_ids": [
+      "FIN-02"
+    ],
+    "selection_reason": [
+      "العمولة المعتمدة على القسم"
+    ],
+    "url": "https://github.com/getdokan/dokan/blob/caa2dc7557c018ab0c36e77460afeb78f14f2844/includes/Commission/Settings/GlobalSetting.php",
+    "archive": "Dokan Lite v5.2.1 @ caa2dc7557c018ab0c36e77460afeb78f14f2844",
+    "mode": "excerpts",
+    "reason": "العمولة المعتمدة على القسم",
+    "ranges": [
+      [
+        36,
+        61
+      ]
+    ],
+    "reports": [
+      "06-FINANCIAL-ENGINE.md"
+    ]
+  },
+  {
+    "path": "includes/Commission/Settings/OrderItem.php",
+    "source": "Dokan Lite v5.2.1 @ caa2dc7557c018ab0c36e77460afeb78f14f2844",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "35-65",
+      "79-95"
+    ],
+    "evidence_ids": [
+      "FIN-01"
+    ],
+    "selection_reason": [
+      "اختيار مصدر العمولة وتثبيت اللقطة"
+    ],
+    "url": "https://github.com/getdokan/dokan/blob/caa2dc7557c018ab0c36e77460afeb78f14f2844/includes/Commission/Settings/OrderItem.php",
+    "archive": "Dokan Lite v5.2.1 @ caa2dc7557c018ab0c36e77460afeb78f14f2844",
+    "mode": "excerpts",
+    "reason": "اختيار مصدر العمولة وتثبيت اللقطة",
+    "ranges": [
+      [
+        35,
+        65
+      ],
+      [
+        79,
+        95
+      ]
+    ],
+    "reports": [
+      "06-FINANCIAL-ENGINE.md"
+    ]
+  },
+  {
+    "path": "includes/Commission/Settings/Vendor.php",
+    "source": "Dokan Lite v5.2.1 @ caa2dc7557c018ab0c36e77460afeb78f14f2844",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "32-68",
+      "86-100"
+    ],
+    "evidence_ids": [
+      "FIN-02"
+    ],
+    "selection_reason": [
+      "العمولة المعتمدة على القسم"
+    ],
+    "url": "https://github.com/getdokan/dokan/blob/caa2dc7557c018ab0c36e77460afeb78f14f2844/includes/Commission/Settings/Vendor.php",
+    "archive": "Dokan Lite v5.2.1 @ caa2dc7557c018ab0c36e77460afeb78f14f2844",
+    "mode": "excerpts",
+    "reason": "العمولة المعتمدة على القسم",
+    "ranges": [
+      [
+        32,
+        68
+      ],
+      [
+        86,
+        100
+      ]
+    ],
+    "reports": [
+      "06-FINANCIAL-ENGINE.md"
+    ]
+  },
+  {
+    "path": "includes/Commission/Strategies/AbstractStrategy.php",
+    "source": "Dokan Lite v5.2.1 @ caa2dc7557c018ab0c36e77460afeb78f14f2844",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "44-62",
+      "100-107"
+    ],
+    "evidence_ids": [
+      "FIN-01"
+    ],
+    "selection_reason": [
+      "اختيار مصدر العمولة وتثبيت اللقطة"
+    ],
+    "url": "https://github.com/getdokan/dokan/blob/caa2dc7557c018ab0c36e77460afeb78f14f2844/includes/Commission/Strategies/AbstractStrategy.php",
+    "archive": "Dokan Lite v5.2.1 @ caa2dc7557c018ab0c36e77460afeb78f14f2844",
+    "mode": "excerpts",
+    "reason": "اختيار مصدر العمولة وتثبيت اللقطة",
+    "ranges": [
+      [
+        44,
+        62
+      ],
+      [
+        100,
+        107
+      ]
+    ],
+    "reports": [
+      "06-FINANCIAL-ENGINE.md"
+    ]
+  },
+  {
+    "path": "includes/Commission/Strategies/DefaultStrategy.php",
+    "source": "Dokan Lite v5.2.1 @ caa2dc7557c018ab0c36e77460afeb78f14f2844",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "30-51"
+    ],
+    "evidence_ids": [
+      "FIN-01"
+    ],
+    "selection_reason": [
+      "اختيار مصدر العمولة وتثبيت اللقطة"
+    ],
+    "url": "https://github.com/getdokan/dokan/blob/caa2dc7557c018ab0c36e77460afeb78f14f2844/includes/Commission/Strategies/DefaultStrategy.php",
+    "archive": "Dokan Lite v5.2.1 @ caa2dc7557c018ab0c36e77460afeb78f14f2844",
+    "mode": "excerpts",
+    "reason": "اختيار مصدر العمولة وتثبيت اللقطة",
+    "ranges": [
+      [
+        30,
+        51
+      ]
+    ],
+    "reports": [
+      "06-FINANCIAL-ENGINE.md"
+    ]
+  },
+  {
+    "path": "includes/Commission/Strategies/GlobalStrategy.php",
+    "source": "Dokan Lite v5.2.1 @ caa2dc7557c018ab0c36e77460afeb78f14f2844",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "41-46",
+      "78-81"
+    ],
+    "evidence_ids": [
+      "FIN-01"
+    ],
+    "selection_reason": [
+      "اختيار مصدر العمولة وتثبيت اللقطة"
+    ],
+    "url": "https://github.com/getdokan/dokan/blob/caa2dc7557c018ab0c36e77460afeb78f14f2844/includes/Commission/Strategies/GlobalStrategy.php",
+    "archive": "Dokan Lite v5.2.1 @ caa2dc7557c018ab0c36e77460afeb78f14f2844",
+    "mode": "excerpts",
+    "reason": "اختيار مصدر العمولة وتثبيت اللقطة",
+    "ranges": [
+      [
+        41,
+        46
+      ],
+      [
+        78,
+        81
+      ]
+    ],
+    "reports": [
+      "06-FINANCIAL-ENGINE.md"
+    ]
+  },
+  {
+    "path": "includes/Commission/Strategies/OrderItem.php",
+    "source": "Dokan Lite v5.2.1 @ caa2dc7557c018ab0c36e77460afeb78f14f2844",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "44-60",
+      "81-84"
+    ],
+    "evidence_ids": [
+      "FIN-01"
+    ],
+    "selection_reason": [
+      "اختيار مصدر العمولة وتثبيت اللقطة"
+    ],
+    "url": "https://github.com/getdokan/dokan/blob/caa2dc7557c018ab0c36e77460afeb78f14f2844/includes/Commission/Strategies/OrderItem.php",
+    "archive": "Dokan Lite v5.2.1 @ caa2dc7557c018ab0c36e77460afeb78f14f2844",
+    "mode": "excerpts",
+    "reason": "اختيار مصدر العمولة وتثبيت اللقطة",
+    "ranges": [
+      [
+        44,
+        60
+      ],
+      [
+        81,
+        84
+      ]
+    ],
+    "reports": [
+      "06-FINANCIAL-ENGINE.md"
+    ]
+  },
+  {
+    "path": "includes/Commission/Strategies/Product.php",
+    "source": "Dokan Lite v5.2.1 @ caa2dc7557c018ab0c36e77460afeb78f14f2844",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "46-71",
+      "63-71"
+    ],
+    "evidence_ids": [
+      "FIN-01",
+      "FIN-02"
+    ],
+    "selection_reason": [
+      "اختيار مصدر العمولة وتثبيت اللقطة",
+      "العمولة المعتمدة على القسم"
+    ],
+    "url": "https://github.com/getdokan/dokan/blob/caa2dc7557c018ab0c36e77460afeb78f14f2844/includes/Commission/Strategies/Product.php",
+    "archive": "Dokan Lite v5.2.1 @ caa2dc7557c018ab0c36e77460afeb78f14f2844",
+    "mode": "excerpts",
+    "reason": "اختيار مصدر العمولة وتثبيت اللقطة، العمولة المعتمدة على القسم",
+    "ranges": [
+      [
+        46,
+        71
+      ],
+      [
+        63,
+        71
+      ]
+    ],
+    "reports": [
+      "06-FINANCIAL-ENGINE.md"
+    ]
+  },
+  {
+    "path": "includes/Commission/Strategies/Vendor.php",
+    "source": "Dokan Lite v5.2.1 @ caa2dc7557c018ab0c36e77460afeb78f14f2844",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "52-57",
+      "89-93"
+    ],
+    "evidence_ids": [
+      "FIN-01"
+    ],
+    "selection_reason": [
+      "اختيار مصدر العمولة وتثبيت اللقطة"
+    ],
+    "url": "https://github.com/getdokan/dokan/blob/caa2dc7557c018ab0c36e77460afeb78f14f2844/includes/Commission/Strategies/Vendor.php",
+    "archive": "Dokan Lite v5.2.1 @ caa2dc7557c018ab0c36e77460afeb78f14f2844",
+    "mode": "excerpts",
+    "reason": "اختيار مصدر العمولة وتثبيت اللقطة",
+    "ranges": [
+      [
+        52,
+        57
+      ],
+      [
+        89,
+        93
+      ]
+    ],
+    "reports": [
+      "06-FINANCIAL-ENGINE.md"
+    ]
+  },
+  {
+    "path": "includes/Fees.php",
+    "source": "Dokan Lite v5.2.1 @ caa2dc7557c018ab0c36e77460afeb78f14f2844",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "155-174",
+      "188-207",
+      "220-234"
+    ],
+    "evidence_ids": [
+      "FIN-05"
+    ],
+    "selection_reason": [
+      "قيمة الشحن والضريبة ومتلقي الرسوم"
+    ],
+    "url": "https://github.com/getdokan/dokan/blob/caa2dc7557c018ab0c36e77460afeb78f14f2844/includes/Fees.php",
+    "archive": "Dokan Lite v5.2.1 @ caa2dc7557c018ab0c36e77460afeb78f14f2844",
+    "mode": "excerpts",
+    "reason": "قيمة الشحن والضريبة ومتلقي الرسوم",
+    "ranges": [
+      [
+        155,
+        174
+      ],
+      [
+        188,
+        207
+      ],
+      [
+        220,
+        234
+      ]
+    ],
+    "reports": [
+      "06-FINANCIAL-ENGINE.md"
+    ]
+  },
+  {
+    "path": "includes/Order/Manager.php",
+    "source": "Dokan Lite v5.2.1 @ caa2dc7557c018ab0c36e77460afeb78f14f2844",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "608-654",
+      "717-745",
+      "757-809",
+      "821-856"
+    ],
+    "evidence_ids": [
+      "BR-03"
+    ],
+    "selection_reason": [
+      "تكوين طلب البائع وحماية نطاق الشحن"
+    ],
+    "url": "https://github.com/getdokan/dokan/blob/caa2dc7557c018ab0c36e77460afeb78f14f2844/includes/Order/Manager.php",
+    "archive": "Dokan Lite v5.2.1 @ caa2dc7557c018ab0c36e77460afeb78f14f2844",
+    "mode": "excerpts",
+    "reason": "تكوين طلب البائع وحماية نطاق الشحن",
+    "ranges": [
+      [
+        608,
+        654
+      ],
+      [
+        717,
+        745
+      ],
+      [
+        757,
+        809
+      ],
+      [
+        821,
+        856
+      ]
+    ],
+    "reports": [
+      "04-BUSINESS-RULES.md"
+    ]
+  },
+  {
+    "path": "includes/Order/RefundHandler.php",
+    "source": "Dokan Lite v5.2.1 @ caa2dc7557c018ab0c36e77460afeb78f14f2844",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "16-25",
+      "72-83",
+      "94-136",
+      "191-238",
+      "248-284"
+    ],
+    "evidence_ids": [
+      "FIN-11"
+    ],
+    "selection_reason": [
+      "موافقة الاسترداد وتعويض الفشل"
+    ],
+    "url": "https://github.com/getdokan/dokan/blob/caa2dc7557c018ab0c36e77460afeb78f14f2844/includes/Order/RefundHandler.php",
+    "archive": "Dokan Lite v5.2.1 @ caa2dc7557c018ab0c36e77460afeb78f14f2844",
+    "mode": "excerpts",
+    "reason": "موافقة الاسترداد وتعويض الفشل",
+    "ranges": [
+      [
+        16,
+        25
+      ],
+      [
+        72,
+        83
+      ],
+      [
+        94,
+        136
+      ],
+      [
+        191,
+        238
+      ],
+      [
+        248,
+        284
+      ]
+    ],
+    "reports": [
+      "06-FINANCIAL-ENGINE.md"
+    ]
+  },
+  {
+    "path": "includes/Order/VendorBalanceUpdateHandler.php",
+    "source": "Dokan Lite v5.2.1 @ caa2dc7557c018ab0c36e77460afeb78f14f2844",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "29-80",
+      "90-110",
+      "147-167"
+    ],
+    "evidence_ids": [
+      "FIN-07"
+    ],
+    "selection_reason": [
+      "مصدر الإيراد التاريخي وقيد الطلب"
+    ],
+    "url": "https://github.com/getdokan/dokan/blob/caa2dc7557c018ab0c36e77460afeb78f14f2844/includes/Order/VendorBalanceUpdateHandler.php",
+    "archive": "Dokan Lite v5.2.1 @ caa2dc7557c018ab0c36e77460afeb78f14f2844",
+    "mode": "excerpts",
+    "reason": "مصدر الإيراد التاريخي وقيد الطلب",
+    "ranges": [
+      [
+        29,
+        80
+      ],
+      [
+        90,
+        110
+      ],
+      [
+        147,
+        167
+      ]
+    ],
+    "reports": [
+      "06-FINANCIAL-ENGINE.md"
+    ]
+  },
+  {
+    "path": "includes/Order/functions.php",
+    "source": "Dokan Lite v5.2.1 @ caa2dc7557c018ab0c36e77460afeb78f14f2844",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "217-282"
+    ],
+    "evidence_ids": [
+      "FIN-07"
+    ],
+    "selection_reason": [
+      "مصدر الإيراد التاريخي وقيد الطلب"
+    ],
+    "url": "https://github.com/getdokan/dokan/blob/caa2dc7557c018ab0c36e77460afeb78f14f2844/includes/Order/functions.php",
+    "archive": "Dokan Lite v5.2.1 @ caa2dc7557c018ab0c36e77460afeb78f14f2844",
+    "mode": "excerpts",
+    "reason": "مصدر الإيراد التاريخي وقيد الطلب",
+    "ranges": [
+      [
+        217,
+        282
+      ]
+    ],
+    "reports": [
+      "06-FINANCIAL-ENGINE.md"
+    ]
+  },
+  {
+    "path": "includes/Vendor/Vendor.php",
+    "source": "Dokan Lite v5.2.1 @ caa2dc7557c018ab0c36e77460afeb78f14f2844",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "880-910",
+      "913-924"
+    ],
+    "evidence_ids": [
+      "FIN-08"
+    ],
+    "selection_reason": [
+      "الرصيد المتاح ورسوم السحب"
+    ],
+    "url": "https://github.com/getdokan/dokan/blob/caa2dc7557c018ab0c36e77460afeb78f14f2844/includes/Vendor/Vendor.php",
+    "archive": "Dokan Lite v5.2.1 @ caa2dc7557c018ab0c36e77460afeb78f14f2844",
+    "mode": "excerpts",
+    "reason": "الرصيد المتاح ورسوم السحب",
+    "ranges": [
+      [
+        880,
+        910
+      ],
+      [
+        913,
+        924
+      ]
+    ],
+    "reports": [
+      "06-FINANCIAL-ENGINE.md"
+    ]
+  },
+  {
+    "path": "includes/Withdraw/Hooks.php",
+    "source": "Dokan Lite v5.2.1 @ caa2dc7557c018ab0c36e77460afeb78f14f2844",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "15-19",
+      "110-155"
+    ],
+    "evidence_ids": [
+      "FIN-08"
+    ],
+    "selection_reason": [
+      "الرصيد المتاح ورسوم السحب"
+    ],
+    "url": "https://github.com/getdokan/dokan/blob/caa2dc7557c018ab0c36e77460afeb78f14f2844/includes/Withdraw/Hooks.php",
+    "archive": "Dokan Lite v5.2.1 @ caa2dc7557c018ab0c36e77460afeb78f14f2844",
+    "mode": "excerpts",
+    "reason": "الرصيد المتاح ورسوم السحب",
+    "ranges": [
+      [
+        15,
+        19
+      ],
+      [
+        110,
+        155
+      ]
+    ],
+    "reports": [
+      "06-FINANCIAL-ENGINE.md"
+    ]
+  },
+  {
+    "path": "includes/Withdraw/Manager.php",
+    "source": "Dokan Lite v5.2.1 @ caa2dc7557c018ab0c36e77460afeb78f14f2844",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "29-89",
+      "289-302",
+      "454-461"
+    ],
+    "evidence_ids": [
+      "FIN-08",
+      "FIN-09"
+    ],
+    "selection_reason": [
+      "الرصيد المتاح ورسوم السحب",
+      "طلب السحب المجدول وآلية الاحتياطي"
+    ],
+    "url": "https://github.com/getdokan/dokan/blob/caa2dc7557c018ab0c36e77460afeb78f14f2844/includes/Withdraw/Manager.php",
+    "archive": "Dokan Lite v5.2.1 @ caa2dc7557c018ab0c36e77460afeb78f14f2844",
+    "mode": "excerpts",
+    "reason": "الرصيد المتاح ورسوم السحب، طلب السحب المجدول وآلية الاحتياطي",
+    "ranges": [
+      [
+        29,
+        89
+      ],
+      [
+        289,
+        302
+      ],
+      [
+        454,
+        461
+      ]
+    ],
+    "reports": [
+      "06-FINANCIAL-ENGINE.md"
+    ]
+  },
+  {
+    "path": "includes/Withdraw/Withdraw.php",
+    "source": "Dokan Lite v5.2.1 @ caa2dc7557c018ab0c36e77460afeb78f14f2844",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "383-400",
+      "436-467"
+    ],
+    "evidence_ids": [
+      "FIN-08"
+    ],
+    "selection_reason": [
+      "الرصيد المتاح ورسوم السحب"
+    ],
+    "url": "https://github.com/getdokan/dokan/blob/caa2dc7557c018ab0c36e77460afeb78f14f2844/includes/Withdraw/Withdraw.php",
+    "archive": "Dokan Lite v5.2.1 @ caa2dc7557c018ab0c36e77460afeb78f14f2844",
+    "mode": "excerpts",
+    "reason": "الرصيد المتاح ورسوم السحب",
+    "ranges": [
+      [
+        383,
+        400
+      ],
+      [
+        436,
+        467
+      ]
+    ],
+    "reports": [
+      "06-FINANCIAL-ENGINE.md"
+    ]
+  },
+  {
+    "path": "dokan-pro/includes/BackgroundProcess/RegenerateOrderCommission.php",
+    "source": "dokan-professional-5.2.1.zip",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "59-85",
+      "97-178"
+    ],
+    "evidence_ids": [
+      "FIN-16"
+    ],
+    "selection_reason": [
+      "كشف البائع وإعادة بناء العمولة"
+    ],
+    "total_lines": 193,
+    "archive": "dokan-professional-5.2.1.zip",
+    "mode": "excerpts",
+    "reason": "كشف البائع وإعادة بناء العمولة",
+    "ranges": [
+      [
+        59,
+        85
+      ],
+      [
+        97,
+        178
+      ]
+    ],
+    "reports": [
+      "06-FINANCIAL-ENGINE.md"
+    ]
+  },
+  {
+    "path": "dokan-pro/includes/Coupons/Manager.php",
+    "source": "dokan-professional-5.2.1.zip",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "147-209",
+      "223-236",
+      "253-264",
+      "281-298",
+      "317-348",
+      "362-383",
+      "394-453"
+    ],
+    "evidence_ids": [
+      "FIN-04"
+    ],
+    "selection_reason": [
+      "تحميل القسيمة ووجود مسار حساب آخر في Pro"
+    ],
+    "total_lines": 455,
+    "archive": "dokan-professional-5.2.1.zip",
+    "mode": "excerpts",
+    "reason": "تحميل القسيمة ووجود مسار حساب آخر في Pro",
+    "ranges": [
+      [
+        147,
+        209
+      ],
+      [
+        223,
+        236
+      ],
+      [
+        253,
+        264
+      ],
+      [
+        281,
+        298
+      ],
+      [
+        317,
+        348
+      ],
+      [
+        362,
+        383
+      ],
+      [
+        394,
+        453
+      ]
+    ],
+    "reports": [
+      "06-FINANCIAL-ENGINE.md"
+    ]
+  },
+  {
+    "path": "dokan-pro/includes/Payments/GatewayFeeHandler.php",
+    "source": "dokan-professional-5.2.1.zip",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "31-82",
+      "96-131",
+      "145-153"
+    ],
+    "evidence_ids": [
+      "FIN-06"
+    ],
+    "selection_reason": [
+      "تقسيم رسم معالجة الدفع وحفظ القيد"
+    ],
+    "total_lines": 155,
+    "archive": "dokan-professional-5.2.1.zip",
+    "mode": "excerpts",
+    "reason": "تقسيم رسم معالجة الدفع وحفظ القيد",
+    "ranges": [
+      [
+        31,
+        82
+      ],
+      [
+        96,
+        131
+      ],
+      [
+        145,
+        153
+      ]
+    ],
+    "reports": [
+      "06-FINANCIAL-ENGINE.md"
+    ]
+  },
+  {
+    "path": "dokan-pro/includes/REST/RefundController.php",
+    "source": "dokan-professional-5.2.1.zip",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "302-341"
+    ],
+    "evidence_ids": [
+      "FIN-10"
+    ],
+    "selection_reason": [
+      "إنشاء طلب رد مضبوط بالبائع والسطور"
+    ],
+    "total_lines": 785,
+    "archive": "dokan-professional-5.2.1.zip",
+    "mode": "excerpts",
+    "reason": "إنشاء طلب رد مضبوط بالبائع والسطور",
+    "ranges": [
+      [
+        302,
+        341
+      ]
+    ],
+    "reports": [
+      "06-FINANCIAL-ENGINE.md"
+    ]
+  },
+  {
+    "path": "dokan-pro/includes/Refund/Ajax.php",
+    "source": "dokan-professional-5.2.1.zip",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "29-81"
+    ],
+    "evidence_ids": [
+      "FIN-10"
+    ],
+    "selection_reason": [
+      "إنشاء طلب رد مضبوط بالبائع والسطور"
+    ],
+    "total_lines": 166,
+    "archive": "dokan-professional-5.2.1.zip",
+    "mode": "excerpts",
+    "reason": "إنشاء طلب رد مضبوط بالبائع والسطور",
+    "ranges": [
+      [
+        29,
+        81
+      ]
+    ],
+    "reports": [
+      "06-FINANCIAL-ENGINE.md"
+    ]
+  },
+  {
+    "path": "dokan-pro/includes/Refund/Manager.php",
+    "source": "dokan-professional-5.2.1.zip",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "100-153",
+      "271-305"
+    ],
+    "evidence_ids": [
+      "FIN-10"
+    ],
+    "selection_reason": [
+      "إنشاء طلب رد مضبوط بالبائع والسطور"
+    ],
+    "total_lines": 307,
+    "archive": "dokan-professional-5.2.1.zip",
+    "mode": "excerpts",
+    "reason": "إنشاء طلب رد مضبوط بالبائع والسطور",
+    "ranges": [
+      [
+        100,
+        153
+      ],
+      [
+        271,
+        305
+      ]
+    ],
+    "reports": [
+      "06-FINANCIAL-ENGINE.md"
+    ]
+  },
+  {
+    "path": "dokan-pro/includes/Refund/ProcessAutomaticRefund.php",
+    "source": "dokan-professional-5.2.1.zip",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "60-74",
+      "90-119",
+      "148-187",
+      "201-203"
+    ],
+    "evidence_ids": [
+      "FIN-11"
+    ],
+    "selection_reason": [
+      "موافقة الاسترداد وتعويض الفشل"
+    ],
+    "total_lines": 217,
+    "archive": "dokan-professional-5.2.1.zip",
+    "mode": "excerpts",
+    "reason": "موافقة الاسترداد وتعويض الفشل",
+    "ranges": [
+      [
+        60,
+        74
+      ],
+      [
+        90,
+        119
+      ],
+      [
+        148,
+        187
+      ],
+      [
+        201,
+        203
+      ]
+    ],
+    "reports": [
+      "06-FINANCIAL-ENGINE.md"
+    ]
+  },
+  {
+    "path": "dokan-pro/includes/Refund/Refund.php",
+    "source": "dokan-professional-5.2.1.zip",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "567-609",
+      "618-665",
+      "695-714",
+      "763-787",
+      "837-889",
+      "972-996"
+    ],
+    "evidence_ids": [
+      "FIN-11"
+    ],
+    "selection_reason": [
+      "موافقة الاسترداد وتعويض الفشل"
+    ],
+    "total_lines": 1091,
+    "archive": "dokan-professional-5.2.1.zip",
+    "mode": "excerpts",
+    "reason": "موافقة الاسترداد وتعويض الفشل",
+    "ranges": [
+      [
+        567,
+        609
+      ],
+      [
+        618,
+        665
+      ],
+      [
+        695,
+        714
+      ],
+      [
+        763,
+        787
+      ],
+      [
+        837,
+        889
+      ],
+      [
+        972,
+        996
+      ]
+    ],
+    "reports": [
+      "06-FINANCIAL-ENGINE.md"
+    ]
+  },
+  {
+    "path": "dokan-pro/includes/Refund/Request.php",
+    "source": "dokan-professional-5.2.1.zip",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "315-390",
+      "398-428"
+    ],
+    "evidence_ids": [
+      "FIN-10"
+    ],
+    "selection_reason": [
+      "إنشاء طلب رد مضبوط بالبائع والسطور"
+    ],
+    "total_lines": 430,
+    "archive": "dokan-professional-5.2.1.zip",
+    "mode": "excerpts",
+    "reason": "إنشاء طلب رد مضبوط بالبائع والسطور",
+    "ranges": [
+      [
+        315,
+        390
+      ],
+      [
+        398,
+        428
+      ]
+    ],
+    "reports": [
+      "06-FINANCIAL-ENGINE.md"
+    ]
+  },
+  {
+    "path": "dokan-pro/includes/Reports/ReportStatement.php",
+    "source": "dokan-professional-5.2.1.zip",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "129-170"
+    ],
+    "evidence_ids": [
+      "FIN-16"
+    ],
+    "selection_reason": [
+      "كشف البائع وإعادة بناء العمولة"
+    ],
+    "total_lines": 381,
+    "archive": "dokan-professional-5.2.1.zip",
+    "mode": "excerpts",
+    "reason": "كشف البائع وإعادة بناء العمولة",
+    "ranges": [
+      [
+        129,
+        170
+      ]
+    ],
+    "reports": [
+      "06-FINANCIAL-ENGINE.md"
+    ]
+  },
+  {
+    "path": "dokan-pro/includes/Reports/StatementData.php",
+    "source": "dokan-professional-5.2.1.zip",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "68-74",
+      "100-144"
+    ],
+    "evidence_ids": [
+      "FIN-16"
+    ],
+    "selection_reason": [
+      "كشف البائع وإعادة بناء العمولة"
+    ],
+    "total_lines": 250,
+    "archive": "dokan-professional-5.2.1.zip",
+    "mode": "excerpts",
+    "reason": "كشف البائع وإعادة بناء العمولة",
+    "ranges": [
+      [
+        68,
+        74
+      ],
+      [
+        100,
+        144
+      ]
+    ],
+    "reports": [
+      "06-FINANCIAL-ENGINE.md"
+    ]
+  },
+  {
+    "path": "dokan-pro/includes/ReverseWithdrawal.php",
+    "source": "dokan-professional-5.2.1.zip",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "116-165"
+    ],
+    "evidence_ids": [
+      "FIN-12"
+    ],
+    "selection_reason": [
+      "توزيع الرد النسبي والقيد العكسي"
+    ],
+    "total_lines": 167,
+    "archive": "dokan-professional-5.2.1.zip",
+    "mode": "excerpts",
+    "reason": "توزيع الرد النسبي والقيد العكسي",
+    "ranges": [
+      [
+        116,
+        165
+      ]
+    ],
+    "reports": [
+      "06-FINANCIAL-ENGINE.md"
+    ]
+  },
+  {
+    "path": "dokan-pro/includes/VendorDiscount/Hooks.php",
+    "source": "dokan-professional-5.2.1.zip",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "84-111",
+      "122-189",
+      "464-477"
+    ],
+    "evidence_ids": [
+      "BR-02",
+      "BR-03"
+    ],
+    "selection_reason": [
+      "خصم قيمة طلب البائع وخصم كمية المنتج",
+      "تكوين طلب البائع وحماية نطاق الشحن"
+    ],
+    "total_lines": 581,
+    "archive": "dokan-professional-5.2.1.zip",
+    "mode": "excerpts",
+    "reason": "خصم قيمة طلب البائع وخصم كمية المنتج، تكوين طلب البائع وحماية نطاق الشحن",
+    "ranges": [
+      [
+        84,
+        111
+      ],
+      [
+        122,
+        189
+      ],
+      [
+        464,
+        477
+      ]
+    ],
+    "reports": [
+      "04-BUSINESS-RULES.md"
+    ]
+  },
+  {
+    "path": "dokan-pro/includes/VendorDiscount/OrderDiscount.php",
+    "source": "dokan-professional-5.2.1.zip",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "183-199",
+      "209-258"
+    ],
+    "evidence_ids": [
+      "BR-02"
+    ],
+    "selection_reason": [
+      "خصم قيمة طلب البائع وخصم كمية المنتج"
+    ],
+    "total_lines": 291,
+    "archive": "dokan-professional-5.2.1.zip",
+    "mode": "excerpts",
+    "reason": "خصم قيمة طلب البائع وخصم كمية المنتج",
+    "ranges": [
+      [
+        183,
+        199
+      ],
+      [
+        209,
+        258
+      ]
+    ],
+    "reports": [
+      "04-BUSINESS-RULES.md"
+    ]
+  },
+  {
+    "path": "dokan-pro/includes/Withdraw/Manager.php",
+    "source": "dokan-professional-5.2.1.zip",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "36-43",
+      "840-865",
+      "878-944"
+    ],
+    "evidence_ids": [
+      "FIN-09"
+    ],
+    "selection_reason": [
+      "طلب السحب المجدول وآلية الاحتياطي"
+    ],
+    "total_lines": 1417,
+    "archive": "dokan-professional-5.2.1.zip",
+    "mode": "excerpts",
+    "reason": "طلب السحب المجدول وآلية الاحتياطي",
+    "ranges": [
+      [
+        36,
+        43
+      ],
+      [
+        840,
+        865
+      ],
+      [
+        878,
+        944
+      ]
+    ],
+    "reports": [
+      "06-FINANCIAL-ENGINE.md"
+    ]
+  },
+  {
+    "path": "dokan-pro/modules/mangopay/includes/WebhookEvents/TransferRefundSucceeded.php",
+    "source": "dokan-professional-5.2.1.zip",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "39-91"
+    ],
+    "evidence_ids": [
+      "FIN-15"
+    ],
+    "selection_reason": [
+      "Razorpay وMangoPay واختلاف دلالة الحدث"
+    ],
+    "total_lines": 93,
+    "archive": "dokan-professional-5.2.1.zip",
+    "mode": "excerpts",
+    "reason": "Razorpay وMangoPay واختلاف دلالة الحدث",
+    "ranges": [
+      [
+        39,
+        91
+      ]
+    ],
+    "reports": [
+      "06-FINANCIAL-ENGINE.md"
+    ]
+  },
+  {
+    "path": "dokan-pro/modules/order-min-max/includes/Frontend/CartValidator.php",
+    "source": "dokan-professional-5.2.1.zip",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "92-94",
+      "148-203",
+      "216-272"
+    ],
+    "evidence_ids": [
+      "BR-01"
+    ],
+    "selection_reason": [
+      "حدود السلة مستقلة لكل بائع"
+    ],
+    "total_lines": 288,
+    "archive": "dokan-professional-5.2.1.zip",
+    "mode": "excerpts",
+    "reason": "حدود السلة مستقلة لكل بائع",
+    "ranges": [
+      [
+        92,
+        94
+      ],
+      [
+        148,
+        203
+      ],
+      [
+        216,
+        272
+      ]
+    ],
+    "reports": [
+      "04-BUSINESS-RULES.md"
+    ]
+  },
+  {
+    "path": "dokan-pro/modules/order-min-max/includes/Frontend/VendorCart.php",
+    "source": "dokan-professional-5.2.1.zip",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "61-79"
+    ],
+    "evidence_ids": [
+      "BR-01"
+    ],
+    "selection_reason": [
+      "حدود السلة مستقلة لكل بائع"
+    ],
+    "total_lines": 184,
+    "archive": "dokan-professional-5.2.1.zip",
+    "mode": "excerpts",
+    "reason": "حدود السلة مستقلة لكل بائع",
+    "ranges": [
+      [
+        61,
+        79
+      ]
+    ],
+    "reports": [
+      "04-BUSINESS-RULES.md"
+    ]
+  },
+  {
+    "path": "dokan-pro/modules/paystack/includes/Refund/RefundHandler.php",
+    "source": "dokan-professional-5.2.1.zip",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "35-95",
+      "108-142",
+      "162-178",
+      "197-217"
+    ],
+    "evidence_ids": [
+      "FIN-14"
+    ],
+    "selection_reason": [
+      "Paystack بعد رد شرائي مقسوم"
+    ],
+    "total_lines": 233,
+    "archive": "dokan-professional-5.2.1.zip",
+    "mode": "excerpts",
+    "reason": "Paystack بعد رد شرائي مقسوم",
+    "ranges": [
+      [
+        35,
+        95
+      ],
+      [
+        108,
+        142
+      ],
+      [
+        162,
+        178
+      ],
+      [
+        197,
+        217
+      ]
+    ],
+    "reports": [
+      "06-FINANCIAL-ENGINE.md"
+    ]
+  },
+  {
+    "path": "dokan-pro/modules/razorpay/includes/Order/Transferable.php",
+    "source": "dokan-professional-5.2.1.zip",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "30-77",
+      "94-140"
+    ],
+    "evidence_ids": [
+      "FIN-15"
+    ],
+    "selection_reason": [
+      "Razorpay وMangoPay واختلاف دلالة الحدث"
+    ],
+    "total_lines": 144,
+    "archive": "dokan-professional-5.2.1.zip",
+    "mode": "excerpts",
+    "reason": "Razorpay وMangoPay واختلاف دلالة الحدث",
+    "ranges": [
+      [
+        30,
+        77
+      ],
+      [
+        94,
+        140
+      ]
+    ],
+    "reports": [
+      "06-FINANCIAL-ENGINE.md"
+    ]
+  },
+  {
+    "path": "dokan-pro/modules/rma/includes/Api/CouponController.php",
+    "source": "dokan-professional-5.2.1.zip",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "72-107"
+    ],
+    "evidence_ids": [
+      "BR-11"
+    ],
+    "selection_reason": [
+      "تسوية RMA نقداً أو بقسيمة"
+    ],
+    "total_lines": 119,
+    "archive": "dokan-professional-5.2.1.zip",
+    "mode": "excerpts",
+    "reason": "تسوية RMA نقداً أو بقسيمة",
+    "ranges": [
+      [
+        72,
+        107
+      ]
+    ],
+    "reports": [
+      "04-BUSINESS-RULES.md"
+    ]
+  },
+  {
+    "path": "dokan-pro/modules/rma/includes/Api/RefundController.php",
+    "source": "dokan-professional-5.2.1.zip",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "74-115",
+      "126-139"
+    ],
+    "evidence_ids": [
+      "BR-11"
+    ],
+    "selection_reason": [
+      "تسوية RMA نقداً أو بقسيمة"
+    ],
+    "total_lines": 164,
+    "archive": "dokan-professional-5.2.1.zip",
+    "mode": "excerpts",
+    "reason": "تسوية RMA نقداً أو بقسيمة",
+    "ranges": [
+      [
+        74,
+        115
+      ],
+      [
+        126,
+        139
+      ]
+    ],
+    "reports": [
+      "04-BUSINESS-RULES.md"
+    ]
+  },
+  {
+    "path": "dokan-pro/modules/rma/includes/Utils.php",
+    "source": "dokan-professional-5.2.1.zip",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "26-60",
+      "62-86"
+    ],
+    "evidence_ids": [
+      "BR-11"
+    ],
+    "selection_reason": [
+      "تسوية RMA نقداً أو بقسيمة"
+    ],
+    "total_lines": 88,
+    "archive": "dokan-professional-5.2.1.zip",
+    "mode": "excerpts",
+    "reason": "تسوية RMA نقداً أو بقسيمة",
+    "ranges": [
+      [
+        26,
+        60
+      ],
+      [
+        62,
+        86
+      ]
+    ],
+    "reports": [
+      "04-BUSINESS-RULES.md"
+    ]
+  },
+  {
+    "path": "dokan-pro/modules/rma/includes/WarrantyItem.php",
+    "source": "dokan-professional-5.2.1.zip",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "107-160",
+      "171-193"
+    ],
+    "evidence_ids": [
+      "BR-10"
+    ],
+    "selection_reason": [
+      "أهلية الضمان وحساب الكمية المتبقية"
+    ],
+    "total_lines": 221,
+    "archive": "dokan-professional-5.2.1.zip",
+    "mode": "excerpts",
+    "reason": "أهلية الضمان وحساب الكمية المتبقية",
+    "ranges": [
+      [
+        107,
+        160
+      ],
+      [
+        171,
+        193
+      ]
+    ],
+    "reports": [
+      "04-BUSINESS-RULES.md"
+    ]
+  },
+  {
+    "path": "dokan-pro/modules/stripe-express/includes/Processors/Payment.php",
+    "source": "dokan-professional-5.2.1.zip",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "309-424",
+      "467-505",
+      "535-593",
+      "1183-1202"
+    ],
+    "evidence_ids": [
+      "FIN-13"
+    ],
+    "selection_reason": [
+      "Stripe Express والتحويل أو تعليق الكسب"
+    ],
+    "total_lines": 1797,
+    "archive": "dokan-professional-5.2.1.zip",
+    "mode": "excerpts",
+    "reason": "Stripe Express والتحويل أو تعليق الكسب",
+    "ranges": [
+      [
+        309,
+        424
+      ],
+      [
+        467,
+        505
+      ],
+      [
+        535,
+        593
+      ],
+      [
+        1183,
+        1202
+      ]
+    ],
+    "reports": [
+      "06-FINANCIAL-ENGINE.md"
+    ]
+  },
+  {
+    "path": "dokan-pro/modules/stripe-express/includes/WebhookEvents/InvoicePaymentFailed.php",
+    "source": "dokan-professional-5.2.1.zip",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "28-55"
+    ],
+    "evidence_ids": [
+      "BR-09"
+    ],
+    "selection_reason": [
+      "فشل التحصيل وإزالة الاشتراك"
+    ],
+    "total_lines": 57,
+    "archive": "dokan-professional-5.2.1.zip",
+    "mode": "excerpts",
+    "reason": "فشل التحصيل وإزالة الاشتراك",
+    "ranges": [
+      [
+        28,
+        55
+      ]
+    ],
+    "reports": [
+      "04-BUSINESS-RULES.md"
+    ]
+  },
+  {
+    "path": "dokan-pro/modules/stripe-express/includes/WebhookEvents/InvoicePaymentSucceeded.php",
+    "source": "dokan-professional-5.2.1.zip",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "41-79",
+      "125-145",
+      "150-186",
+      "216-239"
+    ],
+    "evidence_ids": [
+      "BR-08"
+    ],
+    "selection_reason": [
+      "الفوترة المتكررة وإثبات التجديد"
+    ],
+    "total_lines": 282,
+    "archive": "dokan-professional-5.2.1.zip",
+    "mode": "excerpts",
+    "reason": "الفوترة المتكررة وإثبات التجديد",
+    "ranges": [
+      [
+        41,
+        79
+      ],
+      [
+        125,
+        145
+      ],
+      [
+        150,
+        186
+      ],
+      [
+        216,
+        239
+      ]
+    ],
+    "reports": [
+      "04-BUSINESS-RULES.md"
+    ]
+  },
+  {
+    "path": "dokan-pro/modules/stripe-express/includes/WebhookEvents/SubscriptionDeleted.php",
+    "source": "dokan-professional-5.2.1.zip",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "28-53"
+    ],
+    "evidence_ids": [
+      "BR-09"
+    ],
+    "selection_reason": [
+      "فشل التحصيل وإزالة الاشتراك"
+    ],
+    "total_lines": 55,
+    "archive": "dokan-professional-5.2.1.zip",
+    "mode": "excerpts",
+    "reason": "فشل التحصيل وإزالة الاشتراك",
+    "ranges": [
+      [
+        28,
+        53
+      ]
+    ],
+    "reports": [
+      "04-BUSINESS-RULES.md"
+    ]
+  },
+  {
+    "path": "dokan-pro/modules/subscription/includes/Abstracts/VendorSubscription.php",
+    "source": "dokan-professional-5.2.1.zip",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "148-175"
+    ],
+    "evidence_ids": [
+      "BR-05"
+    ],
+    "selection_reason": [
+      "حد المنتجات عند النشر"
+    ],
+    "total_lines": 222,
+    "archive": "dokan-professional-5.2.1.zip",
+    "mode": "excerpts",
+    "reason": "حد المنتجات عند النشر",
+    "ranges": [
+      [
+        148,
+        175
+      ]
+    ],
+    "reports": [
+      "04-BUSINESS-RULES.md"
+    ]
+  },
+  {
+    "path": "dokan-pro/modules/subscription/includes/classes/Helper.php",
+    "source": "dokan-professional-5.2.1.zip",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "24-43",
+      "680-711",
+      "838-862",
+      "940-981",
+      "1016-1064"
+    ],
+    "evidence_ids": [
+      "BR-05",
+      "BR-07",
+      "BR-08"
+    ],
+    "selection_reason": [
+      "حد المنتجات عند النشر",
+      "انتهاء الباقة وإلغاؤها وتعليقها",
+      "الفوترة المتكررة وإثبات التجديد"
+    ],
+    "total_lines": 1450,
+    "archive": "dokan-professional-5.2.1.zip",
+    "mode": "excerpts",
+    "reason": "حد المنتجات عند النشر، انتهاء الباقة وإلغاؤها وتعليقها، الفوترة المتكررة وإثبات التجديد",
+    "ranges": [
+      [
+        24,
+        43
+      ],
+      [
+        680,
+        711
+      ],
+      [
+        838,
+        862
+      ],
+      [
+        940,
+        981
+      ],
+      [
+        1016,
+        1064
+      ]
+    ],
+    "reports": [
+      "04-BUSINESS-RULES.md"
+    ]
+  },
+  {
+    "path": "dokan-pro/modules/subscription/includes/classes/ProductLimits.php",
+    "source": "dokan-professional-5.2.1.zip",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "48-62",
+      "308-365",
+      "379-388",
+      "428-460",
+      "474-500"
+    ],
+    "evidence_ids": [
+      "BR-06"
+    ],
+    "selection_reason": [
+      "الأقسام وصور المعرض بعد تخفيض الباقة"
+    ],
+    "total_lines": 558,
+    "archive": "dokan-professional-5.2.1.zip",
+    "mode": "excerpts",
+    "reason": "الأقسام وصور المعرض بعد تخفيض الباقة",
+    "ranges": [
+      [
+        48,
+        62
+      ],
+      [
+        308,
+        365
+      ],
+      [
+        379,
+        388
+      ],
+      [
+        428,
+        460
+      ],
+      [
+        474,
+        500
+      ]
+    ],
+    "reports": [
+      "04-BUSINESS-RULES.md"
+    ]
+  },
+  {
+    "path": "dokan-pro/modules/subscription/includes/classes/ProductStatusChanger.php",
+    "source": "dokan-professional-5.2.1.zip",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "115-153"
+    ],
+    "evidence_ids": [
+      "BR-05"
+    ],
+    "selection_reason": [
+      "حد المنتجات عند النشر"
+    ],
+    "total_lines": 345,
+    "archive": "dokan-professional-5.2.1.zip",
+    "mode": "excerpts",
+    "reason": "حد المنتجات عند النشر",
+    "ranges": [
+      [
+        115,
+        153
+      ]
+    ],
+    "reports": [
+      "04-BUSINESS-RULES.md"
+    ]
+  },
+  {
+    "path": "dokan-pro/modules/subscription/includes/classes/SubscriptionPack.php",
+    "source": "dokan-professional-5.2.1.zip",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "473-529",
+      "541-584"
+    ],
+    "evidence_ids": [
+      "BR-04",
+      "BR-07"
+    ],
+    "selection_reason": [
+      "شراء باقة غير دورية وتثبيت الشروط",
+      "انتهاء الباقة وإلغاؤها وتعليقها"
+    ],
+    "total_lines": 586,
+    "archive": "dokan-professional-5.2.1.zip",
+    "mode": "excerpts",
+    "reason": "شراء باقة غير دورية وتثبيت الشروط، انتهاء الباقة وإلغاؤها وتعليقها",
+    "ranges": [
+      [
+        473,
+        529
+      ],
+      [
+        541,
+        584
+      ]
+    ],
+    "reports": [
+      "04-BUSINESS-RULES.md"
+    ]
+  },
+  {
+    "path": "dokan-pro/modules/subscription/module.php",
+    "source": "dokan-professional-5.2.1.zip",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "619-635",
+      "738-758",
+      "929-978",
+      "1003-1030",
+      "1073-1092",
+      "1146-1219",
+      "1194-1219",
+      "1443-1476",
+      "2822-2853"
+    ],
+    "evidence_ids": [
+      "BR-04",
+      "BR-05",
+      "BR-07",
+      "FIN-02"
+    ],
+    "selection_reason": [
+      "شراء باقة غير دورية وتثبيت الشروط",
+      "حد المنتجات عند النشر",
+      "انتهاء الباقة وإلغاؤها وتعليقها",
+      "العمولة المعتمدة على القسم"
+    ],
+    "total_lines": 2855,
+    "archive": "dokan-professional-5.2.1.zip",
+    "mode": "excerpts",
+    "reason": "شراء باقة غير دورية وتثبيت الشروط، حد المنتجات عند النشر، انتهاء الباقة وإلغاؤها وتعليقها، العمولة المعتمدة على القسم",
+    "ranges": [
+      [
+        619,
+        635
+      ],
+      [
+        738,
+        758
+      ],
+      [
+        929,
+        978
+      ],
+      [
+        1003,
+        1030
+      ],
+      [
+        1073,
+        1092
+      ],
+      [
+        1146,
+        1219
+      ],
+      [
+        1194,
+        1219
+      ],
+      [
+        1443,
+        1476
+      ],
+      [
+        2822,
+        2853
+      ]
+    ],
+    "reports": [
+      "04-BUSINESS-RULES.md",
+      "06-FINANCIAL-ENGINE.md"
+    ]
+  },
+  {
+    "path": "dokan-pro/modules/table-rate-shipping/includes/OrderShippingTaxHandler.php",
+    "source": "dokan-professional-5.2.1.zip",
+    "review_mode": "مقتطفات محددة خضعت لتحليل الدلالة؛ استعراض أسماء الرموز والبحث النصي ليسا مراجعة كاملة للملف",
+    "reviewed_ranges": [
+      "22-49",
+      "60-72"
+    ],
+    "evidence_ids": [
+      "FIN-05"
+    ],
+    "selection_reason": [
+      "قيمة الشحن والضريبة ومتلقي الرسوم"
+    ],
+    "total_lines": 73,
+    "archive": "dokan-professional-5.2.1.zip",
+    "mode": "excerpts",
+    "reason": "قيمة الشحن والضريبة ومتلقي الرسوم",
+    "ranges": [
+      [
+        22,
+        49
+      ],
+      [
+        60,
+        72
+      ]
+    ],
+    "reports": [
+      "06-FINANCIAL-ENGINE.md"
+    ]
+  }
+]

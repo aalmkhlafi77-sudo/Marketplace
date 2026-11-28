@@ -1,0 +1,2440 @@
+[
+  {
+    "archive": "dokan-professional-5.2.1.zip",
+    "path": "dokan-pro/dokan-pro.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        49,
+        49
+      ],
+      [
+        833,
+        833
+      ]
+    ],
+    "reports": [
+      "08-WOODMART-UI-ARCHITECTURE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/footer.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        6,
+        30
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "08-WOODMART-UI-ARCHITECTURE.md",
+      "09-CUSTOMIZATION-ENGINE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/functions.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        34,
+        57
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "08-WOODMART-UI-ARCHITECTURE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/header-elements/account.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        8,
+        60
+      ]
+    ],
+    "reports": [
+      "08-WOODMART-UI-ARCHITECTURE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/header-elements/cart.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        49,
+        57
+      ]
+    ],
+    "reports": [
+      "08-WOODMART-UI-ARCHITECTURE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/header.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        20,
+        30
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "08-WOODMART-UI-ARCHITECTURE.md",
+      "09-CUSTOMIZATION-ENGINE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/actions.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        306,
+        341
+      ]
+    ],
+    "reports": [
+      "08-WOODMART-UI-ARCHITECTURE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/admin/assets/js/builder.js",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        2,
+        2
+      ]
+    ],
+    "reports": [
+      "09-CUSTOMIZATION-ENGINE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/admin/modules/guide-tour/class-main.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        28,
+        70
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/admin/modules/import/class-process.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        80,
+        146
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "09-CUSTOMIZATION-ENGINE.md",
+      "woodmart-external.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/admin/modules/options/class-metabox.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        682,
+        819
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "09-CUSTOMIZATION-ENGINE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/admin/modules/options/class-options.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        112,
+        140
+      ],
+      [
+        178,
+        240
+      ],
+      [
+        247,
+        284
+      ],
+      [
+        337,
+        379
+      ],
+      [
+        397,
+        421
+      ],
+      [
+        487,
+        518
+      ],
+      [
+        582,
+        715
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "09-CUSTOMIZATION-ENGINE.md",
+      "woodmart-external.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/admin/modules/options/class-page.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        74,
+        125
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/admin/modules/options/class-presets.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        136,
+        210
+      ],
+      [
+        282,
+        285
+      ],
+      [
+        842,
+        1046
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "09-CUSTOMIZATION-ENGINE.md",
+      "woodmart-external.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/admin/modules/options/class-themesettingscss.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        31,
+        89
+      ],
+      [
+        174,
+        230
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "09-CUSTOMIZATION-ENGINE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/admin/modules/options/google-fonts/class-local.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        41,
+        99
+      ],
+      [
+        121,
+        170
+      ],
+      [
+        213,
+        226
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "09-CUSTOMIZATION-ENGINE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/admin/modules/setup-wizard/class-setup-wizard.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        31,
+        64
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/admin/settings/typography.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        16,
+        49
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "09-CUSTOMIZATION-ENGINE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/classes/class-theme.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        35,
+        50
+      ],
+      [
+        58,
+        175
+      ],
+      [
+        250,
+        424
+      ],
+      [
+        486,
+        525
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "08-WOODMART-UI-ARCHITECTURE.md",
+      "09-CUSTOMIZATION-ENGINE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/configs/header-builder-structure.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        15,
+        47
+      ],
+      [
+        92,
+        96
+      ],
+      [
+        150,
+        164
+      ]
+    ],
+    "reports": [
+      "09-CUSTOMIZATION-ENGINE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/configs/header-sceleton.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        18,
+        54
+      ]
+    ],
+    "reports": [
+      "09-CUSTOMIZATION-ENGINE.md",
+      "woodmart-external.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/enqueue.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        50,
+        69
+      ],
+      [
+        150,
+        173
+      ],
+      [
+        352,
+        363
+      ]
+    ],
+    "reports": [
+      "08-WOODMART-UI-ARCHITECTURE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/functions.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        517,
+        614
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "09-CUSTOMIZATION-ENGINE.md",
+      "woodmart-external.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/helpers.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        66,
+        86
+      ]
+    ],
+    "reports": [
+      "09-CUSTOMIZATION-ENGINE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/dokan.php",
+    "mode": "full",
+    "reason": "قراءة الملف كاملاً لتحديد عقد التكامل أو إصدار الملحق وملفات الإقلاع.",
+    "ranges": [
+      [
+        1,
+        146
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "08-WOODMART-UI-ARCHITECTURE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/elementor/class-elementor.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        32,
+        49
+      ],
+      [
+        104,
+        148
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "09-CUSTOMIZATION-ENGINE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/gutenberg/class-blocks-assets.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        24,
+        41
+      ],
+      [
+        158,
+        199
+      ]
+    ],
+    "reports": [
+      "09-CUSTOMIZATION-ENGINE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/gutenberg/class-blocks.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        79,
+        109
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "09-CUSTOMIZATION-ENGINE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/gutenberg/class-post-css.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        25,
+        64
+      ],
+      [
+        185,
+        231
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "09-CUSTOMIZATION-ENGINE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/gutenberg/src/layouts/sp-price/render.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        7,
+        23
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "09-CUSTOMIZATION-ENGINE.md",
+      "woodmart-external.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/visual-composer/functions.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        90,
+        115
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "09-CUSTOMIZATION-ENGINE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/woocommerce/modules/abandoned-cart/class-abandoned-cart.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        44,
+        76
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/woocommerce/modules/attributes-meta-boxes.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        22,
+        84
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/woocommerce/modules/brands.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        22,
+        62
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "08-WOODMART-UI-ARCHITECTURE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/woocommerce/modules/catalog-mode.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        12,
+        42
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/woocommerce/modules/checkout-fields/class-ajax-actions.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        31,
+        74
+      ],
+      [
+        109,
+        128
+      ],
+      [
+        157,
+        176
+      ]
+    ],
+    "reports": [
+      "08-WOODMART-UI-ARCHITECTURE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/woocommerce/modules/checkout-fields/class-frontend.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        27,
+        55
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "08-WOODMART-UI-ARCHITECTURE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/woocommerce/modules/checkout-order-table/class-checkout-order-table.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        31,
+        54
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "08-WOODMART-UI-ARCHITECTURE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/woocommerce/modules/class-adjacent-products.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        83,
+        156
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/woocommerce/modules/compare/class-compare.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        43,
+        70
+      ],
+      [
+        111,
+        178
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "08-WOODMART-UI-ARCHITECTURE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/woocommerce/modules/compare/class-ui.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        128,
+        160
+      ],
+      [
+        255,
+        294
+      ],
+      [
+        342,
+        365
+      ]
+    ],
+    "reports": [
+      "08-WOODMART-UI-ARCHITECTURE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/woocommerce/modules/counter-visitors/class-main.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        60,
+        99
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "08-WOODMART-UI-ARCHITECTURE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/woocommerce/modules/dynamic-discounts/class-frontend.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        23,
+        36
+      ]
+    ],
+    "reports": [
+      "08-WOODMART-UI-ARCHITECTURE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/woocommerce/modules/dynamic-discounts/class-main.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        28,
+        44
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "08-WOODMART-UI-ARCHITECTURE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/woocommerce/modules/estimate-delivery/class-frontend.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        32,
+        59
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/woocommerce/modules/free-gifts/class-main.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        187,
+        201
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "08-WOODMART-UI-ARCHITECTURE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/woocommerce/modules/frequently-bought-together/class-frontend.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        52,
+        87
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/woocommerce/modules/linked-variations/class-frontend.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        20,
+        70
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/woocommerce/modules/maintenance.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        11,
+        70
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/woocommerce/modules/marketing-consent/class-frontend.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        53,
+        63
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/woocommerce/modules/out-of-stock-manager/class-main.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        20,
+        77
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/woocommerce/modules/price-tracker/class-frontend.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        35,
+        66
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/woocommerce/modules/product-360-view.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        85,
+        139
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/woocommerce/modules/product-gallery-video/class-main.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        79,
+        108
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/woocommerce/modules/product-reviews/class-reviews.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        29,
+        57
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/woocommerce/modules/product-tabs/class-frontend.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        27,
+        58
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/woocommerce/modules/progress-bar.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        8,
+        36
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/woocommerce/modules/quantity.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        44,
+        98
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "08-WOODMART-UI-ARCHITECTURE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/woocommerce/modules/quick-buy/class-main.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        25,
+        53
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/woocommerce/modules/quick-shop.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        19,
+        62
+      ],
+      [
+        98,
+        130
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "08-WOODMART-UI-ARCHITECTURE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/woocommerce/modules/quick-view.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        19,
+        48
+      ],
+      [
+        85,
+        110
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "08-WOODMART-UI-ARCHITECTURE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/woocommerce/modules/review-reminder/class-frontend.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        21,
+        61
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/woocommerce/modules/shipping-progress-bar/class-frontend.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        21,
+        52
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/woocommerce/modules/show-single-variations/class-main.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        24,
+        43
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/woocommerce/modules/size-guide.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        18,
+        36
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "08-WOODMART-UI-ARCHITECTURE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/woocommerce/modules/sold-counter/class-main.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        319,
+        370
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "08-WOODMART-UI-ARCHITECTURE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/woocommerce/modules/sticky-navigation/class-main.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        167,
+        199
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/woocommerce/modules/swatches.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        21,
+        65
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/woocommerce/modules/unit-of-measure/class-main.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        25,
+        39
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/woocommerce/modules/variation-gallery-new.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        6,
+        98
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "08-WOODMART-UI-ARCHITECTURE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/woocommerce/modules/variation-gallery.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        12,
+        111
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "08-WOODMART-UI-ARCHITECTURE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/woocommerce/modules/waitlist/class-frontend.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        30,
+        49
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/woocommerce/modules/wishlist/class-cookies-storage.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        51,
+        85
+      ]
+    ],
+    "reports": [
+      "08-WOODMART-UI-ARCHITECTURE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/woocommerce/modules/wishlist/class-db-storage.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        84,
+        115
+      ]
+    ],
+    "reports": [
+      "08-WOODMART-UI-ARCHITECTURE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/woocommerce/modules/wishlist/class-wc-wishlist.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        56,
+        91
+      ],
+      [
+        151,
+        200
+      ]
+    ],
+    "reports": [
+      "08-WOODMART-UI-ARCHITECTURE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/integrations/woocommerce/modules/wishlist/class-wishlist.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        76,
+        108
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "08-WOODMART-UI-ARCHITECTURE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/modules/floating-blocks/class-frontend.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        38,
+        60
+      ],
+      [
+        133,
+        195
+      ],
+      [
+        608,
+        685
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "09-CUSTOMIZATION-ENGINE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/modules/floating-blocks/class-manager.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        217,
+        258
+      ],
+      [
+        477,
+        509
+      ]
+    ],
+    "reports": [
+      "09-CUSTOMIZATION-ENGINE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/modules/header-builder/class-backend.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        81,
+        100
+      ],
+      [
+        208,
+        212
+      ]
+    ],
+    "reports": [
+      "09-CUSTOMIZATION-ENGINE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/modules/header-builder/class-elements.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        56,
+        93
+      ]
+    ],
+    "reports": [
+      "09-CUSTOMIZATION-ENGINE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/modules/header-builder/class-frontend.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        113,
+        150
+      ],
+      [
+        158,
+        169
+      ],
+      [
+        179,
+        250
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "09-CUSTOMIZATION-ENGINE.md",
+      "woodmart-external.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/modules/header-builder/class-header-factory.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        52,
+        62
+      ]
+    ],
+    "reports": [
+      "09-CUSTOMIZATION-ENGINE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/modules/header-builder/class-header.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        124,
+        139
+      ],
+      [
+        198,
+        244
+      ],
+      [
+        335,
+        357
+      ],
+      [
+        490,
+        550
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "09-CUSTOMIZATION-ENGINE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/modules/header-builder/class-headers-list.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        21,
+        31
+      ],
+      [
+        61,
+        86
+      ]
+    ],
+    "reports": [
+      "09-CUSTOMIZATION-ENGINE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/modules/header-builder/class-manager.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        36,
+        46
+      ],
+      [
+        54,
+        92
+      ],
+      [
+        139,
+        179
+      ],
+      [
+        223,
+        234
+      ],
+      [
+        265,
+        304
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "09-CUSTOMIZATION-ENGINE.md",
+      "woodmart-external.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/modules/header-builder/class-styles.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        39,
+        68
+      ],
+      [
+        374,
+        395
+      ],
+      [
+        515,
+        555
+      ]
+    ],
+    "reports": [
+      "09-CUSTOMIZATION-ENGINE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/modules/images/functions.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        20,
+        62
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/modules/inline-css-files/class-inline-css-files.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        76,
+        96
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "09-CUSTOMIZATION-ENGINE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/modules/layouts/admin/class-conditions-cache.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        98,
+        106
+      ],
+      [
+        134,
+        153
+      ]
+    ],
+    "reports": [
+      "09-CUSTOMIZATION-ENGINE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/modules/layouts/admin/class-manager.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        54,
+        91
+      ],
+      [
+        120,
+        163
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "09-CUSTOMIZATION-ENGINE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/modules/layouts/assets/layouts.js",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        125,
+        141
+      ],
+      [
+        190,
+        205
+      ],
+      [
+        328,
+        344
+      ]
+    ],
+    "reports": [
+      "09-CUSTOMIZATION-ENGINE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/modules/layouts/class-checkout.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        38,
+        98
+      ]
+    ],
+    "reports": [
+      "09-CUSTOMIZATION-ENGINE.md",
+      "woodmart-external.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/modules/layouts/class-layout-type.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        19,
+        21
+      ],
+      [
+        70,
+        82
+      ]
+    ],
+    "reports": [
+      "09-CUSTOMIZATION-ENGINE.md",
+      "woodmart-external.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/modules/layouts/class-loop-item.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        75,
+        136
+      ],
+      [
+        171,
+        209
+      ],
+      [
+        485,
+        512
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "09-CUSTOMIZATION-ENGINE.md",
+      "woodmart-external.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/modules/layouts/class-main.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        283,
+        386
+      ],
+      [
+        396,
+        438
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "09-CUSTOMIZATION-ENGINE.md",
+      "woodmart-external.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/modules/layouts/class-my-account.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        21,
+        50
+      ],
+      [
+        63,
+        96
+      ]
+    ],
+    "reports": [
+      "08-WOODMART-UI-ARCHITECTURE.md",
+      "09-CUSTOMIZATION-ENGINE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/modules/lazy-loading.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        19,
+        54
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "08-WOODMART-UI-ARCHITECTURE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/modules/mega-menu-walker/class-mega-menu-walker.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        207,
+        232
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "08-WOODMART-UI-ARCHITECTURE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/modules/mobile-optimization.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        12,
+        24
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/modules/nav-menu-images/nav-menu-images.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        89,
+        112
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/modules/parts-css-files/class-parts-css-files.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        70,
+        89
+      ],
+      [
+        280,
+        290
+      ],
+      [
+        322,
+        331
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "08-WOODMART-UI-ARCHITECTURE.md",
+      "09-CUSTOMIZATION-ENGINE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/modules/patcher/class-main.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        26,
+        59
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/modules/performance/class-lcp.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        31,
+        45
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "08-WOODMART-UI-ARCHITECTURE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/modules/product-category-filter-walker/class-product-category-filter-walker.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        64,
+        104
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/modules/search/class-ajax-search.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        20,
+        47
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "08-WOODMART-UI-ARCHITECTURE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/modules/search/query/class-search-query.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        19,
+        73
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "08-WOODMART-UI-ARCHITECTURE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/modules/seo-scheme/class-breadcrumbs.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        30,
+        62
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/modules/sticky-toolbar.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        128,
+        206
+      ],
+      [
+        215,
+        218
+      ],
+      [
+        259,
+        262
+      ],
+      [
+        307,
+        310
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "08-WOODMART-UI-ARCHITECTURE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/modules/styles-storage/class-styles-storage.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        221,
+        261
+      ],
+      [
+        310,
+        336
+      ],
+      [
+        363,
+        395
+      ],
+      [
+        405,
+        435
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "09-CUSTOMIZATION-ENGINE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/modules/theme-settings-backup/class-main.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        18,
+        23
+      ],
+      [
+        132,
+        157
+      ],
+      [
+        289,
+        323
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "09-CUSTOMIZATION-ENGINE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/modules/twitter.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        3,
+        39
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/modules/white-label.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        4,
+        56
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/shortcodes/html-block.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        20,
+        31
+      ]
+    ],
+    "reports": [
+      "09-CUSTOMIZATION-ENGINE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/shortcodes/products.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        370,
+        388
+      ],
+      [
+        690,
+        706
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "08-WOODMART-UI-ARCHITECTURE.md",
+      "09-CUSTOMIZATION-ENGINE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/inc/widgets/class-widget-layered-nav.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        317,
+        379
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "08-WOODMART-UI-ARCHITECTURE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/index.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        6,
+        29
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "08-WOODMART-UI-ARCHITECTURE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/js/scripts/global/ajaxSearch.js",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        24,
+        69
+      ],
+      [
+        102,
+        173
+      ]
+    ],
+    "reports": [
+      "08-WOODMART-UI-ARCHITECTURE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/js/scripts/global/floatingBlocks.js",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        9,
+        46
+      ]
+    ],
+    "reports": [
+      "09-CUSTOMIZATION-ENGINE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/js/scripts/menu/menuDropdownsAJAX.js",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        25,
+        75
+      ]
+    ],
+    "reports": [
+      "08-WOODMART-UI-ARCHITECTURE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/js/scripts/menu/mobileNavigation.js",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        156,
+        238
+      ],
+      [
+        343,
+        353
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "08-WOODMART-UI-ARCHITECTURE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/js/scripts/wc/ajaxFilters.js",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        3,
+        66
+      ],
+      [
+        80,
+        111
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "08-WOODMART-UI-ARCHITECTURE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/js/scripts/wc/miniCartQuantity.js",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        23,
+        59
+      ]
+    ],
+    "reports": [
+      "08-WOODMART-UI-ARCHITECTURE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/js/scripts/wc/quickView.js",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        38,
+        54
+      ],
+      [
+        90,
+        110
+      ]
+    ],
+    "reports": [
+      "08-WOODMART-UI-ARCHITECTURE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/js/scripts/wc/wishlist.js",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        46,
+        100
+      ]
+    ],
+    "reports": [
+      "08-WOODMART-UI-ARCHITECTURE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/js/scripts/wc/woodmartCompare.js",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        9,
+        43
+      ],
+      [
+        116,
+        145
+      ]
+    ],
+    "reports": [
+      "08-WOODMART-UI-ARCHITECTURE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/page.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        15,
+        33
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "08-WOODMART-UI-ARCHITECTURE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/style.css",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        2,
+        13
+      ]
+    ],
+    "reports": [
+      "08-WOODMART-UI-ARCHITECTURE.md",
+      "woodmart-external.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/woocommerce/archive-product.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        47,
+        128
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "08-WOODMART-UI-ARCHITECTURE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/woocommerce/cart/cart.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        26,
+        75
+      ],
+      [
+        191,
+        210
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "08-WOODMART-UI-ARCHITECTURE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/woocommerce/checkout/form-checkout.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        27,
+        70
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "08-WOODMART-UI-ARCHITECTURE.md",
+      "woodmart-external.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/woocommerce/content-product.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        30,
+        46
+      ],
+      [
+        118,
+        161
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "08-WOODMART-UI-ARCHITECTURE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/woocommerce/myaccount/form-login.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        21,
+        55
+      ],
+      [
+        88,
+        128
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "08-WOODMART-UI-ARCHITECTURE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip",
+    "path": "woodmart/woocommerce/myaccount/my-account.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        20,
+        39
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "08-WOODMART-UI-ARCHITECTURE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip!woodmart/inc/plugins/woodmart-core.zip",
+    "path": "woodmart-core/class-post-types.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        88,
+        236
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "08-WOODMART-UI-ARCHITECTURE.md",
+      "09-CUSTOMIZATION-ENGINE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip!woodmart/inc/plugins/woodmart-core.zip",
+    "path": "woodmart-core/inc/shortcodes.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        124,
+        141
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "08-WOODMART-UI-ARCHITECTURE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip!woodmart/inc/plugins/woodmart-core.zip",
+    "path": "woodmart-core/post-types.php",
+    "mode": "excerpts",
+    "reason": "نطاقات قراءة دلالية لتثبيت عقد العرض أو التخزين أو التفاعل. السجل لا يعُدّ سائر الملف مقروءاً يدوياً.",
+    "ranges": [
+      [
+        272,
+        349
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "08-WOODMART-UI-ARCHITECTURE.md"
+    ]
+  },
+  {
+    "archive": "woodmart.zip!woodmart/inc/plugins/woodmart-core.zip",
+    "path": "woodmart-core/woodmart-core.php",
+    "mode": "full",
+    "reason": "قراءة الملف كاملاً لتحديد عقد التكامل أو إصدار الملحق وملفات الإقلاع.",
+    "ranges": [
+      [
+        1,
+        19
+      ]
+    ],
+    "reports": [
+      "woodmart-rows.json",
+      "08-WOODMART-UI-ARCHITECTURE.md"
+    ]
+  }
+]

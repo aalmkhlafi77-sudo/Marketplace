@@ -1,0 +1,329 @@
+{
+  "date": "2026-11-28",
+  "repository": "aalmkhlafi77-sudo/Marketplace",
+  "purpose": "Original research handoff for Arena; not a working application",
+  "original_reports": 17,
+  "knowledge_rows": 246,
+  "split_knowledge_files": 6,
+  "excluded": [
+    "Dokan Pro and WoodMart archives",
+    "product source code and assets",
+    "research ZIP bundle",
+    "local Python inspection tools",
+    "secrets and dependencies"
+  ],
+  "files": [
+    {
+      "path": ".gitattributes",
+      "bytes": 31,
+      "sha256": "f0eeb89274c00e6f53156f7e4eea733f5db1c30ca8af22a09492273bb258152e",
+      "git_blob_sha": "83eb6303b9b2955415c7790e3b07594ef7d686c8"
+    },
+    {
+      "path": ".gitignore",
+      "bytes": 164,
+      "sha256": "19fa7a50f8d5f21f1aa9b91890a8a12ebccfb6ad22d2ce3707e6b52085799149",
+      "git_blob_sha": "22e8030277487ee041498ff95172351cb39e221e"
+    },
+    {
+      "path": "Marketplace-Research/00-EXECUTIVE-SUMMARY.md",
+      "bytes": 10464,
+      "sha256": "dfcfd761cf9ff0601dbe93d9ec61036cb0c065a7140d50400a6244eee48452ea",
+      "git_blob_sha": "5d24def4f0407c8488c95a26e542d5204650947f"
+    },
+    {
+      "path": "Marketplace-Research/01-SOURCE-INVENTORY.md",
+      "bytes": 13616,
+      "sha256": "431f58b03e9af88faccb9a1a05b311738abb5860879dd67b980cbfb50e58d1b7",
+      "git_blob_sha": "ed34ae6b7dfbddbeb7e9efd0a4ad709fc2000336"
+    },
+    {
+      "path": "Marketplace-Research/02-DOKAN-ARCHITECTURE.md",
+      "bytes": 12248,
+      "sha256": "82329a085e6e1254e6b5da5a0e4d4a8ea7080b5dc72658598e3ac5a3a6d42426",
+      "git_blob_sha": "5b4129d4d193040dc1b6d51afda4417256df09d9"
+    },
+    {
+      "path": "Marketplace-Research/03-DOKAN-FUNCTIONAL-CATALOG.md",
+      "bytes": 29762,
+      "sha256": "dd64c0c1a15ebf81d3fb4214283b7d2212d6928aa57a20d8c98bccde22294278",
+      "git_blob_sha": "47ae20a876ad8acea00906b27ff136a0312b74e6"
+    },
+    {
+      "path": "Marketplace-Research/04-BUSINESS-RULES.md",
+      "bytes": 26232,
+      "sha256": "a301cd01596cf1159e7df3fedff8978ecdd4156d58176ae6c7c89684d8de7753",
+      "git_blob_sha": "4f4786a2898ef18116abf01473a31e8349b269df"
+    },
+    {
+      "path": "Marketplace-Research/05-DATA-MODEL.md",
+      "bytes": 65141,
+      "sha256": "c0988842990e28435be591c3bd091f524f543ee0a689586c4ccb909b3c77fb58",
+      "git_blob_sha": "b81054478dfb88919cf831efccbed4ab8d4e5097"
+    },
+    {
+      "path": "Marketplace-Research/06-FINANCIAL-ENGINE.md",
+      "bytes": 35757,
+      "sha256": "c7e15125ca5ea958411627fd4f91a8421826a8f7acfb1248e75f6c2cc7d6fe08",
+      "git_blob_sha": "3733c27a9a7868c4b1f87d1deb74586299c2348e"
+    },
+    {
+      "path": "Marketplace-Research/07-SECURITY-PERMISSIONS.md",
+      "bytes": 11829,
+      "sha256": "a5f182774db222800c0661d7d8a7e3ff95c7fcb6d648494ffc2d1dead3fd9c19",
+      "git_blob_sha": "ae30ba849f9e54f5a8fd9b4d54bf0f94b58b529d"
+    },
+    {
+      "path": "Marketplace-Research/08-WOODMART-UI-ARCHITECTURE.md",
+      "bytes": 19462,
+      "sha256": "2f43ae0e55738f09956d3ef0725ff2ca2595d43fc60f43b07a611c8db3c79bec",
+      "git_blob_sha": "997b0db1cf33b98a1e931adb2203ad087ca085c4"
+    },
+    {
+      "path": "Marketplace-Research/09-CUSTOMIZATION-ENGINE.md",
+      "bytes": 17661,
+      "sha256": "5ab1ff08de344032ba647b73054ec0224979269268b8fbe2e4bce7763aa3486a",
+      "git_blob_sha": "ed5231fd19fd55461f786a4f6898e1e35d0575a4"
+    },
+    {
+      "path": "Marketplace-Research/10-DEPENDENCY-MAP.md",
+      "bytes": 10592,
+      "sha256": "d6c605aec0bc29afcd66bb9a10b5c159d2f6d9b89849141e25103a27893f0b59",
+      "git_blob_sha": "6ed9d79bdf08dfddecf8375bd8ff9a49699a9bf6"
+    },
+    {
+      "path": "Marketplace-Research/11-KNOWLEDGE-EXTRACTION-MATRIX.csv",
+      "bytes": 340683,
+      "sha256": "e9821fc46c5633bd6ae56ec4c03ad936d1432e6d917bd60e78b38a7b0196c54b",
+      "git_blob_sha": "8ba0b812cf5969fb433f66457cc270bd645c2209"
+    },
+    {
+      "path": "Marketplace-Research/12-INDEPENDENT-ARCHITECTURE.md",
+      "bytes": 13623,
+      "sha256": "687344635971d66ef6c4175134255e700fff52687d659a1cf332039ab3cfb53e",
+      "git_blob_sha": "68a67aa530046dac8d465d9ba2d36c9a50758423"
+    },
+    {
+      "path": "Marketplace-Research/13-GAPS-AND-RISKS.md",
+      "bytes": 11208,
+      "sha256": "172332b12be7c1634f59507a1992ec97271eae31558e9bf2dc7c117febf07e5b",
+      "git_blob_sha": "70250d0918cab098fc7c79b23d80b0a58a11c445"
+    },
+    {
+      "path": "Marketplace-Research/14-RECOMMENDATIONS.md",
+      "bytes": 9634,
+      "sha256": "7a492d4b428563fb6942d9a5d7d00b304d41399d7d15fb9ad381e6f9b5c7cf9f",
+      "git_blob_sha": "74db1e1954706df61eafe7d6e550a206ed5593f5"
+    },
+    {
+      "path": "Marketplace-Research/15-EXTERNAL-REFERENCES-AND-BEST-PRACTICES.md",
+      "bytes": 31584,
+      "sha256": "19305b2555dcf91c0758dd3f224e1e4769d0c65b130618fde177b36c1092194c",
+      "git_blob_sha": "072cebb4fba28e740f968ab49c89899281480e67"
+    },
+    {
+      "path": "Marketplace-Research/16-ARENA-MARKETPLACE-CORE-PROMPT.md",
+      "bytes": 16992,
+      "sha256": "2184b97943f8606bc408b524e1231dedfd99577b0fb6b9f68979bce378abb28e",
+      "git_blob_sha": "83707f830804806cd806a346e618885acc65eb77"
+    },
+    {
+      "path": "Marketplace-Research/evidence/arch-coverage.json",
+      "bytes": 650997,
+      "sha256": "a827827d8de0e60c730fe4cc834bdc40068d412f76f0f93b20f00daa7a23aece",
+      "git_blob_sha": "dc2063ac56dae88cd83a60f53345296fe078176c"
+    },
+    {
+      "path": "Marketplace-Research/evidence/arch-rows.json",
+      "bytes": 137461,
+      "sha256": "00516e75165eb9c5813066532484be50470a7aaf91901d05b9a8b9c6cf2b4d54",
+      "git_blob_sha": "829ca933b36a516bdaea1851e75afaf99c6ae669"
+    },
+    {
+      "path": "Marketplace-Research/evidence/archive-inventory.json",
+      "bytes": 3930,
+      "sha256": "24ea99c026fc369c412a000a7cb022729347b16c794c9da1c4dda80334634d88",
+      "git_blob_sha": "3c3d5bdaab1eb2e01f694ae426133187f5df64d1"
+    },
+    {
+      "path": "Marketplace-Research/evidence/arena-pack-validation.json",
+      "bytes": 424,
+      "sha256": "366d4dddba0165e47d8cc605966575461c60a7060a07e374e62d6f7f6fe44407",
+      "git_blob_sha": "c193e94faec8a5160f9d84e901f3fbfe8aa2523e"
+    },
+    {
+      "path": "Marketplace-Research/evidence/combined-coverage.json",
+      "bytes": 874718,
+      "sha256": "6fd0d7f4575202afe439b1b0531848b13b5f0b6481997fd5801543a51ad7a3a5",
+      "git_blob_sha": "5c3c2fa8d8427832419fd3fd05a10f96a7b6dc57"
+    },
+    {
+      "path": "Marketplace-Research/evidence/commerce-external.md",
+      "bytes": 10607,
+      "sha256": "408440365af205f33d4e2525096c734a22b5852361f176280fc61ebe547cf4d3",
+      "git_blob_sha": "1add62984723c048c3801ac522153c9f9c7c7235"
+    },
+    {
+      "path": "Marketplace-Research/evidence/delivery-validation.json",
+      "bytes": 592,
+      "sha256": "4b060f39ca1bb5ee6e9618627026348a74ceda16282552cb6c9d87f99a8145f0",
+      "git_blob_sha": "c544dd261d0fbe632fc94ac25f63310473604242"
+    },
+    {
+      "path": "Marketplace-Research/evidence/dokan-lite-provenance.json",
+      "bytes": 568,
+      "sha256": "102810f2b5bc3fbe4423ee5b56f37966e8119dae887b15422050c33c4b9d2278",
+      "git_blob_sha": "5a3374d14ad439ebd7837356c62a5ddf4fcf8d92"
+    },
+    {
+      "path": "Marketplace-Research/evidence/dokan-lite-tree.json",
+      "bytes": 937817,
+      "sha256": "fdddab3406faf1eb24b05fefa37f40b3b691315506377de959f09d875e668e95",
+      "git_blob_sha": "2449db283b1d762c9cb0f12e66c8f22cd6a90209"
+    },
+    {
+      "path": "Marketplace-Research/evidence/external-coverage.json",
+      "bytes": 27740,
+      "sha256": "f411b4de37542330f24306440585e802a7222207a7e732be46770295d391a2bb",
+      "git_blob_sha": "d26f172c398aff7eafce717172c4aa0ccdec6be4"
+    },
+    {
+      "path": "Marketplace-Research/evidence/external-provenance.json",
+      "bytes": 3527,
+      "sha256": "77abc072ad095c7f1f9d2988f708d38c4f67b26216b4c0b936caeeb69c98bd68",
+      "git_blob_sha": "3c441e997e63b131929fa1b186edc2fcad55a108"
+    },
+    {
+      "path": "Marketplace-Research/evidence/external-rows.json",
+      "bytes": 41633,
+      "sha256": "8e0dbd844c0b21bc6239f0b6e05b8ca5df11c08716965d31bb71e2c74f7246c8",
+      "git_blob_sha": "1317b5f9dd137e776aeb4db93725043e93b2fc0f"
+    },
+    {
+      "path": "Marketplace-Research/evidence/finance-coverage.json",
+      "bytes": 59457,
+      "sha256": "8ca948034ca1b1ab3f39a8baa6de54922c84493b319a9193afef935419c4f468",
+      "git_blob_sha": "84c786e8413488668d3836d898b8771fd74eca5a"
+    },
+    {
+      "path": "Marketplace-Research/evidence/finance-rows.json",
+      "bytes": 78433,
+      "sha256": "ba79f4cc2422ef1dc521fd044be77812fb400b35250400c2d1c7162b62268045",
+      "git_blob_sha": "6c53855c47793882ebaaf3e956dfae5e69b7fb7b"
+    },
+    {
+      "path": "Marketplace-Research/evidence/report-reference-checks.json",
+      "bytes": 234705,
+      "sha256": "d320cd559fa6e1756ad1280bd261d5666193ce634668dd454c1fe979fb0188a9",
+      "git_blob_sha": "f6dbfdc7a60a852d8b102d595f29f046e3f4c2a6"
+    },
+    {
+      "path": "Marketplace-Research/evidence/research-statistics.json",
+      "bytes": 1683,
+      "sha256": "1946d2862903ae32c540f94f673d9ec61158d9e1aade661f2c5c53d835138ec4",
+      "git_blob_sha": "02c4c21adcef8bc131b2aa42b8d7d50a0e1aad7b"
+    },
+    {
+      "path": "Marketplace-Research/evidence/root-coverage.json",
+      "bytes": 2045,
+      "sha256": "ce1ab294b86c3bd02ca4fe2901c8432863f005c27edb2ffcc99494590bb20d91",
+      "git_blob_sha": "e639cb62fc4aa86292c18b7d2d2cddc9596d8c47"
+    },
+    {
+      "path": "Marketplace-Research/evidence/semantic-review-coverage.csv",
+      "bytes": 2329887,
+      "sha256": "8474d2d8333f5656a77bb23f0fc285874e988253a646c53419c7ef14b59f4147",
+      "git_blob_sha": "bd736da0839551bbc67c27b7e78c19bfd3949737"
+    },
+    {
+      "path": "Marketplace-Research/evidence/source-files.csv",
+      "bytes": 2380924,
+      "sha256": "d9ac4dce27123e80eeb7d95b22e97b5bf618b07f6ac16d1e12c85446cfe614e2",
+      "git_blob_sha": "91862953bb21a12d4fd2e18d4e6dc146f7280943"
+    },
+    {
+      "path": "Marketplace-Research/evidence/static-symbol-index.json",
+      "bytes": 24617,
+      "sha256": "c125b346c5a5b5031b5581bc80feb7cfa7fd6ac1fae3e355b191bdd81cac1edd",
+      "git_blob_sha": "6349c09ec01e99fc018ec841db722d6a7717e69b"
+    },
+    {
+      "path": "Marketplace-Research/evidence/third-party-packages.csv",
+      "bytes": 1551,
+      "sha256": "71c9f2dc72d39c53324675ea29da470e980c4d46636e41fa016b78c055e6a667",
+      "git_blob_sha": "ae43289842452c3c64daebf690f3924ee7566456"
+    },
+    {
+      "path": "Marketplace-Research/evidence/woodmart-coverage.json",
+      "bytes": 68201,
+      "sha256": "c0be80550bb5c297627f72e1a9ec3db198fca27b18371aa841292826c0809d52",
+      "git_blob_sha": "d40088748a9a44b0a12021e7035ee9716bcd2286"
+    },
+    {
+      "path": "Marketplace-Research/evidence/woodmart-external.md",
+      "bytes": 8747,
+      "sha256": "fb2e097a80ba8bfd710942518e4b6cd79643de4802261a9e17a9216a86b0779b",
+      "git_blob_sha": "904fa0c410c22eed47ed3e5adc271d0e7d1d1d9c"
+    },
+    {
+      "path": "Marketplace-Research/evidence/woodmart-rows.json",
+      "bytes": 163277,
+      "sha256": "9407a7fe17484fc195776717e84d90dbc64716d4e29b248845f174d969cfeada",
+      "git_blob_sha": "cbc7bf1f23e312d5f2e6af71b145b9a4a4381a30"
+    },
+    {
+      "path": "Marketplace-Research/knowledge/01-DOKAN-ARCHITECTURE-FUNCTIONS.csv",
+      "bytes": 110782,
+      "sha256": "5898dc7f82c321f3a7806c1d8877e3b4d22c57344ee2b05f1305fa5208fb4d36",
+      "git_blob_sha": "3a9812c98f710848af081d8556d667c70c68a788"
+    },
+    {
+      "path": "Marketplace-Research/knowledge/02-BUSINESS-RULES.csv",
+      "bytes": 25367,
+      "sha256": "ec28608ac5822fa92c2d9459df8d816fed99c497e590a1a6f808542971e97ac0",
+      "git_blob_sha": "05f0691918d30c2049901f3295a205672079f505"
+    },
+    {
+      "path": "Marketplace-Research/knowledge/03-FINANCIAL-ENGINE.csv",
+      "bytes": 42087,
+      "sha256": "a83633ffff9b5b76fa7c127c5c9400e4b91055f9354b124f988fc2c38c1c0c90",
+      "git_blob_sha": "f760ba8b512bf07f47e1834fef65c6c0fc28fbe3"
+    },
+    {
+      "path": "Marketplace-Research/knowledge/04-WOODMART-COMMERCE-MODULES.csv",
+      "bytes": 52597,
+      "sha256": "48272134eded0d515d73a54df84130590f6190c1d8472a6d375956d1712520d4",
+      "git_blob_sha": "a010eb8ce433801bb8dd1f7476308be7b34d707d"
+    },
+    {
+      "path": "Marketplace-Research/knowledge/05-WOODMART-UI-CUSTOMIZATION.csv",
+      "bytes": 80882,
+      "sha256": "75eff070c952d689762beb51ffbb9417849aad363dc78df9fa28d54015e52bfe",
+      "git_blob_sha": "f571a01fa3990d2d22f9921ae08b0e546e6fde7d"
+    },
+    {
+      "path": "Marketplace-Research/knowledge/06-EXTERNAL-PATTERNS.csv",
+      "bytes": 31833,
+      "sha256": "d24a7649732f9de69e369e1fede297ced73f552cf3309489cd4cd5f1f64a8fb7",
+      "git_blob_sha": "27f901f7cc43267271b93a802a6e23f63c7b3342"
+    },
+    {
+      "path": "Marketplace-Research/knowledge/README.md",
+      "bytes": 1736,
+      "sha256": "8e598da429caca04c3dc80f78832b897682ac32021f2b755798ed0796b963688",
+      "git_blob_sha": "a7e9eed9e254a70890965ffa6ba9280ef33571ad"
+    },
+    {
+      "path": "README.md",
+      "bytes": 3161,
+      "sha256": "a3f0c382eb87f538d9ba586d530899803de4c4e8c59d98bdf5bc9c4dbebdf930",
+      "git_blob_sha": "f3dde2c7e2b6ebc8a49a4addf9e716e072324627"
+    },
+    {
+      "path": "START-HERE-ARENA.md",
+      "bytes": 3926,
+      "sha256": "9f0e651292ea150ec88c10d9d87aa178a76ea7bea93b0fcd8c13ad8b27463c73",
+      "git_blob_sha": "05a03c0a9135053dd690b175fbca3d731f7d2363"
+    }
+  ]
+}

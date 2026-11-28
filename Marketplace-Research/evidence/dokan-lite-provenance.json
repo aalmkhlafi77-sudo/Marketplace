@@ -1,0 +1,13 @@
+{
+  "repository": "getdokan/dokan",
+  "tag": "v5.2.1",
+  "tag_object": "60f63a166cae9eca2c3060a6d30d29898a36a561",
+  "commit": "caa2dc7557c018ab0c36e77460afeb78f14f2844",
+  "tag_date": "2026-09-30T17:13:09Z",
+  "access_date": "2026-11-24",
+  "method": "GitHub connector GET only",
+  "selection_reason": "نفس الرقم التسلسلي لنسخة Pro؛ تطابق الرقم ليس إثبات توافق تشغيلي",
+  "tree_entries": 3095,
+  "truncated": false,
+  "source_url": "https://github.com/getdokan/dokan/tree/caa2dc7557c018ab0c36e77460afeb78f14f2844"
+}

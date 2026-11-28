@@ -1,0 +1,12 @@
+﻿source,name,version,license,requirements,evidence
+Dokan Pro,appsero/updater,v2.3.7,MIT,{},dokan-pro/vendor/composer/installed.json
+Dokan Pro,firebase/php-jwt,v6.10.0,BSD-3-Clause,"{""php"": ""^7.4||^8.0""}",dokan-pro/vendor/composer/installed.json
+Dokan Pro,hybridauth/hybridauth,dev-master,MIT,"{""php"": ""^5.4 || ^7.0 || ^8.0""}",dokan-pro/vendor/composer/installed.json
+Dokan Pro,mangopay/php-sdk-v2,3.27.0,MIT,"{""ext-curl"": ""*"", ""ext-json"": ""*"", ""ext-openssl"": ""*"", ""php"": "">=5.6"", ""psr/log"": ""^1.0|^2.0|^3.0""}",dokan-pro/vendor/composer/installed.json
+Dokan Pro,paragonie/constant_time_encoding,v2.x-dev,MIT,"{""php"": ""^7|^8""}",dokan-pro/vendor/composer/installed.json
+Dokan Pro,paragonie/random_compat,v9.99.100,MIT,"{""php"": "">= 7""}",dokan-pro/vendor/composer/installed.json
+Dokan Pro,phpseclib/phpseclib,3.0.x-dev,MIT,"{""paragonie/constant_time_encoding"": ""^1|^2|^3"", ""paragonie/random_compat"": ""^1.4|^2.0|^9.99.99"", ""php"": "">=5.6.1""}",dokan-pro/vendor/composer/installed.json
+Dokan Pro,psr/log,1.1.4,MIT,"{""php"": "">=5.3.0""}",dokan-pro/vendor/composer/installed.json
+Dokan Pro,razorpay/razorpay,2.9.1,MIT,"{""ext-curl"": ""*"", ""ext-json"": ""*"", ""php"": "">=5.3.0""}",dokan-pro/vendor/composer/installed.json
+Dokan Pro,stripe/stripe-php,v7.128.0,MIT,"{""ext-curl"": ""*"", ""ext-json"": ""*"", ""ext-mbstring"": ""*"", ""php"": "">=5.6.0""}",dokan-pro/vendor/composer/installed.json
+Dokan Pro,twilio/sdk,5.42.2,MIT,"{""php"": "">=5.5.0""}",dokan-pro/vendor/composer/installed.json

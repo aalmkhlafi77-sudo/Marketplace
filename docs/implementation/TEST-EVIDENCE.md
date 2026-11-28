@@ -15,4 +15,17 @@
 | 7 | `python3` قراءة `requirements/ADDITIONAL-FEATURES.csv` | workspace | 52 صفاً فريداً (WA8/LOC9/UI3/BILL12/INV10/CFG10)؛ رؤوس الأعمدة مسجَّلة؛ توليد `REQUIREMENTS-TRACEABILITY.csv` = 52 صف ✅ |
 | 8 | وجود `24-SIMPLE-MARKETPLACE-UI-DIRECTION.md` | workspace + main | **غير موجود** → G-05 ⛔ |
 
-> اختبارات وحدة/تكامل/API/E2E تُسجَّل هنا عند تنفيذها لكل مرحلة مع الـCommit المُختبَر.
+## P1 — أساس قابل للتشغيل (2026-11-28)
+
+| # | الأمر | البيئة | النتيجة |
+|---|---|---|---|
+| 9 | `node scripts/pg.mjs up` (embedded-postgres 17.12.0-beta.19 → PostgreSQL 17.12) | sandbox، data=`.pgdata` | خادم يعمل على `127.0.0.1:54329`؛ `marketplace_dev` + `marketplace_test` أُنشئتا ✅ |
+| 10 | `npm run migrate` (drizzle-kit SQL على dev) | PostgreSQL 17.12 | `migrate done` — 5 جداول (users/sessions/platform_profile/audit_log/idempotency_keys) ✅ |
+| 11 | `npm run typecheck` (`tsc --noEmit`) | TS 5.9.3 | **0 أخطاء** ✅ |
+| 12 | `npm test` (vitest — globalSetup يشغّل PostgreSQL 17.12 على `:54330` منفصلة) | PostgreSQL حقيقي، لا mock | **21/21 ناجح** (11 تكامل p1-core + 10 وحدة profile-validation) في 2.82s ✅ |
+| 13 | `npm run build` (vite 8) | web | 99 وحدة، `web/dist` جاهز (269.90 kB) ✅ |
+| 14 | سيناريو بوابة P1 داخل `p1-core.test.ts` | inject API على PG حقيقي | setup مرتين → الثانية 409 `SETUP_DONE` · دخول خاطئ → 401 برسالة موحّدة · logout → 401 · زبون على admin → 403 · DEC-28/مسار دفع/Checkout → 400 برموز قيود · تأسيس + replay بنفس Idempotency-Key + `PROFILE_EXISTS` + `PROFILE_LOCKED` · audit يحتوي الإجراءات بلا كلمات مرور · **restart**: تطبيق جديد يرى نفس الحالة ✅ |
+| 15 | مصفوفة التوافق كوحدة نقية (10 حالات) | profile-validation | قبول: orders×qty×commission · orders×catalog×subscription · direct×subscription؛ رفض: DEC28_CONFLICT · ORDERS_NO_PAYMENT_PATH · PAYMENT_NOT_QUALIFIED · DIRECT_CONTACT_* · COMMISSION_* · SUBSCRIPTION_NO_COMMISSION_BPS ✅ |
+
+> **غير متحقق بعد:** E2E متصفح (لا متصفح في البيئة — G-02) · مزود دفع حقيقي (G-04 `blocked_external`).
+> اختبارات وحدة/تكامل/API/E2E التالية تُسجَّل هنا لكل مرحلة مع الـCommit المُختبَر.

@@ -1,0 +1,140 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import Fastify, { type FastifyInstance } from 'fastify';
+import cookie from '@fastify/cookie';
+import fastifyStatic from '@fastify/static';
+import type pg from 'pg';
+import { registerAuthRoutes } from '../modules/core/routes/auth.js';
+import { registerProfileRoutes } from '../modules/core/routes/profile.js';
+import { registerSetupRoutes } from '../modules/core/routes/setup.js';
+import { AppError } from '../shared/errors.js';
+import type { AppConfig } from './config.js';
+import { resolveSession } from './auth.js';
+import type { Db } from './db.js';
+
+declare module 'fastify' {
+  interface FastifyInstance {
+    config: AppConfig;
+    db: Db;
+    pool: pg.Pool;
+  }
+}
+
+export interface AppDeps {
+  config: AppConfig;
+  db: Db;
+  pool: pg.Pool;
+}
+
+const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+
+export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
+  const { config, db, pool } = deps;
+  const app = Fastify({
+    logger: config.env !== 'test',
+  });
+
+  app.decorate('config', config);
+  app.decorate('db', db);
+  app.decorate('pool', pool);
+
+  await app.register(cookie);
+
+  // Allowed browser origins for state-changing requests (dev UI runs on its
+  // own port behind a proxy; production is same-origin). Non-browser clients
+  // without Origin rely on SameSite=Lax cookies + server-side authorization.
+  const allowedOrigins = new Set(
+    (
+      process.env.ALLOWED_ORIGINS ??
+      (config.env === 'development'
+        ? 'http://localhost:5173,http://127.0.0.1:5173'
+        : '')
+    )
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean),
+  );
+
+  app.addHook('onRequest', async (req) => {
+    if (MUTATING.has(req.method)) {
+      const origin = req.headers.origin;
+      if (origin) {
+        let host: string;
+        try {
+          host = new URL(origin).host;
+        } catch {
+          throw new AppError(403, 'INVALID_ORIGIN', 'invalid origin header');
+        }
+        if (host !== req.headers.host && !allowedOrigins.has(origin)) {
+          throw new AppError(403, 'INVALID_ORIGIN', 'origin not allowed');
+        }
+      }
+    }
+    await resolveSession(db, req, config.sessionTtlDays);
+  });
+
+  app.setErrorHandler((err, req, reply) => {
+    if (err instanceof AppError) {
+      reply.code(err.status).send({
+        error: { code: err.code, message: err.message, details: err.details },
+      });
+      return;
+    }
+    const fastifyErr = err as {
+      statusCode?: number;
+      code?: string;
+      message?: string;
+    };
+    const status = fastifyErr.statusCode ?? 500;
+    if (status < 500) {
+      reply.code(status).send({
+        error: {
+          code: fastifyErr.code ?? 'BAD_REQUEST',
+          message: fastifyErr.message,
+        },
+      });
+      return;
+    }
+    req.log.error(err);
+    reply.code(500).send({
+      error: { code: 'INTERNAL', message: 'internal server error' },
+    });
+  });
+
+  await app.register(
+    async (api) => {
+      registerSetupRoutes(api);
+      registerAuthRoutes(api);
+      registerProfileRoutes(api);
+    },
+    { prefix: '/api' },
+  );
+
+  // Serve the built SPA when present (dev UI runs through Vite instead).
+  const webDist = path.resolve(config.webDist);
+  const indexPath = path.join(webDist, 'index.html');
+  const indexHtml = fs.existsSync(indexPath)
+    ? fs.readFileSync(indexPath, 'utf8')
+    : null;
+  if (indexHtml !== null) {
+    await app.register(fastifyStatic, { root: webDist, prefix: '/', wildcard: false });
+  }
+
+  app.setNotFoundHandler((req, reply) => {
+    if (req.url.startsWith('/api/')) {
+      reply.code(404).send({
+        error: { code: 'NOT_FOUND', message: 'route not found' },
+      });
+      return;
+    }
+    if (indexHtml !== null && req.method === 'GET') {
+      reply.code(200).type('text/html; charset=utf-8').send(indexHtml);
+      return;
+    }
+    reply.code(404).send({
+      error: { code: 'NOT_FOUND', message: 'not found' },
+    });
+  });
+
+  return app;
+}

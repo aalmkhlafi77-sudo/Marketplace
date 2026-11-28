@@ -7,6 +7,7 @@ import { parse } from '../../../shared/validate.js';
 import { auditIp, writeAudit } from '../../../server/audit.js';
 import { requireRole } from '../../../server/auth.js';
 import { withIdempotency } from '../../../server/idempotency.js';
+import { isUniqueViolation } from '../../../server/pg-errors.js';
 import {
   validateFoundingProfile,
   type FoundingProfileInput,
@@ -37,15 +38,6 @@ function serialize(row: ProfileRow) {
     createdAt: row.createdAt.toISOString(),
     lockedAt: row.lockedAt.toISOString(),
   };
-}
-
-function isUniqueViolation(err: unknown): boolean {
-  return (
-    typeof err === 'object' &&
-    err !== null &&
-    'code' in err &&
-    (err as { code?: string }).code === '23505'
-  );
 }
 
 export function registerProfileRoutes(app: FastifyInstance): void {

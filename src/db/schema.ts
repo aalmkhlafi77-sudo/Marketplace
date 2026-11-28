@@ -114,6 +114,62 @@ export const platformProfile = pgTable(
   }),
 );
 
+/** Platform-defined cities for local discovery (admin-managed list). */
+export const cities = pgTable(
+  'cities',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    slug: text('slug').notNull().unique(),
+    name: text('name').notNull(),
+    position: integer('position').notNull().default(0),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+);
+
+/** Stores — one per vendor user in v1; lifecycle enforced by store-state.ts. */
+export const stores = pgTable(
+  'stores',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    ownerUserId: uuid('owner_user_id')
+      .notNull()
+      .unique()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    slug: text('slug').notNull().unique(),
+    description: text('description').notNull().default(''),
+    status: text('status').notNull().default('registered'),
+    cityId: uuid('city_id').references(() => cities.id, {
+      onDelete: 'set null',
+    }),
+    contactChannels: jsonb('contact_channels')
+      .$type<Array<{ type: string; value: string }>>()
+      .notNull()
+      .default(sql`'[]'::jsonb`),
+    holdReason: text('hold_reason'),
+    reviewNote: text('review_note'),
+    reviewedBy: uuid('reviewed_by').references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => ({
+    statusChk: check(
+      'stores_status_chk',
+      sql`${t.status} in ('registered', 'pending_review', 'approved', 'selling_enabled', 'on_hold', 'disabled')`,
+    ),
+    slugChk: check('stores_slug_chk', sql`length(${t.slug}) between 3 and 60`),
+  }),
+);
+
 /** Append-only audit trail for sensitive actions. */
 export const auditLog = pgTable('audit_log', {
   id: bigserial('id', { mode: 'number' }).primaryKey(),

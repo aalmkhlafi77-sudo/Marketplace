@@ -14,6 +14,7 @@ import {
   verifyPassword,
 } from '../../../server/auth.js';
 import { SESSION_COOKIE } from '../../../server/auth.js';
+import { isUniqueViolation } from '../../../server/pg-errors.js';
 
 const credentialsSchema = z.object({
   email: z.string().min(3).max(254),
@@ -70,12 +71,7 @@ export function registerAuthRoutes(app: FastifyInstance): void {
       reply.code(201);
       return { user: publicUser(row) };
     } catch (err) {
-      if (
-        typeof err === 'object' &&
-        err !== null &&
-        'code' in err &&
-        (err as { code?: string }).code === '23505'
-      ) {
+      if (isUniqueViolation(err)) {
         throw conflict('EMAIL_TAKEN', 'an account with this email already exists');
       }
       throw err;

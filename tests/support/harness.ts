@@ -19,7 +19,7 @@ export async function createHarness(): Promise<Harness> {
     app,
     async reset() {
       await db.execute(
-        sql`TRUNCATE TABLE users, sessions, platform_profile, audit_log, idempotency_keys RESTART IDENTITY CASCADE`,
+        sql`TRUNCATE TABLE users, sessions, platform_profile, audit_log, idempotency_keys, stores, cities RESTART IDENTITY CASCADE`,
       );
     },
     async close() {

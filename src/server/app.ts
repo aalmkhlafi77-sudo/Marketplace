@@ -7,6 +7,9 @@ import type pg from 'pg';
 import { registerAuthRoutes } from '../modules/core/routes/auth.js';
 import { registerProfileRoutes } from '../modules/core/routes/profile.js';
 import { registerSetupRoutes } from '../modules/core/routes/setup.js';
+import { registerVendorRoutes } from '../modules/vendors/routes/vendor.js';
+import { registerAdminStoreRoutes } from '../modules/vendors/routes/admin-stores.js';
+import { registerPublicStoreRoutes } from '../modules/vendors/routes/public-stores.js';
 import { AppError } from '../shared/errors.js';
 import type { AppConfig } from './config.js';
 import { resolveSession } from './auth.js';
@@ -106,6 +109,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       registerSetupRoutes(api);
       registerAuthRoutes(api);
       registerProfileRoutes(api);
+      registerVendorRoutes(api);
+      registerAdminStoreRoutes(api);
+      registerPublicStoreRoutes(api);
     },
     { prefix: '/api' },
   );

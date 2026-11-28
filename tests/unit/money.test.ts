@@ -98,3 +98,16 @@ describe('largest remainder allocation (DEC-17 أ)', () => {
     expect(shares.reduce((a, b) => a + b, 0)).toBe(total);
   });
 });
+
+describe('applyBps explicit safe bound (review fix)', () => {
+  it('throws AMOUNT_OVERFLOW instead of silently narrowing beyond MAX_SAFE', () => {
+    const M = Number.MAX_SAFE_INTEGER;
+    // M * huge bps / 10000 lands far outside the safe range.
+    expect(() => applyBps(M, 20_000)).toThrowError(
+      expect.objectContaining({ code: 'AMOUNT_OVERFLOW' }),
+    );
+    // Boundary stays exact.
+    expect(applyBps(M, 0)).toBe(0);
+    expect(applyBps(1, 10_000)).toBe(1);
+  });
+});

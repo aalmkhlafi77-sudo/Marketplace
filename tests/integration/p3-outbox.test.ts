@@ -4,10 +4,11 @@ import { outboxEvents } from '../../src/db/schema.js';
 import {
   claimPending,
   enqueueOutbox,
+  isProcessed,
   markDispatched,
   markFailed,
+  markProcessed,
 } from '../../src/modules/finance/outbox.js';
-import { postJournal } from '../../src/modules/finance/ledger.js';
 import { createHarness, type Harness } from '../support/harness.js';
 
 let h: Harness;
@@ -20,107 +21,141 @@ async function pendingCount(): Promise<number> {
   return rows.length;
 }
 
+async function eventRow(id: string) {
+  const rows = await h.app.db
+    .select()
+    .from(outboxEvents)
+    .where(eq(outboxEvents.id, id));
+  return rows[0];
+}
+
 beforeAll(async () => {
   h = await createHarness();
   await h.reset();
-  await h.app.db.insert(
-    (await import('../../src/db/schema.js')).accounts,
-  ).values([
-    { code: 'platform_cash', kind: 'asset', label: 'نقدية', currency: 'SAR' },
-    { code: 'vendor_payable', kind: 'liability', label: 'مستحقات', currency: 'SAR' },
-  ]);
 });
 
 afterAll(async () => {
   await h.close();
 });
 
-describe('P3 — transactional outbox (at-least-once + dedupe key)', () => {
-  it('enqueue → claim → dispatch → never claimed again', async () => {
+describe('P3 — outbox: lease claims, recovery, worker safety, inbox dedupe', () => {
+  it('claim → dispatch with token → never claimed again', async () => {
     const { id } = await enqueueOutbox(h.app.db, {
       topic: 'journal.posted',
       aggregateType: 'journal',
       aggregateId: 'j-1',
       payload: { journalId: 'j-1' },
     });
-
-    const first = await claimPending(h.app.db, 10);
+    const first = await claimPending(h.app.db, { token: 'worker-a', limit: 10 });
     expect(first.map((e) => e.id)).toContain(id);
+    expect((await eventRow(id))!.attempts).toBe(1);
 
-    await markDispatched(h.app.db, id);
-    const second = await claimPending(h.app.db, 10);
+    const res = await markDispatched(h.app.db, id, 'worker-a');
+    expect(res.ok).toBe(true);
+
+    const second = await claimPending(h.app.db, { token: 'worker-b', limit: 10 });
     expect(second.map((e) => e.id)).not.toContain(id);
-
-    // idempotent mark — calling twice is harmless
-    await markDispatched(h.app.db, id);
-    const rows = await h.app.db
-      .select()
-      .from(outboxEvents)
-      .where(eq(outboxEvents.id, id));
-    expect(rows[0]?.dispatchedAt).not.toBeNull();
+    // idempotent second dispatch by the same token
+    const again = await markDispatched(h.app.db, id, 'worker-a');
+    expect(again.ok).toBe(true);
   });
 
-  it('failed dispatch keeps the event pending for retry with growing attempts', async () => {
+  it('a crashed worker loses its lease and the event is redelivered', async () => {
     const { id } = await enqueueOutbox(h.app.db, {
       topic: 'journal.posted',
       aggregateType: 'journal',
-      aggregateId: 'j-2',
+      aggregateId: 'j-crash',
       payload: {},
     });
-    const claimed = await claimPending(h.app.db, 10);
-    expect(claimed.map((e) => e.id)).toContain(id);
-    await markFailed(h.app.db, id); // simulate worker crash before dispatch
+    // Worker claims with a SHORT lease then "crashes" (never dispatches).
+    await claimPending(h.app.db, { token: 'crashed', limit: 10, leaseMs: 50 });
+    // While the lease is live nobody else may take it.
+    const during = await claimPending(h.app.db, { token: 'other', limit: 10 });
+    expect(during.map((e) => e.id)).not.toContain(id);
 
-    const again = await claimPending(h.app.db, 10);
-    expect(again.map((e) => e.id)).toContain(id); // redelivered (at-least-once)
-    const rows = await h.app.db
-      .select()
-      .from(outboxEvents)
-      .where(eq(outboxEvents.id, id));
-    expect(rows[0]!.attempts).toBeGreaterThanOrEqual(2);
-    expect(rows[0]!.dispatchedAt).toBeNull();
+    await new Promise((r) => setTimeout(r, 80)); // lease expires
+    const after = await claimPending(h.app.db, { token: 'other', limit: 10 });
+    expect(after.map((e) => e.id)).toContain(id); // recovery
+    expect((await eventRow(id))!.attempts).toBe(2);
+
+    // The crashed worker comes back but no longer holds the lease.
+    const stale = await markDispatched(h.app.db, id, 'crashed');
+    expect(stale.ok).toBe(false);
+    expect(stale.reason).toBe('lease_lost');
+
+    const ok = await markDispatched(h.app.db, id, 'other');
+    expect(ok.ok).toBe(true);
   });
 
-  it('concurrent claimers never lose an event (union covers everything)', async () => {
-    for (let i = 0; i < 5; i++) {
-      await enqueueOutbox(h.app.db, {
+  it('failed dispatch releases the lease for immediate retry', async () => {
+    const { id } = await enqueueOutbox(h.app.db, {
+      topic: 'journal.posted',
+      aggregateType: 'journal',
+      aggregateId: 'j-fail',
+      payload: {},
+    });
+    await claimPending(h.app.db, { token: 'w1', limit: 10 });
+    const failed = await markFailed(h.app.db, id, 'w1');
+    expect(failed.ok).toBe(true);
+    const retry = await claimPending(h.app.db, { token: 'w2', limit: 10 });
+    expect(retry.map((e) => e.id)).toContain(id);
+    expect((await eventRow(id))!.dispatchedAt).toBeNull();
+  });
+
+  it('two workers claiming repeatedly COVER every event (no loss)', async () => {
+    const before = await pendingCount();
+    const created: string[] = [];
+    for (let i = 0; i < 12; i++) {
+      const { id } = await enqueueOutbox(h.app.db, {
         topic: 'journal.posted',
         aggregateType: 'journal',
-        aggregateId: `batch-${i}`,
+        aggregateId: `cover-${i}`,
         payload: { i },
       });
+      created.push(id);
     }
-    const [a, b] = await Promise.all([
-      claimPending(h.app.db, 3),
-      claimPending(h.app.db, 3),
-    ]);
-    const seen = new Set([...a, ...b].map((e) => e.id));
-    const pending = await pendingCount();
-    // At-least-once: every still-pending event was seen by someone; no loss.
-    expect(seen.size).toBeGreaterThanOrEqual(Math.min(pending, 3));
-    for (const e of [...a, ...b]) expect(seen.has(e.id)).toBe(true);
+    expect(await pendingCount()).toBe(before + 12);
+
+    const claimedBy = { a: new Set<string>(), b: new Set<string>() };
+    for (let round = 0; round < 6; round++) {
+      const [ra, rb] = await Promise.all([
+        claimPending(h.app.db, { token: 'wa', limit: 3 }),
+        claimPending(h.app.db, { token: 'wb', limit: 3 }),
+      ]);
+      for (const e of ra) claimedBy.a.add(e.id);
+      for (const e of rb) claimedBy.b.add(e.id);
+      for (const e of ra) await markDispatched(h.app.db, e.id, 'wa');
+      for (const e of rb) await markDispatched(h.app.db, e.id, 'wb');
+    }
+    // Coverage: every created event was claimed by at least one worker.
+    const union = new Set([...claimedBy.a, ...claimedBy.b]);
+    for (const id of created) expect(union.has(id)).toBe(true);
+    // And everything is dispatched now.
+    for (const id of created) {
+      expect((await eventRow(id))!.dispatchedAt).not.toBeNull();
+    }
   });
 
-  it('outbox enqueue shares the ledger transaction (atomic with the journal)', async () => {
-    const before = await pendingCount();
-    // Simulate the business pattern: journal + outbox in ONE transaction.
-    await h.app.db.transaction(async (tx) => {
-      await postJournal(tx as never, {
-        kind: 'sale',
-        currency: 'SAR',
-        idempotencyKey: 'outbox-tx-journal',
-        lines: [
-          { accountCode: 'platform_cash', side: 'debit', amountMinor: 111 },
-          { accountCode: 'vendor_payable', side: 'credit', amountMinor: 111 },
-        ],
-      });
-      await enqueueOutbox(tx as never, {
-        topic: 'journal.posted',
-        aggregateType: 'journal',
-        aggregateId: 'outbox-tx-journal',
-        payload: { key: 'outbox-tx-journal' },
-      });
+  it('inbox dedupes redelivery — effect applied exactly once', async () => {
+    const { id } = await enqueueOutbox(h.app.db, {
+      topic: 'journal.posted',
+      aggregateType: 'journal',
+      aggregateId: 'j-dedupe',
+      payload: {},
     });
-    expect(await pendingCount()).toBe(before + 1);
+    // at-least-once: two deliveries of the SAME event id
+    expect(await markProcessed(h.app.db, id, 'journal.posted')).toBe('first');
+    expect(await markProcessed(h.app.db, id, 'journal.posted')).toBe('duplicate');
+    expect(await isProcessed(h.app.db, id)).toBe(true);
+
+    await markProcessed(h.app.db, id, 'journal.posted').catch(() => undefined);
+    // still exactly one inbox row (PK enforces it)
+    const rows = await h.app.db
+      .select()
+      .from((await import('../../src/db/schema.js')).inboxProcessed)
+      .where(
+        eq((await import('../../src/db/schema.js')).inboxProcessed.eventId, id),
+      );
+    expect(rows).toHaveLength(1);
   });
 });

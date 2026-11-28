@@ -79,6 +79,10 @@ export function applyBps(minor: number, bps: number): number {
   const abs = positive ? scaled : -scaled;
   const rounded = (abs * 2n + 10_000n) / 20_000n; // round half up on |x|
   const result = positive ? rounded : -rounded;
+  // Explicit safe bound — never silently narrow outside MAX_SAFE_INTEGER.
+  if (result > BigInt(Number.MAX_SAFE_INTEGER) || result < -BigInt(Number.MAX_SAFE_INTEGER)) {
+    throw new AppError(400, 'AMOUNT_OVERFLOW', 'applyBps result exceeds safe integer range');
+  }
   return Number(result);
 }
 

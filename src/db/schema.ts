@@ -361,6 +361,9 @@ export const journals = pgTable(
     metadata: jsonb('metadata'),
     // NULL idempotency keys are allowed many times; a set key posts ONCE.
     idempotencyKey: text('idempotency_key').unique(),
+    // Semantic fingerprint of {kind, reference, lines} — a replay with the
+    // same key but different semantics is rejected, never silently accepted.
+    idempotencyFingerprint: text('idempotency_fingerprint'),
   },
   (t) => ({
     kindChk: check(
@@ -395,10 +398,61 @@ export const postings = pgTable(
 );
 
 /** Single active PaymentOperation per attempt — state machine, no floats. */
-export const paymentAttempts = pgTable(
+/**
+ * PaymentOperation — OUR money state for one commercial intent (single
+ * active operation per intent, enforced by a partial unique index).
+ * ProviderAttempt — one call to a provider; many attempts may exist per
+ * operation and they never move money by themselves.
+ */
+export const paymentOperations = pgTable(
+  'payment_operations',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    intentType: text('intent_type').notNull(),
+    intentId: uuid('intent_id').notNull(),
+    method: text('method').notNull(),
+    status: text('status').notNull(),
+    amountMinor: bigint('amount_minor', { mode: 'number' }).notNull(),
+    currency: text('currency').notNull(),
+    failureCode: text('failure_code'),
+    capturedAt: timestamp('captured_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    metadata: jsonb('metadata'),
+  },
+  (t) => ({
+    statusChk: check(
+      'payment_operations_status_chk',
+      sql`${t.status} in ('pending', 'succeeded', 'failed', 'unknown')`,
+    ),
+    amountChk: check(
+      'payment_operations_amount_chk',
+      sql`${t.amountMinor} >= 0`,
+    ),
+    // Single ACTIVE operation per intent (pending|unknown are active).
+    activeUq: uniqueIndex('payment_operations_active_uq').on(
+      t.intentType,
+      t.intentId,
+    ).where(sql`${t.status} in ('pending', 'unknown')`),
+  }),
+);
+
+/**
+ * ProviderAttempt storage (table kept as `payment_attempts` for migration
+ * continuity — rows are PROVIDER calls, never money state by themselves).
+ */
+export const providerAttempts = pgTable(
   'payment_attempts',
   {
     id: uuid('id').primaryKey().defaultRandom(),
+    operationId: uuid('operation_id').references(
+      () => paymentOperations.id,
+      { onDelete: 'cascade' },
+    ),
     provider: text('provider').notNull(),
     providerRef: text('provider_ref'),
     status: text('status').notNull(),
@@ -416,12 +470,22 @@ export const paymentAttempts = pgTable(
   },
   (t) => ({
     statusChk: check(
-      'payment_attempts_status_chk',
+      'provider_attempts_status_chk',
       sql`${t.status} in ('pending', 'succeeded', 'failed', 'unknown')`,
     ),
-    amountChk: check('payment_attempts_amount_chk', sql`${t.amountMinor} >= 0`),
+    amountChk: check('provider_attempts_amount_chk', sql`${t.amountMinor} >= 0`),
+    opIdx: index('provider_attempts_op_idx').on(t.operationId),
   }),
 );
+
+/** Consumer inbox — atomic processed marker; dedupes at-least-once redelivery. */
+export const inboxProcessed = pgTable('inbox_processed', {
+  eventId: uuid('event_id').primaryKey(),
+  topic: text('topic').notNull(),
+  processedAt: timestamp('processed_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
 
 /** At-least-once outbox — rows are claimed with SKIP LOCKED and deduped by consumers. */
 export const outboxEvents = pgTable(
@@ -437,9 +501,80 @@ export const outboxEvents = pgTable(
       .defaultNow(),
     dispatchedAt: timestamp('dispatched_at', { withTimezone: true }),
     attempts: integer('attempts').notNull().default(0),
+    // Lease-based claim: a worker holds (claimToken, leaseUntil) until it
+    // dispatches or the lease expires — crashed workers recover automatically.
+    leaseUntil: timestamp('lease_until', { withTimezone: true }),
+    claimToken: text('claim_token'),
   },
   (t) => ({
     topicIdx: index('outbox_events_topic_idx').on(t.topic, t.createdAt),
     pendingIdx: index('outbox_events_pending_idx').on(t.dispatchedAt),
+    leaseIdx: index('outbox_events_lease_idx').on(t.leaseUntil),
+  }),
+);
+
+/* ── P3 — Orders & checkout (commercial journey) ─────────────────── */
+export const orders = pgTable(
+  'orders',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    storeId: uuid('store_id')
+      .notNull()
+      .references(() => stores.id, { onDelete: 'restrict' }),
+    buyerUserId: uuid('buyer_user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'restrict' }),
+    status: text('status').notNull(),
+    totalMinor: bigint('total_minor', { mode: 'number' }).notNull(),
+    currency: text('currency').notNull(),
+    commissionBps: integer('commission_bps').notNull(),
+    vendorShareMinor: bigint('vendor_share_minor', { mode: 'number' }).notNull(),
+    platformShareMinor: bigint('platform_share_minor', { mode: 'number' }).notNull(),
+    quoteHash: text('quote_hash').notNull(),
+    idempotencyKey: text('idempotency_key').unique(),
+    failureReason: text('failure_reason'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => ({
+    statusChk: check(
+      'orders_status_chk',
+      sql`${t.status} in ('pending_payment', 'paid', 'cancelled')`,
+    ),
+    sharesChk: check(
+      'orders_shares_chk',
+      sql`${t.vendorShareMinor} + ${t.platformShareMinor} = ${t.totalMinor}`,
+    ),
+    storeIdx: index('orders_store_idx').on(t.storeId),
+    buyerIdx: index('orders_buyer_idx').on(t.buyerUserId),
+  }),
+);
+
+export const orderItems = pgTable(
+  'order_items',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    orderId: uuid('order_id')
+      .notNull()
+      .references(() => orders.id, { onDelete: 'cascade' }),
+    variantId: uuid('variant_id')
+      .notNull()
+      .references(() => variants.id, { onDelete: 'restrict' }),
+    qty: integer('qty').notNull(),
+    unitPriceMinor: bigint('unit_price_minor', { mode: 'number' }).notNull(),
+    lineTotalMinor: bigint('line_total_minor', { mode: 'number' }).notNull(),
+  },
+  (t) => ({
+    qtyChk: check('order_items_qty_chk', sql`${t.qty} > 0`),
+    priceChk: check(
+      'order_items_price_chk',
+      sql`${t.unitPriceMinor} >= 0 and ${t.lineTotalMinor} >= 0`,
+    ),
+    variantUq: uniqueIndex('order_items_variant_uq').on(t.orderId, t.variantId),
+    variantIdx: index('order_items_variant_idx').on(t.variantId),
   }),
 );

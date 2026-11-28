@@ -68,3 +68,17 @@
 | 30 | migration `0006_clammy_wallop.sql` (accounts/journals/postings/payment_attempts/outbox_events) + `npm run migrate` | PostgreSQL 17.12 dev | `migrate done` ✅ |
 | 31 | `npm test` الكامل بعد إضافة الجداول إلى TRUNCATE في harness | PG 17.12 | **91/91** (12 ملفاً) ✅ |
 | 32 | `p3-ledger.test.ts` — postJournal: متوازن→3 postings · غير متوازن→`JOURNAL_UNBALANCED` بلا كتابة · مبالغ صفر/كسرية→`JOURNAL_LINE_INVALID` · حساب مجهول/عملة خاطئة · idempotency: تطبيق واحد + اختلاف سطور→409 · **تشغيل متزامن بنفس المفتاح → journal واحد** · تشغيلات متزامنة متمايزة → كلتاهما مكتوبة · قراءة إدارية للسجل والأرصدة المشتقة + رفض المجهول · فحص شمولي: كل journal في DB متوازن | inject + اتصالات فعلية | **8/8** ✅ |
+
+## P3 — مراجعة Codex الثانية: دقة/دلالات/عامل/رحلات تجارية (2026-11-28، محلّي)
+
+| # | البند | النتيجة |
+|---|---|---|
+| 33 | **دقة Ledger**: مجاميع BigInt + حدود صريحة (لكل مبلغ والمجموع ≤ MAX_SAFE) · اختبار كاشف: مدين [M,1,1] مقابل دائن [M,1] → Number كان سيُساويهما → `JOURNAL_UNBALANCED` مرفوض ✓ · حد المجموع M يُقبل، سطر M+2 → `JOURNAL_LINE_INVALID` · `applyBps` خارج المجال → `AMOUNT_OVERFLOW` (وحدة money) · `accountBalance` يحل SUM كـ`::text`→BigInt مع حد صريح | p3-ledger12/12 + money ✅ |
+| 34 | **Idempotency دلالية**: بصمة `stableHash{kind, reference, lines}` مخزنة في `journals.idempotency_fingerprint` · نفس المفتاح + kind أو reference مختلف → `409 IDEMPOTENCY_KEY_REUSED` (لا إعادة صامتة) · مطابق تسلسلي → replay بنفس المعرف · متزامن → الفهرس الفريد يحسم | p3-ledger ✅ |
+| 35 | **Journal+Outbox ذرياً**: حدث `journal.posted` يُدرج داخل txn القيد بهوية ثابتة = journalId · إعادة القيد تُضيف **صفر** أحداث · فشل enqueue مفروض (trigger) → **كل** txn يتراجع (لا قيد ولا أحداث) | p3-ledger ✅ |
+| 36 | **العامل**: claim بـlease (claimToken+leaseUntil, SKIP LOCKED) · تأكيد الإرسال ذري بالتوكن فقط (`lease_lost` لغير الحامل) · استرداد: عامل متعطل → انتهاء المهلة → إعادة تسليم · تغطية: عاملان×12 حدثاً → union يغطي الكل ولا فقد · `markProcessed` بالـPK = أثر واحد فقط عند إعادة التسليم · `attempts` = مرات الطلب (بما فيها إعادة المحاولة)؛ سياسة retry: إعادة حتى الإرسال، والفشل الدائم يُدار عند المستهلك (dead-letter بعد N — سياسة موثقة لا مُختلقة) | p3-outbox5/5 ✅ |
+| 37 | **PaymentOperation منفصلة**: `payment_operations` (حالة الأموال، فهرس فريد جزئي: نشاط واحد لكل intent) + `payment_attempts` كسجل ProviderAttempt مرتبط بـoperation · لا توجد أي مسار يُنشئ عملية ثانية بعد النجاح | migration0007 ✅ |
+| 38 | **رحلة Checkout (وضع Quantity)**: quote للقراءة فقط + hash → إنشاء (422 عند mismatch) + حجز ذري (reserved+) · idempotency الطلب (إعادة بلا حجز مزدوج، بنود مختلفة→409) · confirm أدمن: قفل+التزام الحجز (on_hand−/reserved− بضوابط) + **journal متزن** + **حساب مستحقات لكل متجر معزول** + ProviderAttempt يدوي + أحداث outbox · تأكيد ثانٍ → `alreadyCaptured` بلا أثر جديد · Unknown يُبقي الحجز ويُحلّ بالتأكيد · Fail يُطلق الحجز فقط (on_hand ثابت، طلب صريح `cancelled`، بلا journal) · نجاح متأخر بعد فشل → `409 PROVIDER_LATE_SUCCESS` (قرار صريح فقط) · عزل حصص تاجرين · فحوص مخزون/أدوار · **422/409/أرقام مطابقة** | p3-checkout12/12 ✅ |
+| 39 | البوابة الكاملة | **113/113** (14 ملفاً) · typecheck0 · build OK · على PG17.12 حقيقي ✅ |
+
+> **بقي ضمن P3 (غير مُعلن كمكتمل):** checkout في وضع CatalogAvailability · الاسترداد (refund يعكس الحصص في الدفتر) · السحب · الاشتراكات · واجهة سلة/طلب · وحدة العامل المجدولة (dispatch runtime) — لا يُصنَّف إكمال P3 قبلها.

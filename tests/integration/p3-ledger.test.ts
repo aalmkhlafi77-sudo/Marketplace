@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { eq, sql } from 'drizzle-orm';
-import { accounts, journals, postings } from '../../src/db/schema.js';
+import { accounts, journals, outboxEvents, postings } from '../../src/db/schema.js';
 import { postJournal } from '../../src/modules/finance/ledger.js';
 import { createHarness, type Harness } from '../support/harness.js';
 import { adminCreds } from '../support/fixtures.js';
@@ -280,5 +280,161 @@ describe('P3 — Money ledger (Journal × Posting × Account)', () => {
       expect(rows.length).toBeGreaterThanOrEqual(2);
     }
     void sql;
+  });
+});
+
+/* ── Codex review: precision, semantic idempotency, atomic outbox ── */
+describe('P3 — ledger review fixes', () => {
+  it('REJECTS sums that only Number arithmetic would call balanced', async () => {
+    const M = Number.MAX_SAFE_INTEGER;
+    // debits = M+1+1 = M+2 ; credits = M+1 — differ by exactly 1 unit, but
+    // Number addition rounds (M+2)≡(M+1) at 2^53 and would accept it.
+    await expect(
+      postJournal(h.app.db, {
+        kind: 'sale',
+        currency: 'SAR',
+        lines: [
+          { accountCode: 'platform_cash', side: 'debit', amountMinor: M },
+          { accountCode: 'platform_cash', side: 'debit', amountMinor: 1 },
+          { accountCode: 'platform_cash', side: 'debit', amountMinor: 1 },
+          { accountCode: 'vendor_payable', side: 'credit', amountMinor: M },
+          { accountCode: 'vendor_payable', side: 'credit', amountMinor: 1 },
+        ],
+      }),
+    ).rejects.toMatchObject({ code: 'JOURNAL_UNBALANCED' });
+
+    // And an actually-balanced huge journal stays accepted (exact BigInt).
+    const ok = await postJournal(h.app.db, {
+      kind: 'sale',
+      currency: 'SAR',
+      lines: [
+        // total exactly MAX_SAFE_INTEGER — the boundary must still post
+        { accountCode: 'platform_cash', side: 'debit', amountMinor: M - 5 },
+        { accountCode: 'platform_cash', side: 'debit', amountMinor: 5 },
+        { accountCode: 'vendor_payable', side: 'credit', amountMinor: M - 5 },
+        { accountCode: 'vendor_payable', side: 'credit', amountMinor: 5 },
+      ],
+    });
+    expect(ok.replayed).toBe(false);
+
+    // A single line beyond the safe range is rejected before any arithmetic.
+    await expect(
+      postJournal(h.app.db, {
+        kind: 'sale',
+        currency: 'SAR',
+        lines: [
+          { accountCode: 'platform_cash', side: 'debit', amountMinor: M + 2 },
+          { accountCode: 'vendor_payable', side: 'credit', amountMinor: M + 2 },
+        ],
+      }),
+    ).rejects.toMatchObject({ code: 'JOURNAL_LINE_INVALID' });
+  });
+
+  it('same key + different kind or reference is REJECTED (semantic fingerprint)', async () => {
+    const lines = [
+      { accountCode: 'platform_cash', side: 'debit' as const, amountMinor: 4242 },
+      { accountCode: 'vendor_payable', side: 'credit' as const, amountMinor: 4242 },
+    ];
+    const first = await postJournal(h.app.db, {
+      kind: 'sale',
+      currency: 'SAR',
+      reference: 'order:aaa',
+      idempotencyKey: 'sem-key',
+      lines,
+    });
+    expect(first.replayed).toBe(false);
+
+    // identical semantics → replay, same id
+    const replay = await postJournal(h.app.db, {
+      kind: 'sale',
+      currency: 'SAR',
+      reference: 'order:aaa',
+      idempotencyKey: 'sem-key',
+      lines,
+    });
+    expect(replay.replayed).toBe(true);
+    expect(replay.journalId).toBe(first.journalId);
+
+    // same key, different KIND → must NOT succeed as a replay
+    await expect(
+      postJournal(h.app.db, {
+        kind: 'refund',
+        currency: 'SAR',
+        reference: 'order:aaa',
+        idempotencyKey: 'sem-key',
+        lines,
+      }),
+    ).rejects.toMatchObject({ code: 'IDEMPOTENCY_KEY_REUSED' });
+
+    // same key, same kind, different REFERENCE (another order) → rejected
+    await expect(
+      postJournal(h.app.db, {
+        kind: 'sale',
+        currency: 'SAR',
+        reference: 'order:bbb',
+        idempotencyKey: 'sem-key',
+        lines,
+      }),
+    ).rejects.toMatchObject({ code: 'IDEMPOTENCY_KEY_REUSED' });
+  });
+
+  it('journal + outbox are atomic: a failed enqueue rolls the journal back', async () => {
+    const before = await journalCount();
+    await h.app.db.execute(
+      sql`CREATE OR REPLACE FUNCTION fail_outbox_fn() RETURNS trigger AS $$
+          BEGIN RAISE EXCEPTION 'forced outbox failure'; END; $$ LANGUAGE plpgsql`,
+    );
+    await h.app.db.execute(
+      sql`CREATE TRIGGER fail_outbox_trg
+          BEFORE INSERT ON outbox_events
+          FOR EACH ROW WHEN (NEW.topic = 'journal.posted')
+          EXECUTE FUNCTION fail_outbox_fn()`,
+    );
+    try {
+      await expect(
+        postJournal(h.app.db, {
+          kind: 'sale',
+          currency: 'SAR',
+          lines: [
+            { accountCode: 'platform_cash', side: 'debit', amountMinor: 10 },
+            { accountCode: 'vendor_payable', side: 'credit', amountMinor: 10 },
+          ],
+        }),
+      ).rejects.toThrow();
+      expect(await journalCount()).toBe(before); // journal rolled back too
+    } finally {
+      await h.app.db.execute(
+        sql`DROP TRIGGER IF EXISTS fail_outbox_trg ON outbox_events`,
+      );
+      await h.app.db.execute(sql`DROP FUNCTION IF EXISTS fail_outbox_fn()`);
+    }
+  });
+
+  it('re-running a keyed journal adds no extra outbox events', async () => {
+    const lines = [
+      { accountCode: 'platform_cash', side: 'debit' as const, amountMinor: 88 },
+      { accountCode: 'vendor_payable', side: 'credit' as const, amountMinor: 88 },
+    ];
+    const first = await postJournal(h.app.db, {
+      kind: 'sale',
+      currency: 'SAR',
+      idempotencyKey: 'once-key',
+      lines,
+    });
+    const countEvents = async () => {
+      const rows = await h.app.db
+        .select({ id: outboxEvents.id })
+        .from(outboxEvents)
+        .where(eq(outboxEvents.aggregateId, first.journalId));
+      return rows.length;
+    };
+    expect(await countEvents()).toBe(1);
+    await postJournal(h.app.db, {
+      kind: 'sale',
+      currency: 'SAR',
+      idempotencyKey: 'once-key',
+      lines,
+    });
+    expect(await countEvents()).toBe(1); // stable identity — no duplicates
   });
 });

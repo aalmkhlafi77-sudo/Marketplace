@@ -1,15 +1,15 @@
 # حالة التنفيذ — EXECUTION-STATE
 
-**آخر تحديث:** 2026-11-28 — بوابة P2 **ناجحة** (بدء P3).
+**آخر تحديث:** 2026-11-28 — P3 ما زالت جارية؛ Codex round-3 fixes + regressions مكتملة محلياً، CI بعد commit قيد الانتظار.
 
 | الحقل | القيمة |
 |---|---|
 | الفرع | `arena/c0d47223-marketplace` |
-| HEAD قبل التكليف | `f79538f5bc150037fd6e49c2aee22fda6f45fada` |
+| آخر قاعدة موثقة | `cc98b55` (P3 round-1 CI green؛ round-3 uncommitted) |
 | مرحلة P0 | **منجزة** — Commit `240696a` (وثيقة 25 + DECISIONS + ADR-001 + traceability + evidence/gaps) |
 | مرحلة P1 | **بوابة ناجحة** — Commit `2eae2ce` — typecheck صفر · 21/21 على PostgreSQL 17.12 حقيقي · build · restart persistence |
 | مرحلة P2 | **بوابة ناجحة** — P2a `def963b` (money) · P2b `5a6ccb5` (تجار/متاجر) · P2c `9049f47` (كتالوج/كميات/صور/DEC-15) · P2d `5bb5e66` (تصفح/بحث/استفسار) + P2e (traceability/evidence هذا الـcommit) — typecheck صفر · **67/67** · build · smoke · persistence restart |
-| مرحلة P3 | **جارية — نُجز منها:** ledger دقيق + outbox بlease/inbox + PaymentOperation/ProviderAttempt + **رحلة Checkout الكاملة** (quote→حجز→confirm→دفتر→حصص معزولة) — بوابة113/113 · بقي: refund/withdrawal/subscription · checkout وضع Catalog · واجهات سلة · جدولة العامل |
+| مرحلة P3 | **جارية — round-3 code + DB tests complete locally**: ledger + outbox/inbox atomic-per-consumer + PaymentOperation/ProviderAttempt + multi-vendor checkout, buyer-scoped replay, selling eligibility, proof scope, late-success resolutions, reservations TTL/cancel/expiry. Local CI gate: typecheck0 · 126/126 · build OK; remote CI not yet run for this work. Remaining P3: refund/withdrawal/subscription, CatalogAvailability checkout, buyer UI, scheduled outbox worker. |
 
 ## ما تم (P1)
 
@@ -41,11 +41,8 @@ typecheck صفر · **67/67** على PostgreSQL 17.12 حقيقية · build نا
 
 (انظر GAPS — لا جديد: apt محجوب · لا متصفح G-02 · لا مزود دفع G-04 · doc 24 غائب)
 
-## المهمة التالية (P3)
+## الخطوات التالية (تلقائية وفق work order 25)
 
-1. **Money + الدفتر مع أول تحصيل**: Journal×Posting×Account، أرصدة بوحدات صغرى، قيود متوازنة، بوابة PostgreSQL لمسارات الأموال.
-2. **PaymentAttempt + ProviderAttempt** بمعزل صحيح، at-least-once outbox/inbox مع dedupe، لا إفراج على Unknown/timeout.
-3. **Checkout لوضع Orders**: حجز/تأكيد/تحرير (FEAT-INV-03) — الحجز لا يستهلك الكمية المحجوزة، والأرشفة/تعديل المنتج لا يصفّران `stockReserved` (guards مُختبَرة في p2c-inventory-concurrency).
-4. **إثبات restock مرتبط بالأصل**: عند وجود جداول الطلبات، يُربط restock (DEC-15) بكمية بيعت فعلياً مع سقف إعادة، وتُضاف فحوص «جداول التجارة فارغة/متوقعة» إلى اختبارات الاستفسار (audit-count وحده لا يكفي — مُوثَّق في TEST-EVIDENCE).
-5. **الاشتراكات والرسوم** (مسار subscription والعمولة المحسوبة) + **السحب** باختبارات العزل/التكرار على PostgreSQL الحقيقي.
-6. واجهات P3 (سلة/طلب/دفع يدوي PlatformAdmin) + ADR-003 (التقريب largest-remainder في مسارات الأموال) + إصلاح سطر إصدار ADR-001 (17.12.0-beta.19).
+1. تثبيت أثر الجولة الثالثة بعد مراجعة diff، commit على الفرع الحالي ثم push إلى `arena/c0d47223-marketplace`، ومراقبة GitHub Actions؛ لا merge ولا production.
+2. مواصلة P3: checkout لوضع CatalogAvailability، واجهة سلة/طلب، تشغيل outbox worker مجدول مع at-least-once، ثم تنفيذ Refund/Withdraw/Subscriptions وفق القيود القائمة (Unknown لا يحرر أموالاً، قيود متوازنة، هوية/تفويض/تدقيق).
+3. إكمال أدلة كل slice وtraceability قبل إغلاق بوابته، ثم الانتقال إلى P4–P6 حسب work order 25؛ لا إعلان اكتمال v1 قبل §12.

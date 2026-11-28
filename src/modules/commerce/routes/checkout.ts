@@ -8,6 +8,7 @@ import {
   paymentOperations,
   products,
   providerAttempts,
+  reservations,
   stores,
   variants,
   outboxEvents,
@@ -19,13 +20,14 @@ import { requireRole } from '../../../server/auth.js';
 import { isUniqueViolation } from '../../../server/pg-errors.js';
 import { stableHash } from '../../../server/idempotency.js';
 import type { Db } from '../../../server/db.js';
-import { applyBps, assertMinorInt } from '../../../shared/money.js';
+import { applyBps, assertMinorInt, largestRemainder } from '../../../shared/money.js';
 import { getProfile } from '../../core/profile-read.js';
-import { storeVisiblePublicly } from '../../vendors/store-state.js';
 import { postJournal } from '../../finance/ledger.js';
 import { enqueueOutbox } from '../../finance/outbox.js';
 
 const MAX = BigInt(Number.MAX_SAFE_INTEGER);
+/** Reservation TTL — expired holds are released by expireReservations(). */
+const RESERVATION_TTL_MS = 15 * 60_000;
 
 const itemsSchema = z
   .array(
@@ -84,8 +86,21 @@ async function resolveQuote(
 
   const profile = await getProfile(db);
   if (!profile) throw badRequest('NOT_FOUNDED', 'platform profile not founded');
+  if (profile.commerceMode === 'direct_contact') {
+    // DirectContact has no in-platform checkout/reservations at all.
+    throw badRequest(
+      'DIRECT_CONTACT_NO_CHECKOUT',
+      'DirectContact mode blocks quote/order/reservation',
+    );
+  }
   if (profile.availabilityMode !== 'quantity') {
     throw badRequest('CHECKOUT_NOT_SUPPORTED', 'checkout requires QuantityTracked mode');
+  }
+  if (!profile.paymentMethods.includes('manual')) {
+    throw badRequest(
+      'PAYMENT_NOT_QUALIFIED',
+      'no enabled payment method for this platform',
+    );
   }
   const currency = profile.currency;
   const commissionBps =
@@ -116,8 +131,11 @@ async function resolveQuote(
     if (row.product.editorialStatus !== 'published') {
       throw badRequest('PRODUCT_NOT_PUBLISHED', 'product is not published');
     }
-    if (!storeVisiblePublicly(row.store.status)) {
-      throw badRequest('STORE_NOT_SELLING', 'store is not publicly selling');
+    // storeVisiblePublicly is a VISIBILITY rule, not a purchase permission:
+    // only selling_enabled stores may sell NEW orders (on_hold/approved/
+    // disabled are blocked even though on_hold stays publicly visible).
+    if (row.store.status !== 'selling_enabled') {
+      throw badRequest('STORE_NOT_SELLING', 'store is not enabled for sales');
     }
     if (row.product.availabilityState !== 'available') {
       throw badRequest('NOT_AVAILABLE', 'product is not available for purchase');
@@ -273,9 +291,11 @@ export function registerCheckoutRoutes(app: FastifyInstance): void {
     const auth = requireRole(req, 'customer');
     const input = parse(orderSchema, req.body);
     const rawKey = req.headers['idempotency-key'];
+    // Scope = actor + purpose: two buyers may use the same raw key and each
+    // gets their OWN order; a key can never leak across owners.
     const key =
       typeof rawKey === 'string' && rawKey.trim().length >= 1
-        ? rawKey.trim().slice(0, 200)
+        ? `cust:${auth.user.id}:checkout:${rawKey.trim().slice(0, 160)}`
         : null;
 
     type OrderBody = {
@@ -296,24 +316,32 @@ export function registerCheckoutRoutes(app: FastifyInstance): void {
               .limit(1);
             const row = existing[0];
             if (row) {
-              // Semantic fingerprint = recomputed quote hash (items + prices):
-              // same key with different items/stale hash → 409, not a replay.
-              const recomputed = await resolveQuote(tx as unknown as Db, input.items, {
-                lock: false,
-              });
+              // Exact replay: stored result returned as-is — NO re-pricing,
+              // NO current stock check. Payload equality = hash match AND
+              // (variant,qty) tuples equal to the stored items (pure
+              // comparison — never re-reads current prices).
+              const items = await tx
+                .select()
+                .from(orderItems)
+                .where(eq(orderItems.orderId, row.id));
+              const storedTuples = items
+                .map((i) => `${i.variantId}x${i.qty}`)
+                .sort()
+                .join('|');
+              const submittedTuples = input.items
+                .map((i) => `${i.variantId}x${i.qty}`)
+                .sort()
+                .join('|');
               if (
                 row.quoteHash !== input.quoteHash ||
-                recomputed.quoteHash !== row.quoteHash
+                row.buyerUserId !== auth.user.id ||
+                storedTuples !== submittedTuples
               ) {
                 throw conflict(
                   'IDEMPOTENCY_KEY_REUSED',
                   'idempotency key already used with a different order',
                 );
               }
-              const items = await tx
-                .select()
-                .from(orderItems)
-                .where(eq(orderItems.orderId, row.id));
               const opRows = await tx
                 .select()
                 .from(paymentOperations)
@@ -364,15 +392,24 @@ export function registerCheckoutRoutes(app: FastifyInstance): void {
               qty: line.qty,
               unitPriceMinor: line.unitPriceMinor,
               lineTotalMinor: line.lineTotalMinor,
+              storeId: line.storeId, // fixed per-line snapshot
             });
             // Reserve stock (quantity held, NOT consumed — commit happens
-            // only on capture; release on failure/unknown-resolution).
+            // only on capture; release on failure/expiry/cancel).
             await tx
               .update(variants)
               .set({
                 stockReserved: sql`${variants.stockReserved} + ${line.qty}`,
               })
               .where(eq(variants.id, line.variantId));
+            // Every reservation has its own identity + TTL.
+            await tx.insert(reservations).values({
+              orderId: order.id,
+              variantId: line.variantId,
+              qty: line.qty,
+              status: 'active',
+              expiresAt: new Date(Date.now() + RESERVATION_TTL_MS),
+            });
           }
 
           const [operation] = await tx
@@ -425,7 +462,7 @@ export function registerCheckoutRoutes(app: FastifyInstance): void {
             .where(eq(orders.idempotencyKey, key))
             .limit(1);
           const row = rows[0];
-          if (row && row.quoteHash === input.quoteHash) {
+          if (row && row.quoteHash === input.quoteHash && row.buyerUserId === auth.user.id) {
             const items = await app.db
               .select()
               .from(orderItems)
@@ -518,9 +555,16 @@ export function registerCheckoutRoutes(app: FastifyInstance): void {
     };
   });
 
+  const confirmSchema = z.object({
+    proofRef: z.string().min(4).max(100).optional(),
+    sandbox: z.boolean().default(true),
+    resolution: z.enum(['re_reserve', 'settlement_pending']).optional(),
+  });
+
   app.post('/admin/payments/:operationId/confirm', async (req) => {
     const auth = requireRole(req, 'admin');
     const { operationId } = req.params as { operationId: string };
+    const input = parse(confirmSchema, req.body);
     const runConfirm = (): Promise<unknown> => app.db.transaction(async (tx) => {
       const locked = await tx
         .select()
@@ -536,11 +580,18 @@ export function registerCheckoutRoutes(app: FastifyInstance): void {
         return { operation: serializeOperation(op), alreadyCaptured: true };
       }
       if (op.status === 'failed') {
-        // Late provider success after failure: explicit admin decision only.
-        throw conflict(
-          'PROVIDER_LATE_SUCCESS',
-          'operation already failed — late success requires an explicit admin decision, no auto-capture',
-        );
+        // Late provider success: without evidence it stays a hard409; with a
+        // matching proofRef + explicit resolution we RECORD the exception
+        // (attempt + audit + outbox with settlement path) — never silently.
+        if (!input.resolution) {
+          throw conflict(
+            'PROVIDER_LATE_SUCCESS',
+            'operation already failed — provide proofRef + resolution to record the late success',
+          );
+        }
+        if (input.resolution === 're_reserve') {
+          // attempt to re-reserve below; evidence is recorded either way
+        }
       }
       if (op.intentType !== 'order') {
         throw badRequest('UNSUPPORTED_INTENT', 'only order intents are supported');
@@ -554,7 +605,8 @@ export function registerCheckoutRoutes(app: FastifyInstance): void {
         .limit(1);
       const order = orderRows[0];
       if (!order) throw notFound('ORDER_NOT_FOUND', 'order not found');
-      if (order.status !== 'pending_payment') {
+      const latePath = op.status === 'failed' && order.status === 'cancelled';
+      if (order.status !== 'pending_payment' && !latePath) {
         throw conflict('ORDER_NOT_ACTIVE', `order is ${order.status}`);
       }
 
@@ -564,8 +616,124 @@ export function registerCheckoutRoutes(app: FastifyInstance): void {
         .where(eq(orderItems.orderId, order.id))
         .orderBy(asc(orderItems.id));
 
+      if (op.status === 'failed') {
+        // ── Late success WITH proof — record exception + resolution path ──
+        await tx.insert(providerAttempts).values({
+          operationId: op.id,
+          provider: 'manual',
+          providerRef: input.proofRef,
+          status: 'succeeded',
+          amountMinor: op.amountMinor,
+          currency: op.currency,
+          idempotencyKey: `manual-late:${input.sandbox ? 'sbx' : 'live'}:${input.proofRef}`,
+          metadata: { sandbox: input.sandbox, source: 'late_provider_success' },
+        });
+        await writeAudit(tx as unknown as Db, {
+          actorUserId: auth.user.id,
+          action: 'payment.late_success',
+          entity: 'payment_operation',
+          entityId: op.id,
+          details: { proofRef: input.proofRef, resolution: input.resolution },
+          ip: auditIp(req),
+        });
+        await tx.insert(outboxEvents).values({
+          topic: 'payment.late_success',
+          aggregateType: 'payment',
+          aggregateId: op.id,
+          payload: {
+            operationId: op.id,
+            orderId: order.id,
+            proofRef: input.proofRef,
+            resolution: input.resolution,
+            sandbox: input.sandbox,
+          },
+        });
+
+        if (input.resolution === 'settlement_pending') {
+          return {
+            lateSuccess: true,
+            path: 'settlement_pending',
+            operation: serializeOperation(op),
+          };
+        }
+
+        // resolution = re_reserve: atomically take the units back IF free.
+        let reReserved = true;
+        for (const item of items) {
+          const got = await tx
+            .update(variants)
+            .set({ stockReserved: sql`${variants.stockReserved} + ${item.qty}` })
+            .where(
+              and(
+                eq(variants.id, item.variantId),
+                sql`${variants.stockOnHand} - ${variants.stockReserved} >= ${item.qty}`,
+              ),
+            )
+            .returning({ id: variants.id });
+          if (got.length === 0) {
+            reReserved = false;
+            break;
+          }
+        }
+        if (reReserved) {
+          for (const item of items) {
+            await tx.insert(reservations).values({
+              orderId: order.id,
+              variantId: item.variantId,
+              qty: item.qty,
+              status: 'active',
+              expiresAt: new Date(Date.now() + RESERVATION_TTL_MS),
+            });
+          }
+          await tx
+            .update(orders)
+            .set({ status: 'pending_payment', updatedAt: new Date() })
+            .where(eq(orders.id, order.id));
+          const [newOp] = await tx
+            .insert(paymentOperations)
+            .values({
+              intentType: 'order',
+              intentId: order.id,
+              method: 'manual',
+              status: 'pending',
+              amountMinor: op.amountMinor,
+              currency: op.currency,
+              metadata: { revivedFrom: op.id },
+            })
+            .returning();
+          return {
+            lateSuccess: true,
+            path: 're_reserved',
+            newOperationId: newOp!.id,
+            operation: serializeOperation(op),
+          };
+        }
+        // Units already sold to someone else — no double sale. Evidence is
+        // committed; caller returns409 STOCK_UNAVAILABLE with recorded flag.
+        return {
+          lateSuccess: true,
+          path: 'settlement_required',
+          stockUnavailable: true,
+          operation: serializeOperation(op),
+        };
+      }
+
+      if (!input.proofRef) {
+        throw badRequest('PROOF_REQUIRED', 'admin-verified transfer proof is required');
+      }
+
       // Commit reservations: on_hand -= qty AND reserved -= qty (guards in WHERE).
       for (const item of items) {
+        await tx
+          .update(reservations)
+          .set({ status: 'committed', releasedAt: new Date() })
+          .where(
+            and(
+              eq(reservations.orderId, order.id),
+              eq(reservations.variantId, item.variantId),
+              eq(reservations.status, 'active'),
+            ),
+          );
         const updated = await tx
           .update(variants)
           .set({
@@ -585,20 +753,24 @@ export function registerCheckoutRoutes(app: FastifyInstance): void {
         }
       }
 
-      // Isolated per-store payable account + platform accounts.
-      const storeRows = await tx
-        .select()
-        .from(stores)
-        .where(eq(stores.id, order.storeId))
-        .limit(1);
-      const store = storeRows[0];
-      if (!store) throw notFound('STORE_NOT_FOUND', 'store not found');
-      const payableCode = `vendor_payable:${store.slug}`;
-      await ensureAccount(tx as unknown as Db, payableCode, 'liability', `مستحقات ${store.name}`, order.currency);
+      // ── Multi-vendor split: per-STORE subtotals from the per-line store
+      // snapshot (never the order's first line). Commission (order-level) is
+      // distributed across stores with DEC-17 largest-remainder so vendor
+      // shares + platform commission sum EXACTLY to the order total.
+      const byStore = new Map<string, number>();
+      for (const item of items) {
+        const storeId = item.storeId; // fixed snapshot on the line
+        byStore.set(storeId, (byStore.get(storeId) ?? 0) + item.lineTotalMinor);
+      }
+      const storeIds = [...byStore.keys()].sort();
+      const subtotals = storeIds.map((id) => byStore.get(id)!);
+      const commissionParts = largestRemainder(
+        order.platformShareMinor,
+        subtotals,
+      );
       await ensureAccount(tx as unknown as Db, 'platform_cash', 'asset', 'نقدية المنصة', order.currency);
       await ensureAccount(tx as unknown as Db, 'platform_revenue', 'revenue', 'إيراد المنصة', order.currency);
 
-      // Balanced journal — vendor share isolated on its own account.
       const lines: Array<{
         accountCode: string;
         side: 'debit' | 'credit';
@@ -606,8 +778,27 @@ export function registerCheckoutRoutes(app: FastifyInstance): void {
       }> = [
         { accountCode: 'platform_cash', side: 'debit', amountMinor: order.totalMinor },
       ];
-      if (order.vendorShareMinor > 0) {
-        lines.push({ accountCode: payableCode, side: 'credit', amountMinor: order.vendorShareMinor });
+      for (const [i, storeId] of storeIds.entries()) {
+        const storeRows = await tx
+          .select()
+          .from(stores)
+          .where(eq(stores.id, storeId))
+          .limit(1);
+        const store = storeRows[0];
+        if (!store) throw notFound('STORE_NOT_FOUND', 'store not found');
+        // Account identity = immutable store UUID (slug may change).
+        const payableCode = `vendor_payable:${store.id}`;
+        await ensureAccount(
+          tx as unknown as Db,
+          payableCode,
+          'liability',
+          `مستحقات ${store.name}`,
+          order.currency,
+        );
+        const vendorShare = subtotals[i]! - commissionParts[i]!;
+        if (vendorShare > 0) {
+          lines.push({ accountCode: payableCode, side: 'credit', amountMinor: vendorShare });
+        }
       }
       if (order.platformShareMinor > 0) {
         lines.push({ accountCode: 'platform_revenue', side: 'credit', amountMinor: order.platformShareMinor });
@@ -617,21 +808,30 @@ export function registerCheckoutRoutes(app: FastifyInstance): void {
         currency: order.currency,
         reference: `order:${order.id}`,
         idempotencyKey: `order-sale:${order.id}`,
-        metadata: { orderId: order.id, storeId: store.id },
+        metadata: { orderId: order.id, storeIds: storeIds },
         lines,
       });
 
-      // ProviderAttempt (manual) recorded separately from the Operation.
-      await tx.insert(providerAttempts).values({
-        operationId: op.id,
-        provider: 'manual',
-        providerRef: `manual:${op.id}`,
-        status: 'succeeded',
-        amountMinor: op.amountMinor,
-        currency: op.currency,
-        idempotencyKey: `manual-confirm:${op.id}`,
-        metadata: { by: auth.user.id },
-      });
+      // ProviderAttempt with ADMIN-VERIFIED transfer proof — reference is
+      // unique per scope (sandbox|live), so one proof can never serve two
+      // captures. Recorded separately from the PaymentOperation.
+      try {
+        await tx.insert(providerAttempts).values({
+          operationId: op.id,
+          provider: 'manual',
+          providerRef: input.proofRef,
+          status: 'succeeded',
+          amountMinor: op.amountMinor,
+          currency: op.currency,
+          idempotencyKey: `manual-confirm:${input.sandbox ? 'sbx' : 'live'}:${input.proofRef}`,
+          metadata: { by: auth.user.id, sandbox: input.sandbox },
+        });
+      } catch (err) {
+        if (isUniqueViolation(err)) {
+          throw conflict('PROOF_REF_REUSED', 'transfer proof already used for another operation');
+        }
+        throw err;
+      }
 
       const [updatedOp] = await tx
         .update(paymentOperations)
@@ -670,8 +870,14 @@ export function registerCheckoutRoutes(app: FastifyInstance): void {
   app.post('/admin/payments/:operationId/fail', async (req) => {
     const auth = requireRole(req, 'admin');
     const { operationId } = req.params as { operationId: string };
+    // Failure — including Unknown → failed — requires a matching admin
+    // proof reference (never a bare reason string).
     const input = parse(
-      z.object({ reason: z.string().min(3).max(500) }),
+      z.object({
+        reason: z.string().min(3).max(500),
+        proofRef: z.string().min(4).max(100),
+        sandbox: z.boolean().default(true),
+      }),
       req.body,
     );
     return app.db.transaction(async (tx) => {
@@ -723,17 +929,36 @@ export function registerCheckoutRoutes(app: FastifyInstance): void {
         if (released.length === 0) {
           throw badRequest('RELEASE_GUARD', 'reservation release guard failed');
         }
+        await tx
+          .update(reservations)
+          .set({ status: 'released', releasedAt: new Date() })
+          .where(
+            and(
+              eq(reservations.orderId, order.id),
+              eq(reservations.variantId, item.variantId),
+              eq(reservations.status, 'active'),
+            ),
+          );
       }
 
-      await tx.insert(providerAttempts).values({
-        operationId: op.id,
-        provider: 'manual',
-        status: 'failed',
-        amountMinor: op.amountMinor,
-        currency: op.currency,
-        idempotencyKey: `manual-fail:${op.id}`,
-        failureCode: input.reason,
-      });
+      try {
+        await tx.insert(providerAttempts).values({
+          operationId: op.id,
+          provider: 'manual',
+          providerRef: input.proofRef,
+          status: 'failed',
+          amountMinor: op.amountMinor,
+          currency: op.currency,
+          idempotencyKey: `manual-fail:${input.sandbox ? 'sbx' : 'live'}:${input.proofRef}`,
+          failureCode: input.reason,
+          metadata: { sandbox: input.sandbox },
+        });
+      } catch (err) {
+        if (isUniqueViolation(err)) {
+          throw conflict('PROOF_REF_REUSED', 'transfer proof already used for another operation');
+        }
+        throw err;
+      }
       const [updatedOp] = await tx
         .update(paymentOperations)
         .set({
@@ -810,6 +1035,175 @@ export function registerCheckoutRoutes(app: FastifyInstance): void {
       return { operation: serializeOperation(updatedOp!), alreadyUnknown: false };
     });
   });
+
+  // ── Explicit buyer cancel (pending orders only) ────────────────────
+  app.post('/checkout/orders/:id/cancel', async (req) => {
+    const auth = requireRole(req, 'customer');
+    const { id } = req.params as { id: string };
+    return app.db.transaction(async (tx) => {
+      const rows = await tx
+        .select()
+        .from(orders)
+        .where(eq(orders.id, id))
+        .for('update')
+        .limit(1);
+      const order = rows[0];
+      if (!order || order.buyerUserId !== auth.user.id) {
+        throw notFound('ORDER_NOT_FOUND', 'order not found');
+      }
+      if (order.status !== 'pending_payment') {
+        throw conflict('ORDER_NOT_ACTIVE', `order is ${order.status}`);
+      }
+      await releaseOrderReservations(tx as unknown as Db, order.id, 'released');
+      const opRows = await tx
+        .select()
+        .from(paymentOperations)
+        .where(
+          and(
+            eq(paymentOperations.intentType, 'order'),
+            eq(paymentOperations.intentId, order.id),
+          ),
+        )
+        .for('update');
+      for (const op of opRows) {
+        if (op.status === 'pending' || op.status === 'unknown') {
+          await tx
+            .update(paymentOperations)
+            .set({
+              status: 'failed',
+              failureCode: 'cancelled_by_buyer',
+              updatedAt: new Date(),
+            })
+            .where(eq(paymentOperations.id, op.id));
+        }
+      }
+      await tx
+        .update(orders)
+        .set({
+          status: 'cancelled',
+          failureReason: 'cancelled_by_buyer',
+          updatedAt: new Date(),
+        })
+        .where(eq(orders.id, order.id));
+      await writeAudit(tx as unknown as Db, {
+        actorUserId: auth.user.id,
+        action: 'order.cancelled',
+        entity: 'order',
+        entityId: order.id,
+        details: { by: 'buyer' },
+        ip: auditIp(req),
+      });
+      return { cancelled: true, orderId: order.id };
+    });
+  });
+
+  // ── Reservation TTL sweep (release expired holds, cancel their orders) ─
+  app.post('/admin/reservations/expire', async (req) => {
+    requireRole(req, 'admin');
+    const expired = await expireReservations(app.db);
+    return { expired };
+  });
+}
+
+/** Releases ALL active reservations of an order (guard: never below zero). */
+async function releaseOrderReservations(
+  db: Db,
+  orderId: string,
+  status: 'released' | 'expired',
+): Promise<number> {
+  const active = await db
+    .select()
+    .from(reservations)
+    .where(and(eq(reservations.orderId, orderId), eq(reservations.status, 'active')));
+  for (const r of active) {
+    const released = await db
+      .update(variants)
+      .set({ stockReserved: sql`${variants.stockReserved} - ${r.qty}` })
+      .where(
+        and(
+          eq(variants.id, r.variantId),
+          sql`${variants.stockReserved} >= ${r.qty}`,
+        ),
+      )
+      .returning({ id: variants.id });
+    if (released.length === 0) {
+      throw badRequest('RELEASE_GUARD', 'reservation release guard failed');
+    }
+    await db
+      .update(reservations)
+      .set({ status, releasedAt: new Date() })
+      .where(eq(reservations.id, r.id));
+  }
+  return active.length;
+}
+
+/**
+ * Expires TTL'd reservations: releases stock, marks rows expired, and
+ * EXPLICITLY cancels the pending order (reason recorded — never silent).
+ */
+export async function expireReservations(db: Db): Promise<number> {
+  const now = new Date();
+  const due = await db
+    .select()
+    .from(reservations)
+    .where(
+      and(eq(reservations.status, 'active'), sql`${reservations.expiresAt} < ${now}`),
+    );
+  const orderIds = [...new Set(due.map((r) => r.orderId))];
+  for (const orderId of orderIds) {
+    await db.transaction(async (tx) => {
+      const rows = await tx
+        .select()
+        .from(orders)
+        .where(eq(orders.id, orderId))
+        .for('update')
+        .limit(1);
+      const order = rows[0];
+      if (!order || order.status !== 'pending_payment') {
+        // Only pending orders are expired; paid/cancelled stay untouched.
+        await releaseOrderReservations(tx as unknown as Db, orderId, 'expired');
+        return;
+      }
+      await releaseOrderReservations(tx as unknown as Db, orderId, 'expired');
+      const opRows = await tx
+        .select()
+        .from(paymentOperations)
+        .where(
+          and(
+            eq(paymentOperations.intentType, 'order'),
+            eq(paymentOperations.intentId, orderId),
+          ),
+        )
+        .for('update');
+      for (const op of opRows) {
+        if (op.status === 'pending' || op.status === 'unknown') {
+          await tx
+            .update(paymentOperations)
+            .set({
+              status: 'failed',
+              failureCode: 'reservation_expired',
+              updatedAt: new Date(),
+            })
+            .where(eq(paymentOperations.id, op.id));
+        }
+      }
+      await tx
+        .update(orders)
+        .set({
+          status: 'cancelled',
+          failureReason: 'reservation_expired',
+          updatedAt: new Date(),
+        })
+        .where(eq(orders.id, orderId));
+      await writeAudit(tx as unknown as Db, {
+        action: 'order.expired',
+        entity: 'order',
+        entityId: orderId,
+        details: { reason: 'reservation_expired' },
+      });
+    });
+  }
+  return due.length;
 }
 
 /** Small helper so outbox inserts read consistently in this module. */

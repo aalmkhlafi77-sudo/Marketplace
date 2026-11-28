@@ -478,14 +478,55 @@ export const providerAttempts = pgTable(
   }),
 );
 
-/** Consumer inbox — atomic processed marker; dedupes at-least-once redelivery. */
-export const inboxProcessed = pgTable('inbox_processed', {
-  eventId: uuid('event_id').primaryKey(),
-  topic: text('topic').notNull(),
-  processedAt: timestamp('processed_at', { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-});
+/**
+ * Consumer inbox — atomic processed marker scoped PER CONSUMER; dedupes
+ * at-least-once redelivery for each consumer independently.
+ */
+export const inboxProcessed = pgTable(
+  'inbox_processed',
+  {
+    eventId: uuid('event_id').notNull(),
+    consumerId: text('consumer_id').notNull(),
+    topic: text('topic').notNull(),
+    processedAt: timestamp('processed_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => ({
+    pk: primaryKey({ columns: [t.eventId, t.consumerId] }),
+  }),
+);
+
+/** Explicit reservation identity — one row per held variant quantity. */
+export const reservations = pgTable(
+  'reservations',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    orderId: uuid('order_id')
+      .notNull()
+      .references(() => orders.id, { onDelete: 'cascade' }),
+    variantId: uuid('variant_id')
+      .notNull()
+      .references(() => variants.id, { onDelete: 'restrict' }),
+    qty: integer('qty').notNull(),
+    status: text('status').notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    releasedAt: timestamp('released_at', { withTimezone: true }),
+  },
+  (t) => ({
+    statusChk: check(
+      'reservations_status_chk',
+      sql`${t.status} in ('active', 'committed', 'released', 'expired')`,
+    ),
+    qtyChk: check('reservations_qty_chk', sql`${t.qty} > 0`),
+    orderIdx: index('reservations_order_idx').on(t.orderId),
+    variantIdx: index('reservations_variant_idx').on(t.variantId),
+    activeIdx: index('reservations_active_idx').on(t.status, t.expiresAt),
+  }),
+);
 
 /** At-least-once outbox — rows are claimed with SKIP LOCKED and deduped by consumers. */
 export const outboxEvents = pgTable(
@@ -567,9 +608,15 @@ export const orderItems = pgTable(
     qty: integer('qty').notNull(),
     unitPriceMinor: bigint('unit_price_minor', { mode: 'number' }).notNull(),
     lineTotalMinor: bigint('line_total_minor', { mode: 'number' }).notNull(),
+    // Fixed per-line store snapshot — multi-vendor carts split shares by
+    // this identity (never by the order's first line).
+    storeId: uuid('store_id')
+      .notNull()
+      .references(() => stores.id, { onDelete: 'restrict' }),
   },
   (t) => ({
     qtyChk: check('order_items_qty_chk', sql`${t.qty} > 0`),
+    storeIdx: index('order_items_store_idx').on(t.storeId),
     priceChk: check(
       'order_items_price_chk',
       sql`${t.unitPriceMinor} >= 0 and ${t.lineTotalMinor} >= 0`,

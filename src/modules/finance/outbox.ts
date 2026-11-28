@@ -170,32 +170,63 @@ export async function markFailed(
 }
 
 /**
- * Consumer inbox — atomic 'processed' marker (PK insert). Call this BEFORE
- * applying the effect; duplicates return 'duplicate' and must be skipped,
- * so at-least-once redelivery never duplicates the business effect.
+ * Atomic consumer step: inbox mark + business effect in ONE transaction.
+ * A crash before commit loses BOTH (no mark without effect); a crash after
+ * commit has both. Duplicates (same eventId + consumerId) skip the effect.
+ * Identity includes the consumer — two consumers may each process the event
+ * exactly once, independently.
  */
-export async function markProcessed(
+export async function withInbox<T>(
   db: Db,
   eventId: string,
   topic: string,
-): Promise<'first' | 'duplicate'> {
+  consumerId: string,
+  effect: (tx: Db) => Promise<T>,
+): Promise<{ status: 'applied'; result: T } | { status: 'duplicate' }> {
   try {
-    await db.insert(inboxProcessed).values({ eventId, topic });
-    return 'first';
+    return await db.transaction(async (tx): Promise<{ status: 'applied'; result: T } | { status: 'duplicate' }> => {
+      let inserted;
+      try {
+        inserted = await tx
+          .insert(inboxProcessed)
+          .values({ eventId, consumerId, topic })
+          .onConflictDoNothing()
+          .returning({ eventId: inboxProcessed.eventId });
+      } catch (err) {
+        if (isUniqueViolation(err)) return { status: 'duplicate' };
+        throw err;
+      }
+      // RETURNING distinguishes a new claim from a conflict without a
+      // second probe that could mistake another transaction's row as ours.
+      if (inserted.length === 0) return { status: 'duplicate' };
+      const result = await effect(tx as unknown as Db);
+      return { status: 'applied', result };
+    });
   } catch (err) {
-    if (isUniqueViolation(err)) return 'duplicate';
+    if (isUniqueViolation(err)) return { status: 'duplicate' };
     throw err;
   }
 }
 
-/** Test/diagnostic helper — whether an event is already processed. */
-export async function isProcessed(db: Db, eventId: string): Promise<boolean> {
+/** True when this consumer already processed the event. */
+export async function isProcessed(
+  db: Db,
+  eventId: string,
+  consumerId: string,
+): Promise<boolean> {
   const rows = await db
     .select({ eventId: inboxProcessed.eventId })
     .from(inboxProcessed)
-    .where(eq(inboxProcessed.eventId, eventId))
+    .where(
+      and(
+        eq(inboxProcessed.eventId, eventId),
+        eq(inboxProcessed.consumerId, consumerId),
+      ),
+    )
     .limit(1);
   return rows.length > 0;
 }
+
+
 
 void conflict;

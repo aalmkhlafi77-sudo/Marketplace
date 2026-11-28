@@ -7,7 +7,7 @@ import {
   isProcessed,
   markDispatched,
   markFailed,
-  markProcessed,
+  withInbox,
 } from '../../src/modules/finance/outbox.js';
 import { createHarness, type Harness } from '../support/harness.js';
 
@@ -143,19 +143,23 @@ describe('P3 — outbox: lease claims, recovery, worker safety, inbox dedupe', (
       aggregateId: 'j-dedupe',
       payload: {},
     });
-    // at-least-once: two deliveries of the SAME event id
-    expect(await markProcessed(h.app.db, id, 'journal.posted')).toBe('first');
-    expect(await markProcessed(h.app.db, id, 'journal.posted')).toBe('duplicate');
-    expect(await isProcessed(h.app.db, id)).toBe(true);
-
-    await markProcessed(h.app.db, id, 'journal.posted').catch(() => undefined);
-    // still exactly one inbox row (PK enforces it)
-    const rows = await h.app.db
-      .select()
-      .from((await import('../../src/db/schema.js')).inboxProcessed)
-      .where(
-        eq((await import('../../src/db/schema.js')).inboxProcessed.eventId, id),
-      );
-    expect(rows).toHaveLength(1);
+    // at-least-once: mark + effect atomically, per consumer identity
+    let effects = 0;
+    const first = await withInbox(h.app.db, id, 'journal.posted', 'consumer-1', async () => {
+      effects += 1;
+    });
+    expect(first.status).toBe('applied');
+    const again = await withInbox(h.app.db, id, 'journal.posted', 'consumer-1', async () => {
+      effects += 1;
+    });
+    expect(again.status).toBe('duplicate');
+    expect(effects).toBe(1);
+    expect(await isProcessed(h.app.db, id, 'consumer-1')).toBe(true);
+    // second consumer: independent exactly-once on the SAME event
+    const other = await withInbox(h.app.db, id, 'journal.posted', 'consumer-2', async () => {
+      effects += 1;
+    });
+    expect(other.status).toBe('applied');
+    expect(effects).toBe(2);
   });
 });

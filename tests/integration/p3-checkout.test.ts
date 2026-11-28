@@ -1,5 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { and, eq } from 'drizzle-orm';
+import { and, eq,
+  like,
+} from 'drizzle-orm';
 import {
   orderItems,
   orders,
@@ -192,7 +194,7 @@ describe('P3 — checkout journey: reserve → capture → ledger → isolated s
     const rows = await h.app.db
       .select({ id: orders.id })
       .from(orders)
-      .where(eq(orders.idempotencyKey, 'checkout-key-1'));
+      .where(like(orders.idempotencyKey, '%checkout-key-1'));
     expect(rows).toHaveLength(1);
 
     // same key, different items → rejected
@@ -243,6 +245,7 @@ describe('P3 — checkout journey: reserve → capture → ledger → isolated s
       method: 'POST',
       url: `/api/admin/payments/${operationId}/confirm`,
       headers: { cookie: adminCookie },
+      payload: { proofRef: 'TRF-001' },
     });
     expect(res.statusCode).toBe(200);
     expect(res.json().alreadyCaptured).toBe(false);
@@ -284,7 +287,7 @@ describe('P3 — checkout journey: reserve → capture → ledger → isolated s
       );
     };
     expect(await bal('platform_cash')).toEqual({ d: 20_000, c: 0 });
-    expect(await bal('vendor_payable:checkout-vendor-a')).toEqual({
+    expect(await bal(`vendor_payable:${vendorA.storeId}`)).toEqual({
       d: 0,
       c: 19_400,
     });
@@ -309,6 +312,7 @@ describe('P3 — checkout journey: reserve → capture → ledger → isolated s
       method: 'POST',
       url: `/api/admin/payments/${operationId}/confirm`,
       headers: { cookie: adminCookie },
+      payload: { proofRef: 'TRF-002' },
     });
     expect(res.statusCode).toBe(200);
     expect(res.json().alreadyCaptured).toBe(true);
@@ -347,6 +351,7 @@ describe('P3 — checkout journey: reserve → capture → ledger → isolated s
       method: 'POST',
       url: `/api/admin/payments/${op2}/confirm`,
       headers: { cookie: adminCookie },
+      payload: { proofRef: 'TRF-003' },
     });
     expect(confirm.statusCode).toBe(200);
     expect(confirm.json().operation.status).toBe('succeeded');
@@ -367,7 +372,7 @@ describe('P3 — checkout journey: reserve → capture → ledger → isolated s
       method: 'POST',
       url: `/api/admin/payments/${op3}/fail`,
       headers: { cookie: adminCookie },
-      payload: { reason: 'payment rejected' },
+      payload: { reason: 'payment rejected', proofRef: 'REJ-001' },
     });
     expect(fail.statusCode).toBe(200);
     expect(fail.json().operation.status).toBe('failed');
@@ -392,6 +397,7 @@ describe('P3 — checkout journey: reserve → capture → ledger → isolated s
       method: 'POST',
       url: `/api/admin/payments/${op3}/confirm`,
       headers: { cookie: adminCookie },
+      payload: { proofRef: 'TRF-004' },
     });
     expect(late.statusCode).toBe(409);
     expect(late.json().error.code).toBe('PROVIDER_LATE_SUCCESS');
@@ -410,6 +416,7 @@ describe('P3 — checkout journey: reserve → capture → ledger → isolated s
       method: 'POST',
       url: `/api/admin/payments/${orderRes.json().operation.id}/confirm`,
       headers: { cookie: adminCookie },
+      payload: { proofRef: 'TRF-005' },
     });
     expect(confirm.statusCode).toBe(200);
 
@@ -430,10 +437,10 @@ describe('P3 — checkout journey: reserve → capture → ledger → isolated s
       );
     };
     // vendor B: 2×5000 = 10000, commission 300 → share 9700 (own account)
-    expect(await balanceOf('vendor_payable:checkout-vendor-b')).toBe(9_700);
+    expect(await balanceOf(`vendor_payable:${vendorB.storeId}`)).toBe(9_700);
     // vendor A: order1 (19400) + unknown-resolved order (9700) — B's order
     // never touches A's account (isolation proven by B landing separately)
-    expect(await balanceOf('vendor_payable:checkout-vendor-a')).toBe(19_400 + 9_700);
+    expect(await balanceOf(`vendor_payable:${vendorA.storeId}`)).toBe(19_400 + 9_700);
     expect(await balanceOf('platform_revenue')).toBe(600 + 300 + 300);
     // helper returns net CREDIT — platform_cash is debit-heavy (3× captures)
     expect(await balanceOf('platform_cash')).toBe(-(20_000 + 10_000 + 10_000));

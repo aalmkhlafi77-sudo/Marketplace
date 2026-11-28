@@ -94,52 +94,19 @@ async function buildFilters(app: FastifyInstance, query: ListQuery) {
   if (query.state) {
     conds.push(eq(products.availabilityState, query.state));
   }
-  if (query.color) {
-    conds.push(
-      exists(
-        app.db
-          .select({ one: sql`1` })
-          .from(variants)
-          .where(
-            and(
-              eq(variants.productId, products.id),
-              eq(variants.color, query.color),
-            ),
-          ),
-      ),
-    );
-  }
-  if (query.size) {
-    conds.push(
-      exists(
-        app.db
-          .select({ one: sql`1` })
-          .from(variants)
-          .where(
-            and(
-              eq(variants.productId, products.id),
-              eq(variants.size, query.size),
-            ),
-          ),
-      ),
-    );
-  }
+  // Color / size / price bounds must all match the SAME variant — a single
+  // EXISTS with the variant conditions ANDed together (never per-filter
+  // EXISTS that could mix different variants of one product).
+  const variantConds = [];
+  if (query.color) variantConds.push(eq(variants.color, query.color));
+  if (query.size) variantConds.push(eq(variants.size, query.size));
   if (query.priceMin !== undefined) {
-    conds.push(
-      exists(
-        app.db
-          .select({ one: sql`1` })
-          .from(variants)
-          .where(
-            and(
-              eq(variants.productId, products.id),
-              gte(variants.priceMinor, query.priceMin),
-            ),
-          ),
-      ),
-    );
+    variantConds.push(gte(variants.priceMinor, query.priceMin));
   }
   if (query.priceMax !== undefined) {
+    variantConds.push(lte(variants.priceMinor, query.priceMax));
+  }
+  if (variantConds.length > 0) {
     conds.push(
       exists(
         app.db
@@ -148,7 +115,7 @@ async function buildFilters(app: FastifyInstance, query: ListQuery) {
           .where(
             and(
               eq(variants.productId, products.id),
-              lte(variants.priceMinor, query.priceMax),
+              ...variantConds,
             ),
           ),
       ),

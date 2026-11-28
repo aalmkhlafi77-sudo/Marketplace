@@ -44,3 +44,19 @@
 
 > **البيانات المعروضة في المعاينة** اصطناعية مُعلَّمة (مدير/تاجر/منتجات demo) على `marketplace_dev` المعزولة.
 > **غير متحقق:** E2E متصفح (G-02) · Swatch/تخصيص تصميم (not_implemented صادق في traceability).
+
+## P2 — إصلاحات مراجعة Codex (2026-11-28، على `fbf7d1d`+)
+
+> **فصل النتائج:** «محلي» = sandbox على PostgreSQL 17.12 داخل `vitest globalSetup`؛ «CI» = GitHub Actions run [46183053087](https://github.com/aalmkhlafi77-sudo/Marketplace/actions/runs/46183053087) (ubuntu، `npm ci`→typecheck→test→build). لا يُخلط بينهما.
+
+| # | البنود | الأمر/البيئة | النتيجة |
+|---|---|---|---|
+| 23 | **سبب فشل CI** (صورة404): `@fastify/static` بـ`wildcard:false` يُسجّل مسارات للملفات الموجودة وقت الإقلاع فقط، ومحلياً كان `notFoundHandler` يُعيد HTML للـSPA بـ200 فيخفي العطل | تحليل run46183053087: `AssertionError at p2c-quantity.test.ts:370` | السبب مُثبَت من الكود نفسه ✅ |
+| 24 | إصلاح: `wildcard:true` لرفع الصور و`web/dist` + منع SPA fallback لمسارات ذات امتداد ملف + **تقوية** الاختبار (content-type `image/png` + مطابقة بايتات PNG_BYTES + منتج مفقود →404 صريح) | محلّي · `npx vitest run p2c-quantity` | **9/9** ✅ (الاختبار الآن يفشل على السلوك القديم لا يتجاوزه) |
+| 25 | **خلل الفلاتر**: EXISTS مستقل للون/مقاس/سعر يخلط متغيرات مختلفة — إثبات أولاً ب4 حالات فاشلة (أحمر+L · أحمر+priceMin900 · نطاق400–600 ·…) | محلّي · `p2d-variant-filters` قبل الإصلاح | **4 failed** ✅ (الخلل مُثبت) |
+| 26 | الإصلاح: شروط المتغير في EXISTS موحّد واحد (لون∧مقاس∧سعر∧… على نفس الصف) | محلّي · `p2d-variant-filters` بعد | **5/5** ✅ |
+| 27 | **تزامن الجرد**: تعديل ذري = قفل صف `FOR UPDATE` + حركة + audit + مطالبة idempotency أولاً (فهرس فريد يمنع تطبيقاً مزدوجاً) + `STOCK_BELOW_RESERVED` (السحب لا يستهلك محجوزاً) | محلّي · `p2c-inventory-concurrency` | **7/7**: +2∥+3 على رصيد5 →**10** بلا فقد · نفس المفتاح متزامناً → تطبيق واحد · retry متسلسل بلا إعادة · payload مختلف →409 · **فشل audit (trigger مفروض) → رصيد5 بلا تغيير** · archive/patch لا يصفّران reserved ✅ |
+| 28 | **شجرة التصنيفات**: `AnyPgColumn` يكسر دورة الأنواع مع إبقاء مرجعية DB + migration جديد `0005_tan_kang.sql` (FK `ON DELETE set null` —0004 لم تُعدَّل) + PATCH نقل مع `CATEGORY_CYCLE` + DELETE يُصفّي الأبناء/المنتجات عبر FK | محلّي · `p2c-category-tree` + `migrate` على dev | typecheck0 · **4/4**: أب مجهول400 · نقل بلا دورة · حذف أب → حفيد ومنتج `parentId/categoryId=null` · مجهول404 ✅ |
+| 29 | **دقة الأدلة**: رُفعت6 صفوف UI-facing في traceability من `implemented_verified` إلى `implemented_unverified` مع نص صريح (لا يُصنَّف تحقق API تحققاً بصرياً) · قسم «المهمة التالية» أُعيد توجيهه إلى P3 · ملاحظة صادقة: restock العام لا يثبت عقد «restock بعد بيع» — يُستكمل ارتباط الأصل وسقف العودة عند بناء الطلبات، وفحص جداول التجارة يُضاف فور وجودها | docs | مُنفَّذ في هذا الـcommit ✅ |
+
+> **بعد هذه الإصلاحات:** بوابة محلية كاملة (typecheck+اختبارات+build) ثم push — نتيجة CI المنشورة أعلاه تُفصل عن القياسات المحلية.

@@ -129,13 +129,16 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   );
 
   // Uploaded media (validated files, random names, served read-only).
+  // `wildcard: true` (default) serves files added AFTER startup — with
+  // `wildcard: false` @fastify/static only routes files globbed at
+  // registration time, so fresh uploads404'd (CI failure run 46183053087).
   const uploadsDir = path.resolve('uploads');
   fs.mkdirSync(uploadsDir, { recursive: true });
   await app.register(fastifyStatic, {
     root: uploadsDir,
     prefix: '/uploads/',
     decorateReply: false,
-    wildcard: false,
+    wildcard: true,
   });
 
   // Serve the built SPA when present (dev UI runs through Vite instead).
@@ -145,7 +148,11 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     ? fs.readFileSync(indexPath, 'utf8')
     : null;
   if (indexHtml !== null) {
-    await app.register(fastifyStatic, { root: webDist, prefix: '/', wildcard: false });
+    await app.register(fastifyStatic, {
+      root: webDist,
+      prefix: '/',
+      wildcard: true,
+    });
   }
 
   app.setNotFoundHandler((req, reply) => {
@@ -155,7 +162,11 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       });
       return;
     }
-    if (indexHtml !== null && req.method === 'GET') {
+    const pathname = (req.url.split('?')[0] ?? req.url);
+    // Paths that look like files (assets, uploads) must 404 honestly —
+    // never fall back to the SPA shell (that masked a missing image as 200).
+    const looksLikeFile = path.extname(pathname) !== '';
+    if (indexHtml !== null && req.method === 'GET' && !looksLikeFile) {
       reply.code(200).type('text/html; charset=utf-8').send(indexHtml);
       return;
     }

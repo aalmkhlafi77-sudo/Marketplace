@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  type AnyPgColumn,
   bigint,
   bigserial,
   boolean,
@@ -120,10 +121,13 @@ export const categories = pgTable(
   'categories',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    // Parent link kept as a plain uuid (validated app-level) to avoid a
-    // self-referential type cycle in schema inference; tree integrity is
-    // enforced in admin-catalog routes.
-    parentId: uuid('parent_id'),
+    // Self-reference typed via AnyPgColumn: breaks the TS inference cycle
+    // (TS7022) while KEEPING the real DB foreign key (ON DELETE SET NULL,
+    // re-introduced by migration 0005 after 0004 dropped it as a stopgap).
+    parentId: uuid('parent_id').references(
+      (): AnyPgColumn => categories.id,
+      { onDelete: 'set null' },
+    ),
     name: text('name').notNull(),
     slug: text('slug').notNull().unique(),
     position: integer('position').notNull().default(0),

@@ -367,7 +367,18 @@ describe('P2c quantity mode — products, variants, editorial, stock, media', ()
       method: 'GET',
       url: `/${imagePath}`,
     });
+    // Must be the actual image bytes — a status-only check would also pass
+    // on an SPA HTML fallback (the exact CI bug in run 46183053087).
     expect(served.statusCode).toBe(200);
+    expect(served.headers['content-type']).toContain('image/png');
+    expect(Buffer.from(served.rawPayload).equals(PNG_BYTES)).toBe(true);
+
+    // A missing upload path must404 honestly, not return the SPA shell.
+    const missing = await h.app.inject({
+      method: 'GET',
+      url: '/uploads/products/definitely-missing-file.png',
+    });
+    expect(missing.statusCode).toBe(404);
 
     const wrongType = await upload(
       vendorA.cookie,

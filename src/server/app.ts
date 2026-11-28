@@ -15,6 +15,7 @@ import { registerVendorProductRoutes } from '../modules/catalog/routes/vendor-pr
 import { registerAdminCatalogRoutes } from '../modules/catalog/routes/admin-catalog.js';
 import { registerPublicCatalogRoutes } from '../modules/catalog/routes/public-catalog.js';
 import { registerBrowseRoutes } from '../modules/catalog/routes/browse.js';
+import { registerLedgerRoutes } from '../modules/finance/routes/admin-ledger.js';
 import { AppError } from '../shared/errors.js';
 import type { AppConfig } from './config.js';
 import { resolveSession } from './auth.js';
@@ -124,6 +125,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       registerAdminCatalogRoutes(api);
       registerPublicCatalogRoutes(api);
       registerBrowseRoutes(api);
+      registerLedgerRoutes(api);
     },
     { prefix: '/api' },
   );

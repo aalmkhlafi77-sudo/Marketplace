@@ -60,3 +60,11 @@
 | 29 | **دقة الأدلة**: رُفعت6 صفوف UI-facing في traceability من `implemented_verified` إلى `implemented_unverified` مع نص صريح (لا يُصنَّف تحقق API تحققاً بصرياً) · قسم «المهمة التالية» أُعيد توجيهه إلى P3 · ملاحظة صادقة: restock العام لا يثبت عقد «restock بعد بيع» — يُستكمل ارتباط الأصل وسقف العودة عند بناء الطلبات، وفحص جداول التجارة يُضاف فور وجودها | docs | مُنفَّذ في هذا الـcommit ✅ |
 
 > **بعد هذه الإصلاحات:** بوابة محلية كاملة (typecheck+اختبارات+build) ثم push — نتيجة CI المنشورة أعلاه تُفصل عن القياسات المحلية.
+
+## P3 — Money والدفتر (شريحة أولى، 2026-11-28، محلّي)
+
+| # | الأمر | البيئة | النتيجة |
+|---|---|---|---|
+| 30 | migration `0006_clammy_wallop.sql` (accounts/journals/postings/payment_attempts/outbox_events) + `npm run migrate` | PostgreSQL 17.12 dev | `migrate done` ✅ |
+| 31 | `npm test` الكامل بعد إضافة الجداول إلى TRUNCATE في harness | PG 17.12 | **91/91** (12 ملفاً) ✅ |
+| 32 | `p3-ledger.test.ts` — postJournal: متوازن→3 postings · غير متوازن→`JOURNAL_UNBALANCED` بلا كتابة · مبالغ صفر/كسرية→`JOURNAL_LINE_INVALID` · حساب مجهول/عملة خاطئة · idempotency: تطبيق واحد + اختلاف سطور→409 · **تشغيل متزامن بنفس المفتاح → journal واحد** · تشغيلات متزامنة متمايزة → كلتاهما مكتوبة · قراءة إدارية للسجل والأرصدة المشتقة + رفض المجهول · فحص شمولي: كل journal في DB متوازن | inject + اتصالات فعلية | **8/8** ✅ |

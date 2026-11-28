@@ -43,6 +43,13 @@
       "when": 1795897117930,
       "tag": "0005_tan_kang",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795897458403,
+      "tag": "0006_clammy_wallop",
+      "breakpoints": true
     }
   ]
 }

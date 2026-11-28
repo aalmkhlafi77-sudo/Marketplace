@@ -316,3 +316,130 @@ export const idempotencyKeys = pgTable(
     ),
   }),
 );
+
+/* ── P3 — Money, ledger, payment attempts, outbox ──────────────────
+ * Ledger = Journal × Posting × Account. Every money movement is one
+ * balanced journal (sum(debits) == sum(credits), integer minor units,
+ * positive amounts only). Receipts are NOT postings — a receipt is
+ * evidence attached to a journal reference, never a ledger line.
+ * PostgreSQL is the financial gate: journals post inside transactions.
+ */
+
+export const accounts = pgTable(
+  'accounts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    code: text('code').notNull().unique(),
+    kind: text('kind').notNull(),
+    label: text('label').notNull(),
+    currency: text('currency').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => ({
+    kindChk: check(
+      'accounts_kind_chk',
+      sql`${t.kind} in ('asset', 'liability', 'equity', 'revenue', 'expense')`,
+    ),
+  }),
+);
+
+export const journals = pgTable(
+  'journals',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    kind: text('kind').notNull(),
+    reference: text('reference'),
+    currency: text('currency').notNull(),
+    occurredAt: timestamp('occurred_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    metadata: jsonb('metadata'),
+    // NULL idempotency keys are allowed many times; a set key posts ONCE.
+    idempotencyKey: text('idempotency_key').unique(),
+  },
+  (t) => ({
+    kindChk: check(
+      'journals_kind_chk',
+      sql`${t.kind} in ('sale', 'refund', 'commission', 'subscription', 'withdrawal', 'adjustment')`,
+    ),
+  }),
+);
+
+export const postings = pgTable(
+  'postings',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    journalId: uuid('journal_id')
+      .notNull()
+      .references(() => journals.id, { onDelete: 'cascade' }),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'restrict' }),
+    side: text('side').notNull(),
+    amountMinor: bigint('amount_minor', { mode: 'number' }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => ({
+    sideChk: check('postings_side_chk', sql`${t.side} in ('debit', 'credit')`),
+    amountChk: check('postings_amount_chk', sql`${t.amountMinor} > 0`),
+    journalIdx: index('postings_journal_idx').on(t.journalId),
+    accountIdx: index('postings_account_idx').on(t.accountId),
+  }),
+);
+
+/** Single active PaymentOperation per attempt — state machine, no floats. */
+export const paymentAttempts = pgTable(
+  'payment_attempts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    provider: text('provider').notNull(),
+    providerRef: text('provider_ref'),
+    status: text('status').notNull(),
+    amountMinor: bigint('amount_minor', { mode: 'number' }).notNull(),
+    currency: text('currency').notNull(),
+    idempotencyKey: text('idempotency_key').notNull().unique(),
+    failureCode: text('failure_code'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    metadata: jsonb('metadata'),
+  },
+  (t) => ({
+    statusChk: check(
+      'payment_attempts_status_chk',
+      sql`${t.status} in ('pending', 'succeeded', 'failed', 'unknown')`,
+    ),
+    amountChk: check('payment_attempts_amount_chk', sql`${t.amountMinor} >= 0`),
+  }),
+);
+
+/** At-least-once outbox — rows are claimed with SKIP LOCKED and deduped by consumers. */
+export const outboxEvents = pgTable(
+  'outbox_events',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    topic: text('topic').notNull(),
+    aggregateType: text('aggregate_type').notNull(),
+    aggregateId: text('aggregate_id').notNull(),
+    payload: jsonb('payload').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    dispatchedAt: timestamp('dispatched_at', { withTimezone: true }),
+    attempts: integer('attempts').notNull().default(0),
+  },
+  (t) => ({
+    topicIdx: index('outbox_events_topic_idx').on(t.topic, t.createdAt),
+    pendingIdx: index('outbox_events_pending_idx').on(t.dispatchedAt),
+  }),
+);

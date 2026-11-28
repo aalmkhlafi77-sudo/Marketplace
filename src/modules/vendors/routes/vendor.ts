@@ -35,7 +35,9 @@ const registerSchema = z.object({
     .max(60)
     .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'slug must be latin lowercase')
     .optional(),
-  cityId: z.string().uuid(),
+  // FEAT-LOC-01: store city is optional (local discovery falls back to
+  // product city; stores without either simply have no city facet).
+  cityId: z.string().uuid().optional(),
   description: z.string().max(2000).default(''),
   contactChannels: channelsSchema.default([]),
 });
@@ -90,13 +92,15 @@ export function registerVendorRoutes(app: FastifyInstance): void {
     const input = parse(registerSchema, req.body);
     const email = input.email.trim().toLowerCase();
 
-    const cityRows = await app.db
-      .select({ id: cities.id })
-      .from(cities)
-      .where(eq(cities.id, input.cityId))
-      .limit(1);
-    if (cityRows.length === 0) {
-      throw badRequest('CITY_NOT_FOUND', 'unknown city');
+    if (input.cityId) {
+      const cityRows = await app.db
+        .select({ id: cities.id })
+        .from(cities)
+        .where(eq(cities.id, input.cityId))
+        .limit(1);
+      if (cityRows.length === 0) {
+        throw badRequest('CITY_NOT_FOUND', 'unknown city');
+      }
     }
 
     try {

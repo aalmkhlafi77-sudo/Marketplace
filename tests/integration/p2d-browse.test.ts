@@ -166,6 +166,18 @@ describe('P2d — browse, search, filters, detail, inquiry (WA-01/02)', () => {
     expect((await list('?category=no-such')).items).toHaveLength(0);
   });
 
+  it('intersects multiple filters in one query (FEAT-LOC-05)', async () => {
+    // category + color + price together: p1 matches all three.
+    const hit = await list('?category=carpets&color=أحمر&priceMin=40000');
+    expect(hit.items.map((i) => i.slug)).toEqual([slugs.p1]);
+    // Same category but wrong color → empty (filters AND, not OR).
+    const miss = await list('?category=carpets&color=أزرق');
+    expect(miss.items).toHaveLength(0);
+    // q + store together.
+    const combined = await list('?q=صوف&store=browse-a');
+    expect(combined.items.map((i) => i.slug)).toEqual([slugs.p1]);
+  });
+
   it('filters by city: product city first, store city fallback', async () => {
     const jeddah = await list('?city=jeddah');
     expect(jeddah.items.map((i) => i.slug)).toEqual([slugs.p1]);

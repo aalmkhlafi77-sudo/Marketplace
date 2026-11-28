@@ -361,4 +361,46 @@ describe('P2b — cities, vendor registration, store lifecycle (DEC-16)', () => 
     expect(res.statusCode).toBe(404);
     void eq;
   });
+
+  it('accepts vendor registration without a city (FEAT-LOC-01: city optional)', async () => {
+    const res = await h.app.inject({
+      method: 'POST',
+      url: '/api/auth/register-vendor',
+      payload: {
+        email: 'vendor-nocity@catalog.test',
+        password: 'vendor-password-1',
+        displayName: 'تاجر بلا مدينة',
+        storeName: 'متجر بلا مدينة',
+        slug: 'vendor-nocity',
+        contactChannels: [{ type: 'whatsapp', value: '+966500000009' }],
+      },
+    });
+    expect(res.statusCode).toBe(201);
+    expect(res.json().store.cityId).toBeNull();
+
+    const cookie = cookieHeader(res);
+    const store = await h.app.inject({
+      method: 'GET',
+      url: '/api/vendor/store',
+      headers: { cookie },
+    });
+    expect(store.statusCode).toBe(200);
+    expect(store.json().store.cityId).toBeNull();
+
+    // Unknown city still rejected when provided.
+    const bad = await h.app.inject({
+      method: 'POST',
+      url: '/api/auth/register-vendor',
+      payload: {
+        email: 'vendor-badcity@catalog.test',
+        password: 'vendor-password-1',
+        displayName: 'تاجر مدينة خاطئة',
+        storeName: 'متجر مدينة خاطئة',
+        slug: 'vendor-badcity',
+        cityId: '00000000-0000-4000-8000-000000000000',
+      },
+    });
+    expect(bad.statusCode).toBe(400);
+    expect(bad.json().error.code).toBe('CITY_NOT_FOUND');
+  });
 });

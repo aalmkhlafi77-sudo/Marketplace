@@ -1,14 +1,15 @@
 # حالة التنفيذ — EXECUTION-STATE
 
-**آخر تحديث:** 2026-11-28 — بوابة P1 **ناجحة** (بدء P2).
+**آخر تحديث:** 2026-11-28 — بوابة P2 **ناجحة** (بدء P3).
 
 | الحقل | القيمة |
 |---|---|
 | الفرع | `arena/c0d47223-marketplace` |
 | HEAD قبل التكليف | `f79538f5bc150037fd6e49c2aee22fda6f45fada` |
 | مرحلة P0 | **منجزة** — Commit `240696a` (وثيقة 25 + DECISIONS + ADR-001 + traceability + evidence/gaps) |
-| مرحلة P1 | **بوابة ناجحة** — typecheck صفر · 21/21 اختباراً على PostgreSQL 17.12 حقيقي · build ناجح · رؤوس: identity/sessions/roles/founding-profile lock/audit/idempotency |
-| المرحلة الحالية | **P2 — تجار وكتالوج وواجهة مبكرة** |
+| مرحلة P1 | **بوابة ناجحة** — Commit `2eae2ce` — typecheck صفر · 21/21 على PostgreSQL 17.12 حقيقي · build · restart persistence |
+| مرحلة P2 | **بوابة ناجحة** — P2a `def963b` (money) · P2b `5a6ccb5` (تجار/متاجر) · P2c `9049f47` (كتالوج/كميات/صور/DEC-15) · P2d `5bb5e66` (تصفح/بحث/استفسار) + P2e (traceability/evidence هذا الـcommit) — typecheck صفر · **67/67** · build · smoke · persistence restart |
+| المرحلة الحالية | **P3 — Money/PaymentAttempt/outbox + Checkout** |
 
 ## ما تم (P1)
 
@@ -24,9 +25,21 @@
 
 تسجيل/دخول/خروج ✓ · رفض عبور الصلاحيات (401/403) ✓ · تهيئة غير متوافقة مرفوضة (DEC-28 + matrix) ✓ · تشغيل من checkout نظيف: `npm ci`→`pg`→`migrate`→`start` + persistence بعد إعادة إنشاء التطبيق ✓ (اختبار restart).
 
+## ما تم (P2)
+
+- **P2a money:** `src/shared/money.ts` — وحدات صغرى صحيحة فقط (لا floats)، `applyBps` BigInt round-half-up محفوظ الإشارة، `largestRemainder` DEC-17 (أ) (يرفض total<0/متفارغ/سالب/مجموع صفري `WEIGHT_SUM_ZERO`، tie-break ثابت `order`، مجموعShares مطابق تماماً) + عملة التأسيس في الملف (migration 0001).
+- **P2b تجّار:** حالات المتجر الست مع انتقالات صريحة (`registered→pending_review→approved→selling_enabled⇄on_hold→disabled`، DEC-16)، تسجيل تاجر ذرّي، مسارات vendor/admin/public، مدن عامة، `pg-errors.ts` (سلسلة أسباب Drizzle→pg لرموز القيود).
+- **P2c كتالوج:** منتجات/متغيرات/صور (migration 0003+0004): editorial مستقل عن availability، أسعار int ≥0، قواعد وضع الكمية (`STOCK_REQUIRED` + `PROFILE_RULE`) مقابل الكتالوج (`STOCK_NOT_ALLOWED` +3 حالات)، نشر يتطلب متجراً ظاهراً (DEC-16)، SKU فريد، قفل مخزون المنشور (`STOCK_LOCKED`)، رفع صور بمحدودية MIME+توقيع+≤8MB+≤8/منتج بأسماء uuid عشوائية، وDEC-15: تعديل جرد أدمن بكمية+سبب+دليل (`STOCK_NEGATIVE`/`STOCK_NOT_TRACKED`) مع audit.
+- **P2d تصفح:** `GET /api/products` بفلاتر q/category/city(أولوية مدينة المنتج ثم المتجر)/color/size/price/store/state متقاطعة AND + pagination صادق (limit≤50) + `GET /api/products/:slug` (متغيرات مطابقة + قنوات + inquiry context)، استفسار خارجي فقط (WA-01/02/04 — بلا أي كتابة تجارية، مُثبت بعدد audit)، واجهات: Browse (رابط مشارَك للحالة) + ProductPage + StorePage + ProductCard.
+- **P2e توثيق:** traceability محدَّث لكل الـ52 FEAT (WA/LOC/UI/INV/CFG…) بتصنيفات صادقة + أدلة TEST-EVIDENCE + هذا الملف.
+
+## بوابة P2 (الأدلة — TEST-EVIDENCE)
+
+typecheck صفر · **67/67** على PostgreSQL 17.12 حقيقية · build ناجح · smoke على `:4000` (filters/404/SPA) · persistence بعد restart ✓ · لا تراجعات: DEC-16 في التصفح، DEC-15 بأثر audit، استفسار بلا آثار.
+
 ## الفشل الحالي / العوائق
 
-(انظر GAPS — لا جديد: apt محجوب · لا متصفح · لا مزود دفع · doc 24 غائب)
+(انظر GAPS — لا جديد: apt محجوب · لا متصفح G-02 · لا مزود دفع G-04 · doc 24 غائب)
 
 ## المهمة التالية (P2)
 

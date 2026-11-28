@@ -29,3 +29,18 @@
 
 > **غير متحقق بعد:** E2E متصفح (لا متصفح في البيئة — G-02) · مزود دفع حقيقي (G-04 `blocked_external`).
 > اختبارات وحدة/تكامل/API/E2E التالية تُسجَّل هنا لكل مرحلة مع الـCommit المُختبَر.
+
+## P2 — تجار وكتالوج وبحث واستفسار (2026-11-28، على `5bb5e66` + إضافات LOC-01/05)
+
+| # | الأمر | البيئة | النتيجة |
+|---|---|---|---|
+| 16 | `drizzle-kit generate` + `npm run migrate` (0001 currency · 0002 cities/stores · 0003 categories/products/variants/images · 0004 drop FK ذاتي) | PostgreSQL 17.12 dev+test | `migrate done` لكل الملفات ✅ |
+| 17 | `npm run typecheck` | TS 5.9.3 | **0 أخطاء** ✅ |
+| 18 | `npm test` (vitest، PostgreSQL حقيقي `:54330` لكل تشغيل) | PG 17.12 | **67/67** = p1-core 11 · money 11 · profile-validation 11 · p2-vendors 7 · p2c-quantity 9 · p2c-catalog 3 · p2d-browse 13 · p2d-catalog-visibility 2 ✅ |
+| 19 | `npm run build` | vite 8 | `web/dist` جاهز (282 kB JS) ✅ |
+| 20 | سيناريو P2 داخل `p2c-quantity/p2c-catalog/p2d-*` | inject على PG | أسعار صحيحة (int minor + chk) · قواعد وضع الكمية/الكتالوج (STOCK_REQUIRED/STOCK_NOT_ALLOWED/PROFILE_RULE) · نشر/أرشفة idempotent · صور (magic bytes/≤8/uuid names/serve+delete) · DEC-15 restock بدليل → audit · فلاتر q/category/city/color/size/price/store/state + تقاطع · detail يعرض متغيرات مطابقة + قنوات · استفسار بلا كتابة audit · DEC-16 on_hold ظاهر/disabled مخفي · persistence عبر restart ✅ |
+| 21 | FEAT-LOC-01 تسجيل تاجر بلا مدينة | API | `201 cityId:null` · مدينة مجهولة → `400 CITY_NOT_FOUND` ✅ |
+| 22 | Smoke على خادم التطوير `:4000` (بعد إعادة التشغيل) | curl | `GET /api/products` →200 `total` مع بيانات زُرعت اصطناعياً · `?category=` و`?priceMax=` تفلتر · منتج مجهول →404 · SPA `/products` →200 ✅ |
+
+> **البيانات المعروضة في المعاينة** اصطناعية مُعلَّمة (مدير/تاجر/منتجات demo) على `marketplace_dev` المعزولة.
+> **غير متحقق:** E2E متصفح (G-02) · Swatch/تخصيص تصميم (not_implemented صادق في traceability).

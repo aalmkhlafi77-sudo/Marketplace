@@ -2,10 +2,13 @@ import { useEffect, useState } from 'react';
 import { Link, Navigate, Route, Routes, useNavigate } from 'react-router';
 import { api, RequestError } from './api';
 import Account from './pages/Account';
+import Browse from './pages/Browse';
 import Home from './pages/Home';
 import Login from './pages/Login';
+import ProductPage from './pages/ProductPage';
 import Register from './pages/Register';
 import Setup from './pages/Setup';
+import StorePage from './pages/StorePage';
 
 export interface User {
   id: string;
@@ -49,6 +52,7 @@ function Nav({ user, onLogout }: { user: User | null; onLogout: () => void }) {
         </Link>
         <nav>
           <Link to="/">الرئيسية</Link>
+          <Link to="/products">المنتجات</Link>
           {user ? (
             <>
               <Link to="/account">حسابي ({user.role})</Link>
@@ -89,6 +93,9 @@ export default function App() {
       <main className="container">
         <Routes>
           <Route path="/" element={<Home user={user} />} />
+          <Route path="/products" element={<Browse />} />
+          <Route path="/products/:slug" element={<ProductPage />} />
+          <Route path="/stores/:slug" element={<StorePage />} />
           <Route path="/setup" element={<Setup />} />
           <Route path="/login" element={<Login onLogin={setUser} />} />
           <Route path="/register" element={<Register onLogin={setUser} />} />

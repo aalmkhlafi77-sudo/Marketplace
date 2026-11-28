@@ -82,5 +82,6 @@
 | 39 | بوابة P3 قبل مراجعة Codex الثالثة | **113/113** (14 ملفاً) · typecheck0 · build OK · PG17.12 ✅ |
 | 40 | **Codex round-3 regressions**: `tests/integration/p3-round3.test.ts` يغطي multi-vendor DEC-17 بالأرصدة exact؛ مفتاح واحد بين عميلين وreplay بعد تغير السعر؛ hold/approved/disabled بين quote وorder مع حفظ الطلب السابق؛ DirectContact؛ proof uniqueness + Sandbox/live scope + Unknown→failed proof; late-success settlement/re-reserve/no-double-sale; reservation cancellation/TTL; inbox transaction crash/duplicate/two consumers | PG 17.12 · integration | 13/13 في round3 + 42/42 في P3-targeted (قبل إضافة تأكيد Sandbox/live). التغطية الشاملة التالية 126/126 ✅ |
 | 41 | `npm run typecheck` · `npm test -- --reporter=dot` · `npm run build` | PG 17.12 · TS · Vite | typecheck 0 · **126/126 (15 files)** · build ناجح. رسائل قطع اتصال PostgreSQL عند teardown من harness كما سبق توثيقه؛ exit code صفر ✅ |
+| 42 | GitHub Actions CI على commit `febec43` · run `46192329774` (`npm ci` → typecheck → test → build) | GitHub Actions | **success**: كل خطوات الوظيفة ناجحة؛ التحذير الوحيد deprecation لـ Node.js 20 في actions upstream، لا فشل ✅ |
 
 > **بقي ضمن P3 (غير مُعلن كمكتمل):** checkout في وضع CatalogAvailability · الاسترداد (refund يعكس الحصص في الدفتر) · السحب · الاشتراكات · واجهة سلة/طلب · وحدة العامل المجدولة (dispatch runtime) — لا يُصنَّف إكمال P3 قبلها.

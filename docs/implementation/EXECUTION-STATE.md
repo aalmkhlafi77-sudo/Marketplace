@@ -1,6 +1,6 @@
 # حالة التنفيذ — EXECUTION-STATE
 
-**آخر تحديث:** 2026-11-28 — P3 ما زالت جارية؛ Codex round-3 fixes + regressions مكتملة محلياً، CI بعد commit قيد الانتظار.
+**آخر تحديث:** 2026-11-28 — P3 ما زالت جارية؛ Codex round-3 fixes + regressions مكتملة، CI للـfix commit ناجح.
 
 | الحقل | القيمة |
 |---|---|
@@ -9,7 +9,7 @@
 | مرحلة P0 | **منجزة** — Commit `240696a` (وثيقة 25 + DECISIONS + ADR-001 + traceability + evidence/gaps) |
 | مرحلة P1 | **بوابة ناجحة** — Commit `2eae2ce` — typecheck صفر · 21/21 على PostgreSQL 17.12 حقيقي · build · restart persistence |
 | مرحلة P2 | **بوابة ناجحة** — P2a `def963b` (money) · P2b `5a6ccb5` (تجار/متاجر) · P2c `9049f47` (كتالوج/كميات/صور/DEC-15) · P2d `5bb5e66` (تصفح/بحث/استفسار) + P2e (traceability/evidence هذا الـcommit) — typecheck صفر · **67/67** · build · smoke · persistence restart |
-| مرحلة P3 | **جارية — round-3 code + DB tests complete locally**: ledger + outbox/inbox atomic-per-consumer + PaymentOperation/ProviderAttempt + multi-vendor checkout, buyer-scoped replay, selling eligibility, proof scope, late-success resolutions, reservations TTL/cancel/expiry. Local CI gate: typecheck0 · 126/126 · build OK; remote CI not yet run for this work. Remaining P3: refund/withdrawal/subscription, CatalogAvailability checkout, buyer UI, scheduled outbox worker. |
+| مرحلة P3 | **جارية — round-3 code + DB tests complete locally**: ledger + outbox/inbox atomic-per-consumer + PaymentOperation/ProviderAttempt + multi-vendor checkout, buyer-scoped replay, selling eligibility, proof scope, late-success resolutions, reservations TTL/cancel/expiry. Local gate: typecheck0 · 126/126 · build OK; GitHub Actions run `46192329774` على `febec43` ناجح. Remaining P3: refund/withdrawal/subscription, CatalogAvailability checkout, buyer UI, scheduled outbox worker. |
 
 ## ما تم (P1)
 

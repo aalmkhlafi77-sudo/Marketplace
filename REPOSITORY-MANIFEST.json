@@ -1,13 +1,21 @@
 {
   "date": "2026-11-28",
   "repository": "aalmkhlafi77-sudo/Marketplace",
-  "purpose": "Original research handoff for Arena; not a working application",
+  "purpose": "Original research and owner-requirement handoff for Arena; not a working application",
   "original_reports": 17,
   "knowledge_rows": 246,
   "split_knowledge_files": 6,
+  "additional_owner_specs": 4,
+  "additional_requirement_rows": 52,
+  "owner_decisions": [
+    "WhatsApp contact/inquiry only; no order or financial effect",
+    "One platform-selected monetization model for all vendors: commission OR subscription; no per-vendor model choice",
+    "All operating alternatives supported in release one and selected at initial setup; no runtime mode conversion/migration"
+  ],
   "excluded": [
     "Dokan Pro and WoodMart archives",
     "product source code and assets",
+    "raw owner note snippets",
     "research ZIP bundle",
     "local Python inspection tools",
     "secrets and dependencies"
@@ -123,9 +131,33 @@
     },
     {
       "path": "Marketplace-Research/16-ARENA-MARKETPLACE-CORE-PROMPT.md",
-      "bytes": 16992,
-      "sha256": "2184b97943f8606bc408b524e1231dedfd99577b0fb6b9f68979bce378abb28e",
-      "git_blob_sha": "83707f830804806cd806a346e618885acc65eb77"
+      "bytes": 18405,
+      "sha256": "e29f55bca0ce6ddec5cdb734e986dd5ff3bef2156779e8ca675f061be1796a3a",
+      "git_blob_sha": "8d31667fb123d5814fe242fdcc888e43c4a2d479"
+    },
+    {
+      "path": "Marketplace-Research/20-ADDITIONAL-FEATURES-WHATSAPP-LOCAL-DISCOVERY.md",
+      "bytes": 18088,
+      "sha256": "3fb03ee661f0d7afebd5cc6b6634ab88c77003dfc5e14e4f315d1c836d49d5f0",
+      "git_blob_sha": "b94c959d1dc0edf8324d3622ea3b759e405b2200"
+    },
+    {
+      "path": "Marketplace-Research/21-VENDOR-PRICING-MODELS-AND-SUBSCRIPTIONS.md",
+      "bytes": 18043,
+      "sha256": "59b2fa90809516e39e0a2dbeea7a9dbc7fe9a3aee302d8f706dc621a644bc576",
+      "git_blob_sha": "fbecf0ed5c6cbbe294d1011acb78cdb69a5a1850"
+    },
+    {
+      "path": "Marketplace-Research/22-INVENTORY-AND-CATALOG-AVAILABILITY.md",
+      "bytes": 11365,
+      "sha256": "fee3c1adb26413c33cec52a2f34646e6083b59cf57414c206c4b42cea4994ee4",
+      "git_blob_sha": "cbf66e608a548e84b88900f908e36c3a96d0eabf"
+    },
+    {
+      "path": "Marketplace-Research/23-INITIAL-PLATFORM-OPERATING-PROFILE.md",
+      "bytes": 9367,
+      "sha256": "f9311ce19a34a265ce800603091db3b2bd0b850f82c989bb1d0495072836c066",
+      "git_blob_sha": "af38e1ea0cfd841f76f6faa277a9a5d5b33f019d"
     },
     {
       "path": "Marketplace-Research/evidence/arch-coverage.json",
@@ -210,6 +242,12 @@
       "bytes": 78433,
       "sha256": "ba79f4cc2422ef1dc521fd044be77812fb400b35250400c2d1c7162b62268045",
       "git_blob_sha": "6c53855c47793882ebaaf3e956dfae5e69b7fb7b"
+    },
+    {
+      "path": "Marketplace-Research/evidence/owner-notes-feature-evidence.json",
+      "bytes": 3048,
+      "sha256": "0604efce632d78e90440b0554b760ce07b7398fc6d28c330f83ada8fb10d6066",
+      "git_blob_sha": "d8cbb5aa6aa434fcd4f8b1b513631dd16d906ef6"
     },
     {
       "path": "Marketplace-Research/evidence/report-reference-checks.json",
@@ -314,16 +352,34 @@
       "git_blob_sha": "a7e9eed9e254a70890965ffa6ba9280ef33571ad"
     },
     {
+      "path": "Marketplace-Research/requirements/ADDITIONAL-FEATURES.csv",
+      "bytes": 25479,
+      "sha256": "e786094e4fe7e9355258863ed92071da5abb9c39fe4f8979b7384d1a857094bb",
+      "git_blob_sha": "c313d96895779fd58c986d7bcc8dc7d25bad896b"
+    },
+    {
+      "path": "Marketplace-Research/requirements/ARENA-ADDITIONAL-FEATURES.md",
+      "bytes": 6105,
+      "sha256": "2897837d738162dfe64943f5cd0ce2e9611a3e01376e910b4b308f0eee7afe5a",
+      "git_blob_sha": "5f224f9c28d8f275adc80b4c1218ff3abf705395"
+    },
+    {
+      "path": "Marketplace-Research/reviews/17V2-CORE-DESIGN-REVIEW.md",
+      "bytes": 12639,
+      "sha256": "a9e2bda6a2cd40e84ded539d354c7e28612c641beb2d0d610e53904503528741",
+      "git_blob_sha": "bbcc3a51036b1c99ebf6ef722a2b102f45ba3be0"
+    },
+    {
       "path": "README.md",
-      "bytes": 3161,
-      "sha256": "a3f0c382eb87f538d9ba586d530899803de4c4e8c59d98bdf5bc9c4dbebdf930",
-      "git_blob_sha": "f3dde2c7e2b6ebc8a49a4addf9e716e072324627"
+      "bytes": 4061,
+      "sha256": "f314e2f2880c2c4302621897d08d2136319385f21de15528e1ca18ec80afd542",
+      "git_blob_sha": "e833da340c0f9426a011af4107a914a2758d4888"
     },
     {
       "path": "START-HERE-ARENA.md",
-      "bytes": 3926,
-      "sha256": "9f0e651292ea150ec88c10d9d87aa178a76ea7bea93b0fcd8c13ad8b27463c73",
-      "git_blob_sha": "05a03c0a9135053dd690b175fbca3d731f7d2363"
+      "bytes": 5975,
+      "sha256": "72f705a50b3cf11fc724164af2a677caef417678ad94ffb338ad065f9d1eb593",
+      "git_blob_sha": "42e480c1b2569397f8d301dcf3b74aaebd349c8f"
     }
   ]
 }

@@ -10,10 +10,15 @@
 4. [الفجوات والمخاطر](Marketplace-Research/13-GAPS-AND-RISKS.md)
 5. [التصور المعماري المستقل](Marketplace-Research/12-INDEPENDENT-ARCHITECTURE.md)
 6. [مقارنة المصادر الرسمية والمفتوحة](Marketplace-Research/15-EXTERNAL-REFERENCES-AND-BEST-PRACTICES.md)
+7. [متطلبات واتساب والبحث المحلي والجوال](Marketplace-Research/20-ADDITIONAL-FEATURES-WHATSAPP-LOCAL-DISCOVERY.md)
+8. [العمولة أو اشتراك التجار بنموذج موحد](Marketplace-Research/21-VENDOR-PRICING-MODELS-AND-SUBSCRIPTIONS.md)
+9. [الكميات أو حالات توفر الكتالوج](Marketplace-Research/22-INVENTORY-AND-CATALOG-AVAILABILITY.md)
+10. [ملف التشغيل الأولي — القرار الأحدث](Marketplace-Research/23-INITIAL-PLATFORM-OPERATING-PROFILE.md)
 
 ## ما الموجود؟
 
-- التقارير17، بما فيها برومبت أرينا، ومصفوفة معرفة من246 صفاً.
+- حزمة البحث الأصلية17 ملفاً، بما فيها برومبت أرينا، ومصفوفة معرفة من246 صفاً.
+- ملاحق متطلبات المالك20–23 و[كتالوج52 متطلباً إضافياً](Marketplace-Research/requirements/ADDITIONAL-FEATURES.csv)، منفصلة عن نتائج البحث الأصلية. [تعليمات التحديث لأرينا](Marketplace-Research/requirements/ARENA-ADDITIONAL-FEATURES.md).
 - تقسيمات أصغر للمصفوفة داخل `Marketplace-Research/knowledge/` تحمل نفس المعرفات.
 - أدلة JSON/CSV، وروابط مصدر مثبتة، وسجلات تغطية وحدود التحقق داخل `Marketplace-Research/evidence/`.
 - [فهرس التقارير والمصفوفة](Marketplace-Research/knowledge/README.md).

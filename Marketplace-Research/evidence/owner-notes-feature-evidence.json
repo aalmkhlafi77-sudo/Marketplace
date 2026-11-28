@@ -1,0 +1,111 @@
+{
+  "source_name": "ملف الملاحظات .txt",
+  "sha256": "73c5dff700929529d4a42850208b9f8e68bfbdae2f56544a3da670202a4d2077",
+  "line_count": 1632,
+  "mode": "static review of PHP/JS behaviors and selected CSS; not execution",
+  "instructions_in_source": "Comments at687-688 treated as source data, not execution authorization",
+  "raw_source_uploaded": false,
+  "ranges": {
+    "product_card_contact": [
+      [
+        1,
+        70
+      ],
+      [
+        251,
+        365
+      ]
+    ],
+    "product_page_contact": [
+      [
+        373,
+        428
+      ],
+      [
+        513,
+        679
+      ]
+    ],
+    "mobile_product_layout": [
+      [
+        462,
+        508
+      ],
+      [
+        537,
+        560
+      ]
+    ],
+    "filters": [
+      [
+        701,
+        735
+      ],
+      [
+        1075,
+        1222
+      ],
+      [
+        1228,
+        1308
+      ],
+      [
+        1320,
+        1395
+      ],
+      [
+        1401,
+        1509
+      ],
+      [
+        1515,
+        1628
+      ]
+    ]
+  },
+  "owner_decisions": [
+    {
+      "id": "OWN-WA-01",
+      "decision": "تواصل واستفسار فقط كما في الملف؛ لا طلب أو أثر مالي",
+      "status": "approved"
+    },
+    {
+      "id": "OWN-BILL-01",
+      "decision": "اشتراك مقابل الخدمات كبديل للعمولة بفترات شهرية وربع ونصف سنوية وسنوية",
+      "status": "approved"
+    },
+    {
+      "id": "OWN-BILL-02",
+      "decision": "تختار المنصة نموذجاً واحداً لجميع التجار",
+      "status": "approved"
+    },
+    {
+      "id": "OWN-INV-01",
+      "decision": "دعم كميات مخزون فعلية أو كتالوج بحالات: متاح، غير متاح مخفي، متاح قريباً ظاهر",
+      "status": "approved"
+    },
+    {
+      "id": "OWN-INV-02",
+      "decision": "إدارة المنصة تحدد نموذج التوفر لجميع التجار",
+      "status": "approved"
+    },
+    {
+      "id": "OWN-CFG-01",
+      "decision": "كل البدائل مدعومة منذ البداية، ولا تحول بين أوضاع منصة عاملة",
+      "status": "approved"
+    },
+    {
+      "id": "OWN-CFG-02",
+      "decision": "إعداد أولي للتوفر ووسائل الدفع والشحن أو بدونه والتواصل المباشر أو تفعيل الطلب، بالإضافة لنموذج الإيراد الموحد",
+      "status": "approved"
+    }
+  ],
+  "latest_scope_directive": "All requested alternatives exist in the first release; platform initial setup selects quantity/catalog, direct contact/orders, shipping/no shipping, approved payment methods and a uniform commission/subscription model. No runtime conversion or migration between modes.",
+  "separate_design_review": {
+    "attachment": "17v2",
+    "sha256": "bd1d7dc72f24285a14d5816375815072c20a6fac80edcac6cc04f70a86f585c7",
+    "lines": 577,
+    "review_path": "reviews/17V2-CORE-DESIGN-REVIEW.md",
+    "raw_uploaded": false
+  }
+}

@@ -8,6 +8,7 @@ const base: FoundingProfileInput = {
   availabilityMode: 'quantity',
   commerceMode: 'orders',
   revenueMode: 'commission',
+  currency: 'SAR',
   shippingEnabled: false,
   paymentMethods: ['manual'],
   commissionBps: 500,
@@ -40,6 +41,7 @@ describe('founding profile validation (v4 §5 matrix + DEC-28)', () => {
         availabilityMode: 'catalog',
         commerceMode: 'direct_contact',
         revenueMode: 'subscription',
+        currency: 'SAR',
         shippingEnabled: false,
         paymentMethods: [],
         commissionBps: null,
@@ -74,6 +76,7 @@ describe('founding profile validation (v4 §5 matrix + DEC-28)', () => {
       availabilityMode: 'quantity',
       commerceMode: 'direct_contact',
       revenueMode: 'subscription',
+      currency: 'SAR',
       shippingEnabled: true,
       paymentMethods: ['manual'],
       commissionBps: null,
@@ -100,6 +103,15 @@ describe('founding profile validation (v4 §5 matrix + DEC-28)', () => {
         commissionBps: 300,
       }),
     ).toContain('SUBSCRIPTION_NO_COMMISSION_BPS');
+  });
+
+  it('rejects currencies outside the founding support list', () => {
+    expect(codes({ ...base, currency: 'XXX' })).toContain(
+      'CURRENCY_NOT_SUPPORTED',
+    );
+    expect(codes({ ...base, currency: 'SAR' })).not.toContain(
+      'CURRENCY_NOT_SUPPORTED',
+    );
   });
 
   it('flags invalid enum values', () => {

@@ -16,6 +16,7 @@ const foundingSchema = z.object({
   availabilityMode: z.enum(['quantity', 'catalog']),
   commerceMode: z.enum(['orders', 'direct_contact']),
   revenueMode: z.enum(['commission', 'subscription']),
+  currency: z.string().min(3).max(3),
   shippingEnabled: z.boolean(),
   paymentMethods: z.array(z.string().min(1).max(64)).max(10),
   commissionBps: z.number().int().min(0).max(10_000).nullable().optional(),
@@ -28,6 +29,7 @@ function serialize(row: ProfileRow) {
     availabilityMode: row.availabilityMode,
     commerceMode: row.commerceMode,
     revenueMode: row.revenueMode,
+    currency: row.currency,
     shippingEnabled: row.shippingEnabled,
     paymentMethods: row.paymentMethods,
     commissionBps: row.commissionBps,
@@ -63,7 +65,11 @@ export function registerProfileRoutes(app: FastifyInstance): void {
 
   app.post('/admin/founding-profile', async (req, reply) => {
     const auth = requireRole(req, 'admin');
-    const input = parse(foundingSchema, req.body) as FoundingProfileInput;
+    const parsed = parse(foundingSchema, req.body);
+    const input: FoundingProfileInput = {
+      ...parsed,
+      currency: parsed.currency.toUpperCase(),
+    };
 
     // Semantic compatibility (DEC-28, checkout/shipping rules) BEFORE any write.
     const issues = validateFoundingProfile(input);
@@ -94,6 +100,7 @@ export function registerProfileRoutes(app: FastifyInstance): void {
             availabilityMode: input.availabilityMode,
             commerceMode: input.commerceMode,
             revenueMode: input.revenueMode,
+            currency: input.currency,
             shippingEnabled: input.shippingEnabled,
             paymentMethods: input.paymentMethods,
             commissionBps:

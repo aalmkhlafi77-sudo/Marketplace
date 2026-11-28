@@ -17,6 +17,7 @@ export default function Setup() {
   const [availabilityMode, setAvailability] = useState('quantity');
   const [commerceMode, setCommerce] = useState('orders');
   const [revenueMode, setRevenue] = useState('commission');
+  const [currency, setCurrency] = useState('SAR');
   const [shippingEnabled, setShipping] = useState(false);
   const [manualPay, setManualPay] = useState(true);
   const [commissionBps, setCommissionBps] = useState('500');
@@ -77,6 +78,7 @@ export default function Setup() {
           availabilityMode,
           commerceMode,
           revenueMode,
+          currency,
           shippingEnabled: commerceMode === 'orders' ? shippingEnabled : false,
           paymentMethods,
           commissionBps:
@@ -187,6 +189,22 @@ export default function Setup() {
             >
               <option value="commission">عمولة</option>
               <option value="subscription">اشتراك</option>
+            </select>
+          </div>
+          <div className="field">
+            <label htmlFor="cur">عملة المنصة</label>
+            <select
+              id="cur"
+              value={currency}
+              onChange={(e) => setCurrency(e.target.value)}
+            >
+              {['SAR', 'AED', 'USD', 'EUR', 'KWD', 'QAR', 'BHD', 'OMR', 'JOD', 'EGP'].map(
+                (c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ),
+              )}
             </select>
           </div>
           {revenueMode === 'commission' && (

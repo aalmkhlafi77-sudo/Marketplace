@@ -7,6 +7,7 @@ interface Profile {
   availabilityMode: string;
   commerceMode: string;
   revenueMode: string;
+  currency: string;
   shippingEnabled: boolean;
   paymentMethods: string[];
   commissionBps: number | null;
@@ -67,6 +68,8 @@ export default function Home({ user }: { user: User | null }) {
                   <> — {profile.commissionBps / 100}%</>
                 )}
             </dd>
+            <dt>العملة</dt>
+            <dd>{profile.currency}</dd>
             <dt>الشحن</dt>
             <dd>{profile.shippingEnabled ? 'مفعّل' : 'بدون شحن'}</dd>
             <dt>وسائل الدفع</dt>

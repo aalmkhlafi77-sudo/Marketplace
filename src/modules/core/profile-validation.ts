@@ -9,10 +9,25 @@ export interface FoundingProfileInput {
   availabilityMode: 'quantity' | 'catalog';
   commerceMode: 'orders' | 'direct_contact';
   revenueMode: 'commission' | 'subscription';
+  currency: string;
   shippingEnabled: boolean;
   paymentMethods: string[];
   commissionBps?: number | null;
 }
+
+/** Supported founding currencies (fixture list — production choice is the owner's). */
+export const SUPPORTED_CURRENCIES = [
+  'SAR',
+  'AED',
+  'USD',
+  'EUR',
+  'KWD',
+  'QAR',
+  'BHD',
+  'OMR',
+  'JOD',
+  'EGP',
+] as const;
 
 export interface ValidationIssue {
   code: string;
@@ -43,6 +58,12 @@ export function validateFoundingProfile(
     issues.push({
       code: 'INVALID_REVENUE_MODE',
       message: 'revenueMode must be commission or subscription',
+    });
+  }
+  if (!(SUPPORTED_CURRENCIES as readonly string[]).includes(input.currency)) {
+    issues.push({
+      code: 'CURRENCY_NOT_SUPPORTED',
+      message: `currency "${input.currency}" is not in the supported founding list`,
     });
   }
 

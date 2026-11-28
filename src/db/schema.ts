@@ -71,6 +71,7 @@ export const platformProfile = pgTable(
     availabilityMode: text('availability_mode').notNull(),
     commerceMode: text('commerce_mode').notNull(),
     revenueMode: text('revenue_mode').notNull(),
+    currency: text('currency').notNull(),
     shippingEnabled: boolean('shipping_enabled').notNull(),
     paymentMethods: jsonb('payment_methods')
       .$type<string[]>()
@@ -101,6 +102,10 @@ export const platformProfile = pgTable(
     revenueChk: check(
       'platform_profile_revenue_chk',
       sql`${t.revenueMode} in ('commission', 'subscription')`,
+    ),
+    currencyChk: check(
+      'platform_profile_currency_chk',
+      sql`${t.currency} in ('SAR', 'AED', 'USD', 'EUR', 'KWD', 'QAR', 'BHD', 'OMR', 'JOD', 'EGP')`,
     ),
     commissionBpsChk: check(
       'platform_profile_commission_bps_chk',

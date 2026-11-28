@@ -22,6 +22,20 @@
       "when": 1795893171596,
       "tag": "0002_sloppy_killmonger",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795893519953,
+      "tag": "0003_happy_mandarin",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795893926481,
+      "tag": "0004_colorful_omega_flight",
+      "breakpoints": true
     }
   ]
 }

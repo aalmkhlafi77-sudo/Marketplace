@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import Fastify, { type FastifyInstance } from 'fastify';
 import cookie from '@fastify/cookie';
+import multipart from '@fastify/multipart';
 import fastifyStatic from '@fastify/static';
 import type pg from 'pg';
 import { registerAuthRoutes } from '../modules/core/routes/auth.js';
@@ -10,6 +11,9 @@ import { registerSetupRoutes } from '../modules/core/routes/setup.js';
 import { registerVendorRoutes } from '../modules/vendors/routes/vendor.js';
 import { registerAdminStoreRoutes } from '../modules/vendors/routes/admin-stores.js';
 import { registerPublicStoreRoutes } from '../modules/vendors/routes/public-stores.js';
+import { registerVendorProductRoutes } from '../modules/catalog/routes/vendor-products.js';
+import { registerAdminCatalogRoutes } from '../modules/catalog/routes/admin-catalog.js';
+import { registerPublicCatalogRoutes } from '../modules/catalog/routes/public-catalog.js';
 import { AppError } from '../shared/errors.js';
 import type { AppConfig } from './config.js';
 import { resolveSession } from './auth.js';
@@ -42,6 +46,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   app.decorate('pool', pool);
 
   await app.register(cookie);
+  await app.register(multipart, {
+    limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+  });
 
   // Allowed browser origins for state-changing requests (dev UI runs on its
   // own port behind a proxy; production is same-origin). Non-browser clients
@@ -112,9 +119,22 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       registerVendorRoutes(api);
       registerAdminStoreRoutes(api);
       registerPublicStoreRoutes(api);
+      registerVendorProductRoutes(api);
+      registerAdminCatalogRoutes(api);
+      registerPublicCatalogRoutes(api);
     },
     { prefix: '/api' },
   );
+
+  // Uploaded media (validated files, random names, served read-only).
+  const uploadsDir = path.resolve('uploads');
+  fs.mkdirSync(uploadsDir, { recursive: true });
+  await app.register(fastifyStatic, {
+    root: uploadsDir,
+    prefix: '/uploads/',
+    decorateReply: false,
+    wildcard: false,
+  });
 
   // Serve the built SPA when present (dev UI runs through Vite instead).
   const webDist = path.resolve(config.webDist);

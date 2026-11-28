@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  bigint,
   bigserial,
   boolean,
   check,
@@ -111,6 +112,113 @@ export const platformProfile = pgTable(
       'platform_profile_commission_bps_chk',
       sql`(${t.revenueMode} = 'commission' AND ${t.commissionBps} IS NOT NULL AND ${t.commissionBps} BETWEEN 0 AND 10000) OR (${t.revenueMode} = 'subscription' AND ${t.commissionBps} IS NULL)`,
     ),
+  }),
+);
+
+/** Product categories — admin-managed tree. */
+export const categories = pgTable(
+  'categories',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    // Parent link kept as a plain uuid (validated app-level) to avoid a
+    // self-referential type cycle in schema inference; tree integrity is
+    // enforced in admin-catalog routes.
+    parentId: uuid('parent_id'),
+    name: text('name').notNull(),
+    slug: text('slug').notNull().unique(),
+    position: integer('position').notNull().default(0),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+);
+
+/** Products — vendor-owned; editorial state is separate from store eligibility. */
+export const products = pgTable(
+  'products',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    storeId: uuid('store_id')
+      .notNull()
+      .references(() => stores.id, { onDelete: 'cascade' }),
+    title: text('title').notNull(),
+    slug: text('slug').notNull().unique(),
+    description: text('description').notNull().default(''),
+    editorialStatus: text('editorial_status').notNull().default('draft'),
+    categoryId: uuid('category_id').references(() => categories.id, {
+      onDelete: 'set null',
+    }),
+    cityId: uuid('city_id').references(() => cities.id, { onDelete: 'set null' }),
+    availabilityState: text('availability_state').notNull().default('available'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => ({
+    editorialChk: check(
+      'products_editorial_chk',
+      sql`${t.editorialStatus} in ('draft', 'published', 'archived')`,
+    ),
+    availabilityChk: check(
+      'products_availability_chk',
+      sql`${t.availabilityState} in ('available', 'unavailable_hidden', 'coming_soon')`,
+    ),
+    storeIdx: index('products_store_idx').on(t.storeId),
+    categoryIdx: index('products_category_idx').on(t.categoryId),
+  }),
+);
+
+/** Variants — prices in integer minor units; stock columns only in QuantityTracked mode. */
+export const variants = pgTable(
+  'variants',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    productId: uuid('product_id')
+      .notNull()
+      .references(() => products.id, { onDelete: 'cascade' }),
+    sku: text('sku').notNull(),
+    color: text('color'),
+    size: text('size'),
+    priceMinor: bigint('price_minor', { mode: 'number' }).notNull(),
+    stockOnHand: integer('stock_on_hand'),
+    stockReserved: integer('stock_reserved'),
+    position: integer('position').notNull().default(0),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => ({
+    skuUq: uniqueIndex('variants_product_sku_key').on(t.productId, t.sku),
+    priceChk: check('variants_price_chk', sql`${t.priceMinor} >= 0`),
+    stockChk: check(
+      'variants_stock_pair_chk',
+      sql`(${t.stockOnHand} IS NULL AND ${t.stockReserved} IS NULL) OR (${t.stockOnHand} IS NOT NULL AND ${t.stockReserved} IS NOT NULL AND ${t.stockOnHand} >= 0 AND ${t.stockReserved} >= 0)`,
+    ),
+  }),
+);
+
+/** Product images — files live under uploads/products/, references stay in DB. */
+export const productImages = pgTable(
+  'product_images',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    productId: uuid('product_id')
+      .notNull()
+      .references(() => products.id, { onDelete: 'cascade' }),
+    path: text('path').notNull(),
+    mimeType: text('mime_type').notNull(),
+    byteSize: integer('byte_size').notNull(),
+    sha256: text('sha256').notNull(),
+    position: integer('position').notNull().default(0),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => ({
+    productIdx: index('product_images_product_idx').on(t.productId),
   }),
 );
 

@@ -184,6 +184,24 @@ describe('R3-2 actor-scoped idempotency', () => {
     expect(cross.statusCode).toBe(404);
   });
 
+  it('concurrent exact replay recovers the winner without a second reservation', async () => {
+    const q = await quote(buyer1, [{ variantId: variantA, qty: 1 }]);
+    const body = {
+      quoteHash: q.json().quoteHash,
+      items: [{ variantId: variantA, qty: 1 }],
+    };
+    const [a, b] = await Promise.all([
+      createOrder(buyer1, body, 'r3-concurrent-replay'),
+      createOrder(buyer1, body, 'r3-concurrent-replay'),
+    ]);
+    expect([a.statusCode, b.statusCode].sort()).toEqual([200, 201]);
+    expect(a.json().order.id).toBe(b.json().order.id);
+    const rows = await h.app.db.execute(sql`
+      SELECT count(*)::int AS n FROM reservations
+      WHERE order_id = ${a.json().order.id} AND status = 'active'`);
+    expect((rows as unknown as { rows: Array<{ n: number }> }).rows[0]!.n).toBe(1);
+  });
+
   it('exact replay after capture + price change → stored result, no reprice', async () => {
     const q = await quote(buyer1, [{ variantId: variantB, qty: 1 }]);
     const body = q.json();

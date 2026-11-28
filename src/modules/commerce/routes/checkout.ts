@@ -462,11 +462,29 @@ export function registerCheckoutRoutes(app: FastifyInstance): void {
             .where(eq(orders.idempotencyKey, key))
             .limit(1);
           const row = rows[0];
-          if (row && row.quoteHash === input.quoteHash && row.buyerUserId === auth.user.id) {
+          if (row) {
             const items = await app.db
               .select()
               .from(orderItems)
               .where(eq(orderItems.orderId, row.id));
+            const storedTuples = items
+              .map((i) => `${i.variantId}x${i.qty}`)
+              .sort()
+              .join('|');
+            const submittedTuples = input.items
+              .map((i) => `${i.variantId}x${i.qty}`)
+              .sort()
+              .join('|');
+            if (
+              row.quoteHash !== input.quoteHash ||
+              row.buyerUserId !== auth.user.id ||
+              storedTuples !== submittedTuples
+            ) {
+              throw conflict(
+                'IDEMPOTENCY_KEY_REUSED',
+                'idempotency key already used with a different order',
+              );
+            }
             const opRows = await app.db
               .select()
               .from(paymentOperations)
@@ -482,12 +500,6 @@ export function registerCheckoutRoutes(app: FastifyInstance): void {
               operation: serializeOperation(opRows[0]!),
               replayed: true,
             };
-          }
-          if (row) {
-            throw conflict(
-              'IDEMPOTENCY_KEY_REUSED',
-              'idempotency key already used with a different order',
-            );
           }
           if (attempt === 0) return create(1);
           throw conflict('IDEMPOTENCY_IN_PROGRESS', 'concurrent order — retry');

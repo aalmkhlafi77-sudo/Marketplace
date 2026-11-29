@@ -172,7 +172,7 @@
 | 4 | `npm test -- --reporter=dot` | Vitest + real embedded PostgreSQL (no DB mocks) | PASS: 17 files, 136 tests. Expected PG shutdown trace only; exit code 0. |
 | 5 | `git diff --check` | Local worktree | PASS before last small Admin UI/CSS and docs updates; rerun at the next stable checkpoint. |
 
-**Status / limits:** source remains uncommitted and has not been pushed. The test process exercises API/DB behavior, not real rendered-browser interaction. M01 remains provisional visual baseline acceptance with full browser verification pending. Do not infer accessibility, responsive layout or cross-browser visual success from typecheck/build/API tests. Final owner browser review is still required.
+**Status / limits:** source is committed/pushed as `f2f90e4`; GitHub Actions run `46244673989` passed typecheck, full suite and build. The test process exercises API/DB behavior, not real rendered-browser interaction. M01 remains provisional visual baseline acceptance with full browser verification pending. Do not infer accessibility, responsive layout or cross-browser visual success from typecheck/build/API tests. Final owner browser review is still required.
 
 ### M02 follow-up — media commit consistency and preview refresh
 

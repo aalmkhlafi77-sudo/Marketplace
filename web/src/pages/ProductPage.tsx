@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { api } from '../api';
-import { PriceRange } from '../components/ProductCard';
+import { categoryBrowseHref } from '../lib/navigation';
 import {
   buildInquiryUrl,
   formatMinor,
@@ -45,12 +45,14 @@ export default function ProductPage() {
   const [detail, setDetail] = useState<Detail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<number>(0);
+  const [selectedImage, setSelectedImage] = useState<number>(0);
 
   useEffect(() => {
     let alive = true;
     setDetail(null);
     setError(null);
     setSelected(0);
+    setSelectedImage(0);
     api<Detail>('GET', `/api/products/${slug}`)
       .then((r) => alive && setDetail(r))
       .catch((e: Error) => alive && setError(e.message));
@@ -85,41 +87,70 @@ export default function ProductPage() {
       }
     : inquiry.context;
   const inquiryUrl = buildInquiryUrl(inquiry.channels, variantContext);
+  const activeImage = images[selectedImage] ?? images[0];
 
   return (
     <section className="product-detail">
-      <h1>{product.title}</h1>
-      <p className="muted small">
-        {product.category && (
-          <>
-            <Link to={`/products?category=${product.category.slug}`}>
-              {product.category.name}
-            </Link>
-            {' · '}
-          </>
-        )}
-        {product.city && <span>{product.city.name} · </span>}
-        المتجر:{' '}
-        <Link to={`/stores/${store.slug}`}>{store.name}</Link>
-        {store.status === 'on_hold' && (
-          <span className="badge warn"> موقوف مؤقتاً</span>
-        )}
-        {product.availabilityState === 'coming_soon' && (
-          <span className="badge warn"> قادم قريباً</span>
-        )}
-      </p>
+      <nav className="breadcrumbs" aria-label="مسار التنقل">
+        <Link to="/">الرئيسية</Link><span aria-hidden="true">/</span>
+        <Link to="/products">المنتجات</Link>
+        {product.category && <><span aria-hidden="true">/</span><Link to={categoryBrowseHref(product.category.slug)}>{product.category.name}</Link></>}
+      </nav>
+      <div className="product-layout">
+        <div className="product-media">
+          {activeImage ? (
+            <img className="hero" src={`/${activeImage.path}`} alt={product.title} />
+          ) : (
+            <div className="product-image-empty" role="img" aria-label="لا تتوفر صورة لهذا المنتج"><span aria-hidden="true">M</span><small>لا توجد صورة للمنتج</small></div>
+          )}
+          {images.length > 1 && (
+            <div className="product-thumbnails" role="group" aria-label="صور المنتج">
+              {images.map((image, index) => (
+                <button
+                  key={`${image.path}-${image.position}`}
+                  type="button"
+                  className={index === selectedImage ? 'thumbnail is-selected' : 'thumbnail'}
+                  aria-label={`عرض صورة ${index + 1} من ${images.length}`}
+                  aria-pressed={index === selectedImage}
+                  onClick={() => setSelectedImage(index)}
+                >
+                  <img src={`/${image.path}`} alt="" loading="lazy" />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        <div className="product-summary">
+          <p className="muted small">
+            {product.city && <span>{product.city.name} · </span>}
+            <span>المتجر: <Link to={`/stores/${store.slug}`}>{store.name}</Link></span>
+          </p>
+          <h1>{product.title}</h1>
+          <div className="badges">
+            {store.status === 'on_hold' && <span className="badge warn">المتجر موقوف مؤقتاً</span>}
+            {product.availabilityState === 'coming_soon' && <span className="badge warn">قادم قريباً</span>}
+            {product.availabilityState === 'available' && <span className="badge ok">متاح في الكتالوج</span>}
+          </div>
+          {variant && (
+            <div className="selected-variant" aria-live="polite">
+              <span><small>المتغير المحدد</small><strong>{variant.sku}</strong></span>
+              <span><small>السعر</small><strong>{formatMinor(variant.priceMinor, product.currency)}</strong></span>
+              {variant.inStock !== null && <span><small>التوفر</small><strong>{variant.inStock ? 'متوفر' : 'نفد'}</strong></span>}
+            </div>
+          )}
+          {inquiryUrl ? (
+            <a className="button product-primary-action" href={inquiryUrl} target="_blank" rel="noreferrer">
+              {inquiry.channels[0]?.type === 'whatsapp' ? 'استفسر عبر واتساب' : 'تواصل مع المتجر'}
+            </a>
+          ) : (
+            <p className="muted small">لا توجد قناة تواصل منشورة لهذا المتجر.</p>
+          )}
+        </div>
+      </div>
 
-      {images[0] && (
-        <img
-          className="hero"
-          src={`/${images[0].path}`}
-          alt={product.title}
-        />
-      )}
+      {product.description && <section className="product-description"><h2>عن المنتج</h2><p>{product.description}</p></section>}
 
-      {product.description && <p>{product.description}</p>}
-
-      <h2>المتغيرات</h2>
+      <h2>الخيارات والتوفر</h2>
       {variants.length === 0 ? (
         <p className="muted">لا توجد متغيرات منشورة.</p>
       ) : (
@@ -174,19 +205,7 @@ export default function ProductPage() {
             قنوات التواصل: {store.contactChannels.map((c) => c.value).join(' · ')}
           </p>
           <div className="btn-row">
-            {inquiryUrl ? (
-              <a
-                className="btn"
-                href={inquiryUrl}
-                target="_blank"
-                rel="noreferrer"
-              >
-                استفسار عبر {inquiry.channels[0]?.type === 'whatsapp' ? 'واتساب' : 'قناة التواصل'}
-              </a>
-            ) : (
-              <span className="muted">لا توجد قناة تواصل منشورة.</span>
-            )}
-            <Link className="btn ghost" to={`/products?store=${store.slug}`}>
+            <Link className="btn ghost" to={`/products?store=${encodeURIComponent(store.slug)}`}>
               منتجات المتجر
             </Link>
           </div>

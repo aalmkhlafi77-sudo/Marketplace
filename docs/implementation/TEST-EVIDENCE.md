@@ -114,3 +114,9 @@
 - `npm run build` PASS (107 modules; CSS/JS production bundles emitted).
 - `npm test -- --reporter=dot tests/unit/navigation.test.ts` PASS (3/3 URL normalization/Arabic encoding/category path cases).
 - Browser behavior remains unverified: E01 Chromium launch failed for missing OS shared libraries (G-02). No screenshots are claimed.
+
+### M01 batch 2 — browse/product/store source and API checks
+
+- `npm run typecheck` PASS; `npm run build` PASS.
+- `npm test -- --reporter=dot tests/integration/p2d-browse.test.ts tests/integration/p2-vendors.test.ts tests/unit/navigation.test.ts` PASS (23 tests / 3 files).
+- These are route/unit checks, not browser rendering evidence; visual gate remains blocked by G-02.

@@ -79,3 +79,10 @@
 - Product-card missing-image state is explicit rather than an emoji/mock image.
 - Validation: typecheck PASS; production build PASS; `npm test -- --reporter=dot tests/unit/navigation.test.ts` PASS (3/3). Existing PostgreSQL teardown emits expected shutdown logs; exit code 0. No browser rendering/interactions could be exercised (G-02).
 - Next M01 batch: finish public page layouts (browse/category/product/store/auth), add breadcrumb and small-screen product gallery/selection improvements, then implement the protected Admin Shell. Preserve only live data and server API authorization. Continue M01 until real browser gate; do not start M02 while G-02 is blocked.
+
+### M01 batch 2 — browse/product/store page hierarchy (stable candidate)
+
+- Added breadcrumbs and category-aware/search-aware headings, active filter chips with remove-one/remove-all behavior, real result counts, retry/error/loading and empty-result states to browse. URL changes remount the filter form so controls stay aligned with shareable query state.
+- Product detail now uses stored image gallery thumbnails with selection, explicit no-image state, selected SKU/price/availability summary, store/category navigation, and mobile-friendly content grouping. Store page now shows only DB-backed store details/channels and an honest no-products state.
+- Focused checks: typecheck PASS; build PASS; Browse+Vendors integration and navigation unit tests PASS (23 tests / 3 files). No browser or screenshot evidence; M01 visual gate remains blocked.
+- Next M01 batch: implement a genuinely server-authorized admin shell and active account/menu states; include only live links/real API-backed content, then address login/register forms and add store search/all-store discovery if supported by live APIs. M02 remains gated on visual acceptance of all M01 surfaces.

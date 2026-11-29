@@ -9,6 +9,7 @@ interface StoreDetail {
     id: string;
     slug: string;
     name: string;
+    description: string | null;
     status: string;
     contactChannels: InquiryChannel[];
     city: { name: string; slug: string } | null;
@@ -69,21 +70,26 @@ export default function StorePage() {
   }
 
   return (
-    <section>
-      <h1>{store.name}</h1>
-      <p className="muted">
-        {store.city?.name ? `${store.city.name} · ` : ''}
-        <span className="badge ok">
-          {STATUS_LABELS[store.status] ?? store.status}
-        </span>
-      </p>
-      <p className="muted small">
-        قنوات التواصل: {store.contactChannels.map((c) => c.value).join(' · ')}
+    <section className="store-page">
+      <nav className="breadcrumbs" aria-label="مسار التنقل">
+        <Link to="/">الرئيسية</Link><span aria-hidden="true">/</span><Link to="/products">المنتجات</Link><span aria-hidden="true">/</span><span>{store.name}</span>
+      </nav>
+      <div className="store-profile">
+        <span className="store-initial store-profile-mark" aria-hidden="true">{store.name.slice(0, 1)}</span>
+        <div><span className="eyebrow">صفحة المتجر</span><h1>{store.name}</h1>
+          <p className="muted">{store.city?.name ? `${store.city.name} · ` : ''}<span className="badge ok">{STATUS_LABELS[store.status] ?? store.status}</span></p>
+          {store.description && <p className="store-description">{store.description}</p>}
+        </div>
+      </div>
+      <p className="store-channels">
+        {store.contactChannels.length > 0 ? (
+          <>{store.contactChannels.map((channel) => <span className="channel-chip" key={`${channel.type}-${channel.value}`}>{channel.type === 'whatsapp' ? 'واتساب' : channel.type === 'phone' ? 'هاتف' : channel.type === 'email' ? 'بريد إلكتروني' : 'رابط'} <bdi dir="ltr">{channel.value}</bdi></span>)}</>
+        ) : <span className="muted">لا توجد قنوات تواصل عامة منشورة.</span>}
       </p>
 
-      <h2>منتجات المتجر ({items.length})</h2>
+      <h2>منتجات المتجر</h2>
       {items.length === 0 ? (
-        <p className="muted">لا توجد منتجات منشورة حالياً.</p>
+        <div className="empty-state compact-empty"><strong>لا توجد منتجات منشورة حالياً</strong><p>تظهر هنا المنتجات التي أتاحها المتجر في الكتالوج.</p></div>
       ) : (
         <div className="grid">
           {items.map((item) => (

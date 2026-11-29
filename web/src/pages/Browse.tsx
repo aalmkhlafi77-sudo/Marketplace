@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { api } from '../api';
 import ProductCard, { type ProductListItem } from '../components/ProductCard';
 
@@ -85,15 +85,33 @@ export default function Browse() {
   }
 
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const selectedCategory = categories.find((item) => item.slug === category);
+  const activeFilters = [
+    q ? ['q', `بحث: ${q}`] : null,
+    selectedCategory ? ['category', selectedCategory.name] : null,
+    city ? ['city', cities.find((item) => item.slug === city)?.name ?? city] : null,
+    color ? ['color', `اللون: ${color}`] : null,
+    size ? ['size', `المقاس: ${size}`] : null,
+    min ? ['min', `من ${min}`] : null,
+    max ? ['max', `إلى ${max}`] : null,
+  ].filter((item): item is [string, string] => item !== null);
 
   return (
-    <section>
-      <h1>تصفح المنتجات</h1>
-      <p className="muted small">
-        الفلاتر تُحفظ في رابط الصفحة — يمكن مشاركتها والرجوع إليها.
-      </p>
+    <section className="browse-page">
+      <nav className="breadcrumbs" aria-label="مسار التنقل">
+        <Link to="/">الرئيسية</Link><span aria-hidden="true">/</span><Link to="/products">المنتجات</Link>
+        {selectedCategory && <><span aria-hidden="true">/</span><span>{selectedCategory.name}</span></>}
+      </nav>
+      <div className="page-heading">
+        <div>
+          <span className="eyebrow">استكشف الكتالوج</span>
+          <h1>{q ? 'نتائج البحث' : selectedCategory ? selectedCategory.name : 'كل المنتجات'}</h1>
+          <p className="muted small">استخدم الفلاتر للعثور على ما يناسبك. تبقى خياراتك في رابط يمكن مشاركته.</p>
+        </div>
+      </div>
 
       <form
+        key={params.toString()}
         className="filters"
         onSubmit={(e) => {
           e.preventDefault();
@@ -132,14 +150,14 @@ export default function Browse() {
         <input
           name="min"
           defaultValue={min}
-          placeholder="أقل سعر (هللة)"
+          placeholder="أقل سعر (وحدة العملة الصغرى)"
           inputMode="numeric"
           aria-label="أقل سعر"
         />
         <input
           name="max"
           defaultValue={max}
-          placeholder="أعلى سعر (هللة)"
+          placeholder="أعلى سعر (وحدة العملة الصغرى)"
           inputMode="numeric"
           aria-label="أعلى سعر"
         />
@@ -157,13 +175,29 @@ export default function Browse() {
         )}
       </form>
 
-      {error && <p className="error">{error}</p>}
-      {loading && <p className="muted">جارٍ التحميل…</p>}
+      {activeFilters.length > 0 && (
+        <div className="active-filters" aria-label="الفلاتر النشطة">
+          <span className="muted small">الفلاتر:</span>
+          {activeFilters.map(([key, label]) => (
+            <button className="filter-chip" type="button" key={key} onClick={() => update(key, '')}>
+              {label}<span aria-hidden="true"> ×</span><span className="sr-only"> إزالة</span>
+            </button>
+          ))}
+          <button className="text-button" type="button" onClick={() => setParams(new URLSearchParams())}>مسح الكل</button>
+        </div>
+      )}
+      {error && <p className="error" role="alert">{error}</p>}
+      {loading && <p className="loading-line" role="status">جارٍ تحميل المنتجات…</p>}
+      {!loading && !error && <p className="results-count" aria-live="polite">{total.toLocaleString('ar')} منتج</p>}
       {!loading && !error && items.length === 0 && (
-        <p className="muted">لا توجد نتائج مطابقة.</p>
+        <div className="empty-state">
+          <strong>لا توجد نتائج مطابقة</strong>
+          <p>جرّب تغيير كلمات البحث أو إزالة بعض الفلاتر.</p>
+          {activeFilters.length > 0 && <button className="button button-outline" type="button" onClick={() => setParams(new URLSearchParams())}>مسح الفلاتر</button>}
+        </div>
       )}
 
-      <div className="grid">
+      <div className="product-grid">
         {items.map((item) => (
           <ProductCard key={item.slug} item={item} />
         ))}

@@ -118,3 +118,9 @@
 - Full local regression gate after the M01 source batches: typecheck PASS; **132/132 tests across 16 files** PASS; build PASS; `git diff --check` PASS. The integration harness's shutdown emits its known PostgreSQL connection-termination trace but exits 0.
 - GitHub Actions CI push run `46240522191` on exact `a5e3ef1…` completed success. Earlier per-batch push runs also passed.
 - This is not M01 acceptance: no genuine browser session, viewports, screenshots, console/network review, or interaction walkthrough. G-02 remains a hard blocker. Continue only with M01 polish/independent work; no M02, M03, or final PR until actual M01 visual acceptance is completed.
+
+### Current handoff point
+
+- Latest pushed branch HEAD: `16496b3fb35d203ca8580b81a281053bef1b2c05`; CI workflow run `46240613428` passed on this exact SHA.
+- A live built-SPA preview is running on Arena port 4002 against the ignored isolated `.pgdata-m00` PostgreSQL on 54331. HTTP smoke confirms public SPA routes `/`, `/products`, `/stores`, `/stores/demo-showcase-store`, `/register/vendor`, `/admin` return 200; catalog/store directory APIs return 200; anonymous `/api/admin/stores` returns 401. The SPA delivery/API smoke does not count as browser, visual, or interaction evidence.
+- Resume with M01 only. Try a browser runtime on an approved local/Codex environment with Chromium OS libraries; inspect desktop 1440/1280, tablet 1024/768, mobile 390/360; exercise home/search/category/product gallery/variant/store/login/customer+vendor registration/admin login/logout and capture screenshots/console/network findings. Correct issues and commit/push. If that gate cannot run, stop before M02 and state the blocker rather than infer M01 acceptance.

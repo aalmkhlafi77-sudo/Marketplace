@@ -147,3 +147,9 @@
 - `git diff --check` PASS.
 - CI push run `46240522191` on the exact SHA: success.
 - **Not M01 acceptance:** browser rendering, viewport interaction, screenshots, console/network review, and accessibility inspection remain unperformed because Chromium cannot launch without `libnspr4.so` and `libnss3.so` in this restricted environment. Do not advance to M02 on this checkpoint.
+
+### Latest pushed checkpoint — `16496b3fb35d203ca8580b81a281053bef1b2c05`
+
+- GitHub Actions run `46240613428` (push, exact SHA): typecheck/test/build all successful.
+- Arena preview API/SPA route smoke: homepage, browse, stores index, a real seeded store path, vendor registration and admin shell path each return SPA HTTP 200; public store directory API HTTP 200; anonymous admin stores API HTTP 401.
+- The preview route/API checks run from shell, not through a browser. They provide no screenshot, rendered DOM inspection, interaction, viewport overflow, console, or accessibility evidence. G-02 remains open and M01 is not accepted.

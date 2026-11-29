@@ -5,6 +5,7 @@ import {
   bigint,
   boolean,
   check,
+  foreignKey,
   int,
   json,
   index,
@@ -272,10 +273,14 @@ export const storefrontCustomizationState = mysqlTable(
   'storefront_customization_state',
   {
     id: int('id').primaryKey(),
-    draftRevisionId: varchar('draft_revision_id', { length: 36 }).references(() => storefrontCustomizationRevisions.id, { onDelete: 'set null' }),
-    publishedRevisionId: varchar('published_revision_id', { length: 36 }).references(() => storefrontCustomizationRevisions.id, { onDelete: 'set null' }),
+    draftRevisionId: varchar('draft_revision_id', { length: 36 }),
+    publishedRevisionId: varchar('published_revision_id', { length: 36 }),
     updatedAt: datetime('updated_at', { mode: 'date', fsp: 3 }).notNull().default(sql`CURRENT_TIMESTAMP(3)`),
   },
+  (t) => ({
+    draftRevisionFk: foreignKey({ name: 'customization_state_draft_fk', columns: [t.draftRevisionId], foreignColumns: [storefrontCustomizationRevisions.id] }).onDelete('set null'),
+    publishedRevisionFk: foreignKey({ name: 'customization_state_published_fk', columns: [t.publishedRevisionId], foreignColumns: [storefrontCustomizationRevisions.id] }).onDelete('set null'),
+  }),
 );
 
 export const productAttributeValues = mysqlTable(

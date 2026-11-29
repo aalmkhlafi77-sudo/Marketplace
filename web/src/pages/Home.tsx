@@ -74,7 +74,8 @@ export default function Home() {
   useEffect(() => {
     let active = true;
     const sections = customization?.sections.filter((section) => section.enabled && section.type === 'product-carousel') ?? [];
-    if (!sections.length || !categories.length) { setCarouselProducts({}); setCarouselErrors({}); return () => { active = false; }; }
+    setCarouselProducts({}); setCarouselErrors({});
+    if (!sections.length || !categories.length) { return () => { active = false; }; }
     void Promise.all(sections.map(async (section) => {
       const categorySlug = section.categoryId ? categories.find((category) => category.id === section.categoryId)?.slug : undefined;
       if (section.categoryId && !categorySlug) return { id: section.id, items: [] as ProductListItem[], failed: false };
@@ -90,7 +91,7 @@ export default function Home() {
       setCarouselErrors(Object.fromEntries(results.map((result) => [result.id, result.failed])));
     });
     return () => { active = false; };
-  }, [customization, categories]);
+  }, [customization, categories, reload]);
 
   if (founded === false) return <Navigate to="/setup" replace />;
 

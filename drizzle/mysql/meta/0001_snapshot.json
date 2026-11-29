@@ -2455,8 +2455,8 @@
       },
       "indexes": {},
       "foreignKeys": {
-        "storefront_customization_state_draft_revision_id_storefront_customization_revisions_id_fk": {
-          "name": "storefront_customization_state_draft_revision_id_storefront_customization_revisions_id_fk",
+        "customization_state_draft_fk": {
+          "name": "customization_state_draft_fk",
           "tableFrom": "storefront_customization_state",
           "tableTo": "storefront_customization_revisions",
           "columnsFrom": [
@@ -2468,8 +2468,8 @@
           "onDelete": "set null",
           "onUpdate": "no action"
         },
-        "storefront_customization_state_published_revision_id_storefront_customization_revisions_id_fk": {
-          "name": "storefront_customization_state_published_revision_id_storefront_customization_revisions_id_fk",
+        "customization_state_published_fk": {
+          "name": "customization_state_published_fk",
           "tableFrom": "storefront_customization_state",
           "tableTo": "storefront_customization_revisions",
           "columnsFrom": [

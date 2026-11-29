@@ -20,6 +20,6 @@ CREATE TABLE `storefront_customization_state` (
 ) ENGINE=InnoDB DEFAULT CHARACTER SET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 --> statement-breakpoint
 ALTER TABLE `storefront_customization_revisions` ADD CONSTRAINT `storefront_customization_revisions_created_by_users_id_fk` FOREIGN KEY (`created_by`) REFERENCES `users`(`id`) ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE `storefront_customization_state` ADD CONSTRAINT `storefront_customization_state_draft_revision_id_storefront_customization_revisions_id_fk` FOREIGN KEY (`draft_revision_id`) REFERENCES `storefront_customization_revisions`(`id`) ON DELETE set null ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE `storefront_customization_state` ADD CONSTRAINT `storefront_customization_state_published_revision_id_storefront_customization_revisions_id_fk` FOREIGN KEY (`published_revision_id`) REFERENCES `storefront_customization_revisions`(`id`) ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE `storefront_customization_state` ADD CONSTRAINT `customization_state_draft_fk` FOREIGN KEY (`draft_revision_id`) REFERENCES `storefront_customization_revisions`(`id`) ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE `storefront_customization_state` ADD CONSTRAINT `customization_state_published_fk` FOREIGN KEY (`published_revision_id`) REFERENCES `storefront_customization_revisions`(`id`) ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX `storefront_customization_revisions_status_idx` ON `storefront_customization_revisions` (`status`,`revision`);

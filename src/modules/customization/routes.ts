@@ -85,8 +85,14 @@ async function saveCustomizationImage(req: FastifyRequest): Promise<string> {
 
 export function registerCustomizationRoutes(app: FastifyInstance): void {
   app.post('/admin/storefront-customization/media', async (req) => {
-    requireRole(req, 'admin');
+    const auth = requireRole(req, 'admin');
     const imagePath = await saveCustomizationImage(req);
+    try {
+      await writeAudit(app.db, { actorUserId: auth.user.id, action: 'storefront_customization.media_uploaded', entity: 'storefront_customization_media', entityId: imagePath, ip: auditIp(req) });
+    } catch (error) {
+      await fs.rm(resolveUploadPath(imagePath.slice(1)), { force: true });
+      throw error;
+    }
     return { imagePath };
   });
 

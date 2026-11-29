@@ -1,0 +1,91 @@
+import { randomUUID } from 'node:crypto';
+import type { RowDataPacket } from 'mysql2';
+import { createMySqlPool } from '../src/server/mysql-db.js';
+
+const databaseUrl = process.env.MYSQL_DATABASE_URL;
+if (!databaseUrl) throw new Error('MYSQL_DATABASE_URL must be explicitly set for the schema smoke check');
+const checkUrl = databaseUrl;
+
+async function main() {
+  const pool = createMySqlPool(checkUrl, 1);
+  try {
+    const [serverResult] = await pool.query(
+      'SELECT VERSION() AS version, @@character_set_database AS charset, @@collation_database AS collation, @@session.time_zone AS timezone',
+    );
+    const server = (serverResult as RowDataPacket[])[0] as { version: string; charset: string; collation: string; timezone: string } | undefined;
+    if (!server || !server.charset.toLowerCase().startsWith('utf8mb4')) {
+      throw new Error(`expected utf8mb4 database charset; got ${server?.charset ?? 'missing'}`);
+    }
+    if (server.timezone !== '+00:00') throw new Error(`expected UTC session; got ${server.timezone}`);
+
+    const [tableResult] = await pool.query(
+      `SELECT table_name, engine, table_collation FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE' AND table_name <> '__drizzle_migrations'`,
+    );
+    const tableRows = tableResult as RowDataPacket[] as Array<{ table_name: string; engine: string | null; table_collation: string | null }>;
+    if (tableRows.length !== 25) throw new Error(`expected 25 application tables, found ${tableRows.length}`);
+    const nonInnoDb = tableRows.filter((row) => row.engine?.toLowerCase() !== 'innodb');
+    if (nonInnoDb.length) throw new Error(`non-InnoDB tables: ${nonInnoDb.map((row) => row.table_name).join(', ')}`);
+    if (tableRows.some((row) => !row.table_collation?.toLowerCase().startsWith('utf8mb4_'))) {
+      throw new Error('one or more application tables do not use an utf8mb4 collation');
+    }
+
+    const [fkResult] = await pool.query(
+      'SELECT COUNT(*) AS n FROM information_schema.referential_constraints WHERE constraint_schema = DATABASE()',
+    );
+    const fkCount = Number((fkResult as RowDataPacket[])[0]?.n ?? 0);
+    if (fkCount < 20) throw new Error(`expected foreign keys; found ${fkCount}`);
+    const [checkResult] = await pool.query(
+      'SELECT COUNT(*) AS n FROM information_schema.check_constraints WHERE constraint_schema = DATABASE()',
+    );
+    const checkCount = Number((checkResult as RowDataPacket[])[0]?.n ?? 0);
+    if (checkCount < 20) throw new Error(`expected enforced CHECK constraints; found ${checkCount}`);
+
+    const categoryId = randomUUID();
+    const categorySlug = `db-smoke-${categoryId.slice(0, 8)}`;
+    const arabicName = 'سجاد تركي Turkish halı';
+    await pool.execute('INSERT INTO categories (id, name, slug) VALUES (?, ?, ?)', [categoryId, arabicName, categorySlug]);
+    const [categoryResult] = await pool.execute('SELECT name FROM categories WHERE id = ?', [categoryId]);
+    const category = (categoryResult as RowDataPacket[])[0] as { name: string } | undefined;
+    if (category?.name !== arabicName) throw new Error('Arabic/English UTF-8 round-trip failed');
+    await pool.execute('DELETE FROM categories WHERE id = ?', [categoryId]);
+
+    const invalidAccountId = randomUUID();
+    let checkRejected = false;
+    try {
+      await pool.execute('INSERT INTO accounts (id, code, kind, label, currency) VALUES (?, ?, ?, ?, ?)', [invalidAccountId, `invalid-${invalidAccountId.slice(0, 8)}`, 'not-a-kind', 'invalid probe', 'SAR']);
+    } catch {
+      checkRejected = true;
+    }
+    if (!checkRejected) {
+      await pool.execute('DELETE FROM accounts WHERE id = ?', [invalidAccountId]);
+      throw new Error('database accepted an invalid account kind; CHECK enforcement is required');
+    }
+
+    const intentId = randomUUID();
+    const activeId = randomUUID();
+    const duplicateId = randomUUID();
+    const failedId = randomUUID();
+    const insertOperation = (id: string, status: string) => pool.execute(
+      'INSERT INTO payment_operations (id, intent_type, intent_id, method, status, amount_minor, currency) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      [id, 'migration-smoke', intentId, 'test', status, 0, 'SAR'],
+    );
+    await insertOperation(activeId, 'pending');
+    let activeDuplicateRejected = false;
+    try { await insertOperation(duplicateId, 'pending'); } catch { activeDuplicateRejected = true; }
+    if (!activeDuplicateRejected) {
+      await pool.execute('DELETE FROM payment_operations WHERE intent_id = ?', [intentId]);
+      throw new Error('generated active-operation unique guard allowed a concurrent duplicate');
+    }
+    await insertOperation(failedId, 'failed');
+    await pool.execute('DELETE FROM payment_operations WHERE intent_id = ?', [intentId]);
+
+    console.log(`[mariadb:schema] ${server.version}; charset=${server.charset}; collation=${server.collation}; timezone=${server.timezone}; ${tableRows.length} InnoDB/utf8mb4 tables; ${fkCount} foreign keys; ${checkCount} checks; UUID/JSON-safe schema smoke passed`);
+  } finally {
+    await pool.end();
+  }
+}
+
+void main().catch((error: unknown) => {
+  console.error('[mariadb:schema] verification failed', error instanceof Error ? error.message : 'unknown error');
+  process.exitCode = 1;
+});

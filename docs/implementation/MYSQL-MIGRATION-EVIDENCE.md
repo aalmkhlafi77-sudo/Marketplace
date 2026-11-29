@@ -9,13 +9,21 @@
 - Prior local evidence for that baseline: `npm run typecheck`, full 159-test suite (25 files), Vite build (119 modules), and `git diff --check` passed; GitHub CI run `46254275588` passed on the baseline SHA. This evidence is PostgreSQL evidence, not MySQL/MariaDB evidence.
 - DB01 source inventory is recorded in `MYSQL-MIGRATION-AUDIT.md`.
 
+## DB02 initial-stage local checks (before MariaDB CI)
+
+- `npm run typecheck` — PASS.
+- `npm run db:mysql:generate` — PASS: Drizzle discovers 25 tables and reports no schema drift.
+- `git diff --check` — PASS.
+- `npm audit` — PASS, 0 findings after pinning the vulnerable transitive `@esbuild-kit/core-utils` esbuild to patched `0.25.12`; the pinned Drizzle Kit command was smoke-run successfully.
+- These checks do not prove SQL execution. The actual migration/repeat/schema integrity checks are configured in GitHub Actions and remain pending until the pushed SHA completes.
+
 ## Acceptance ledger
 
 | Stage / criterion | Status | Evidence / remaining proof |
 |---|---|---|
 | DB01: enumerate PostgreSQL-bound schema, queries, transaction and test infrastructure | **Source audit complete** | Audit document; source-only. |
-| MySQL/MariaDB Drizzle schema and mysql2 pool | **Not started** | No MySQL files/adapters installed. |
-| Fresh isolated database + ordered, rerunnable schema setup | **Not tested** | No database server executable in sandbox. Requires migration runner + actual engine CI. |
+| DB02 initial schema/driver/migration pipeline | **Implemented, actual MariaDB CI pending** | Parallel `schema.mysql.ts`, `mysql-db.ts`, explicit `drizzle/mysql` history, generated active-operation guard, bounded mysql2 pool, UTC session setup and schema smoke script; the application still boots PostgreSQL at this intermediate checkpoint. |
+| Fresh MariaDB database + ordered, rerunnable schema setup | **CI configured; result pending** | Workflow starts MariaDB 10.11, runs the migration twice, then checks 25 InnoDB/utf8mb4 tables, FK/CHECK counts, UTC, Arabic text round-trip and money/active-operation constraints. No local database server is available. |
 | Migrations preserve existing PostgreSQL history without executing it on MySQL | **Not implemented** | Keep PG migrations under existing path; add separate MySQL path and explicitly select dialect. |
 | Every API CRUD/read/search route and PostgreSQL return/lock operation preserved | **Not migrated** | 58 `.returning()` call sites, 5 `FOR UPDATE`/skip-lock callsites, one partial unique index, one inbox conflict-ignore callsite, recursive CTE and two case-insensitive search routes identified. See audit. |
 | Inventory, ledger, checkout, idempotency, outbox, inbox and rollback semantics | **Not tested on MySQL/MariaDB** | Existing PostgreSQL tests are baseline only. Need real concurrent transactions, duplicate delivery, deadlock/rollback and balance invariant tests. |

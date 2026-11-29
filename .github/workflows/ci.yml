@@ -8,6 +8,23 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    env:
+      MYSQL_DATABASE_URL: mysql://marketplace:marketplace@127.0.0.1:3306/marketplace_test
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: local-root-only
+          MARIADB_DATABASE: marketplace_test
+          MARIADB_USER: marketplace
+          MARIADB_PASSWORD: marketplace
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -15,6 +32,13 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm audit
+      - name: Apply MySQL/MariaDB migrations to a fresh service database
+        run: npm run db:mysql:migrate
+      - name: Re-run migrations and verify InnoDB, charset, and foreign keys
+        run: |
+          npm run db:mysql:migrate
+          npm run db:mysql:check
       - run: npm run typecheck
       - run: npm test
       - run: npm run build

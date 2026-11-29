@@ -42,7 +42,7 @@ Use a dedicated database/user isolated from existing applications and grant only
 
 ## Current blockers and rollback
 
-- No MySQL driver/schema/migrations or MySQL-backed test harness has been completed yet; current build is PostgreSQL-only. Do not execute deployment commands from this scaffold.
+- An initial parallel MySQL schema/migrator and MariaDB 10.11 CI smoke are being developed, but the application runtime/test harness still use PostgreSQL. This mixed intermediate checkpoint is not deployable. Do not execute deployment commands from this scaffold.
 - Current `npm run start` uses `tsx` from devDependencies; a production JavaScript build/start path must be added and tested before omitting devDependencies.
 - Current media root is process-relative `uploads/`; `UPLOAD_ROOT` is not yet wired. Persistence on Hostinger is unknown until the exact path is tested after redeploy.
 - Reverse-proxy `trustProxy` is not configured. Configure only known trusted proxies when provider topology is established; do not trust arbitrary forwarded headers.

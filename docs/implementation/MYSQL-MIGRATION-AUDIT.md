@@ -69,8 +69,8 @@ Use a conservative common SQL subset and test real engines. Proposed minimums ar
 
 ## Environment findings and real blockers
 
-At audit time the sandbox has Node/npm but no `mysql`, `mariadb`, `mysqld`, `mariadbd`, Docker or Podman executable. There are no Hostinger credentials or an authorized existing database endpoint in this workspace. Therefore DB01 is a source audit only; no MySQL/MariaDB schema, transaction, session, collation or media persistence claim is yet made. CI can supply actual MySQL/MariaDB service containers once DB02/DB03 and the test harness are converted.
+At audit time the sandbox has Node/npm but no `mysql`, `mariadb`, `mysqld`, `mariadbd`, Docker or Podman executable. There are no Hostinger credentials or an authorized existing database endpoint in this workspace. A real MariaDB 10.11 service has now been configured in GitHub Actions as the approved alternative; its result must be read before treating this initial DB02 schema batch as passing. No Hostinger database has been contacted, and no media persistence claim is made.
 
-## DB01 disposition
+## DB01 / DB02 disposition
 
-Inventory is complete enough to begin DB02 planning. DB02–DB08 are **not implemented**. The baseline application and PostgreSQL tests remain unchanged at the baseline SHA. Next technical work, when on a migration workstream, is: introduce separate MySQL schema/migration directory and mysql2/Drizzle adapter; preserve `drizzle/0000–0010` as historical PG artifacts; port schema with constraints; then convert all DML/locking/query/error semantics and establish real-engine CI before calling this ready.
+DB01 inventory is complete. Initial DB02 foundation is now present in parallel files: `src/db/schema.mysql.ts`, `src/server/mysql-db.ts`, `drizzle.mysql.config.ts`, and `drizzle/mysql/0000_*.sql`. The PostgreSQL runtime adapter/schema/migrations remain unchanged at this intermediate step so application behavior is not half-switched. MariaDB CI now applies the fresh schema twice and probes engines, charset, checks, FKs, UTC, Arabic round-trip and the active-operation uniqueness guard. Until that exact-SHA CI run succeeds, DB02 schema application is **pending**. DB03–DB08 remain unimplemented; the next cohesive conversion must switch application repositories/transactions, auth, tests and runtime together rather than ship a mixed production runtime.

@@ -80,7 +80,7 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     await page.goto(`${baseUrl}/admin/customization`, { waitUntil: 'networkidle' });
     await page.getByRole('heading', { name: 'تخصيص الواجهة' }).waitFor();
     await page.getByLabel('الاسم التجاري').fill('سوق الاختبار المرئي');
-    await page.getByLabel('الشعار').setInputFiles({ name: 'brand-logo.png', mimeType: 'image/png', buffer: PNG_BYTES });
+    await page.locator('.customization-brand-asset').first().locator('input[type="file"]').setInputFiles({ name: 'brand-logo.png', mimeType: 'image/png', buffer: PNG_BYTES });
     await expect(page.locator('.brand-asset-preview').first().locator('img')).toBeVisible();
     await expect(page.getByLabel('أيقونة المتجر')).toBeEnabled();
     await page.getByLabel('أيقونة المتجر').setInputFiles({ name: 'brand-icon.png', mimeType: 'image/png', buffer: PNG_BYTES });
@@ -188,7 +188,7 @@ describe('MariaDB-backed storefront admin acceptance', () => {
 
   it('creates simple shared options and variable combinations in the admin UI, uploads linked media, filters, searches and confirms WhatsApp selections', async () => {
     await page.goto(`${baseUrl}/admin/attributes`, { waitUntil: 'networkidle' });
-    await page.getByRole('heading', { name: 'السمات' }).waitFor();
+    await page.getByRole('heading', { level: 1, name: 'السمات' }).waitFor();
     await page.getByLabel('الاسم', { exact: true }).fill('خامة الواجهة');
     await page.getByLabel('المعرّف اللاتيني').fill('browser-fabric');
     await page.getByLabel('القيم المعتمدة (قيمة لكل سطر)').fill('قطن\nكتان');

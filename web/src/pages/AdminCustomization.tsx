@@ -190,7 +190,7 @@ export default function AdminCustomization() {
       const imagePath = await uploadMediaFile(file);
       setDocument((current) => ({ ...current, brandIdentity: { ...current.brandIdentity, [key]: imagePath } }));
       setNotice('تم رفع الأصل إلى مساحة الوسائط الدائمة؛ احفظ المسودة لتثبيت التغيير.');
-    } catch { setError('تعذر رفع الصورة. اقبل PNG أو JPEG أو WebP بحجم أقصى 5 ميغابايت.'); }
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'تعذر رفع الصورة. اقبل PNG أو JPEG أو WebP بحجم أقصى 5 ميغابايت.'); }
     finally { setBusy(false); }
   }
 

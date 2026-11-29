@@ -13,6 +13,13 @@
 - Visual attempt: installed Playwright + `@sparticuz/chromium` temporarily from npm registry without changing package manifests/lockfile. Browser did not start: system is missing `libnspr4.so` and `libnss3.so`. No screenshot/browser evidence was created. OS package repositories/browser CDNs are unavailable under this environment's network restrictions. G-02 remains `blocked_environment`; M01 visual gate not passed.
 - Resume recheck: `npm view playwright@1.65.1 engines --json` reports Node `>=20`, compatible with local Node `v22.22.3`; this is not a Playwright/Node version issue. `ldd /tmp/chromium` still reports unresolved `libnspr4.so`, `libnss3.so`, and `libnssutil3.so`; no system Chromium, Chrome, or Firefox is available. The port-4002 preview's HTTP 200 is route smoke only. No genuine browser session, screenshots, responsive inspection, interactions, console/network review, or browser accessibility audit could be performed. Visual acceptance remains blocked (`G-02`); do not proceed to M02/M03.
 
+## M01 owner-review preview (2026-11-28 UTC; source `8483d41278ece59a0a3a0b5a0259194b93025ebd`)
+
+- Stage marked **Awaiting Owner Visual Review**, not visually accepted. Official Arena preview URL: `https://4002-ir5v2xguhuo6oztxbjnoa.e2b.app` (sandbox process bound to `0.0.0.0:4002`; external availability is subject to sandbox lifetime).
+- Kept the existing isolated DB and preview process; PostgreSQL port 54331 is not published by the preview process. Added synthetic records through existing application APIs without changing schema/migrations or the locked `PlatformOperatingProfile`: 2 stores, 2 categories, 3 published products (1 two-variant, 2 simple) and 2 uploaded, locally generated PNG product images. Files remain in ignored `uploads/`.
+- Simulated the official preview `Host`/`Origin` against the local service: SPA shell, JS/CSS, 11 direct routes/deep links, catalog/category/store APIs, both product detail APIs, uploaded PNG, owner admin login, authenticated admin API, and anonymous-admin 401 all passed. API returned 3 products, 2 categories, and 2 stores. This does not prove internet/TLS reachability from an external browser or count as rendered-browser/visual evidence.
+- Credentials for the dedicated synthetic owner-review admin were shared only in the owner conversation; the password is not stored in the repository. No external messages or production data were used. App browser API paths are relative/same-origin; React Router includes an internal `http://localhost` base literal but it is not used as an API destination.
+
 ## P0 — استلام واختيار (2026-11-28، على HEAD `f79538f`)
 
 | # | الأمر | البيئة | النتيجة |

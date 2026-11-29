@@ -1,74 +1,77 @@
-/** Shared catalog helpers: localized prices and inquiry deep-links (WA-01/02). */
+/** Shared catalog helpers: localized prices and inquiry deep-links (WA-01/02/03/05). */
 
 const DECIMALS: Record<string, number> = {
-  KWD: 3,
-  BHD: 3,
-  OMR: 3,
-  SAR: 2,
-  AED: 2,
-  QAR: 2,
-  JOD: 2,
-  EGP: 2,
-  USD: 2,
-  EUR: 2,
+  KWD: 3, BHD: 3, OMR: 3, SAR: 2, AED: 2, QAR: 2, JOD: 2, EGP: 2, USD: 2, EUR: 2,
 };
 
 export function formatMinor(value: number, currency: string | null): string {
   const decimals = DECIMALS[currency ?? 'SAR'] ?? 2;
   const amount = value / 10 ** decimals;
   if (currency && DECIMALS[currency]) {
-    return new Intl.NumberFormat('ar-SA', {
-      style: 'currency',
-      currency,
-      currencyDisplay: 'symbol',
-      minimumFractionDigits: decimals,
-      maximumFractionDigits: decimals,
-    }).format(amount);
+    return new Intl.NumberFormat('ar-SA', { style: 'currency', currency, currencyDisplay: 'symbol', minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(amount);
   }
-  return new Intl.NumberFormat('ar-SA', {
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
-  }).format(amount);
+  return new Intl.NumberFormat('ar-SA', { minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(amount);
 }
 
-export interface InquiryChannel {
-  type: string;
-  value: string;
+export interface InquiryChannel { type: string; value: string }
+export interface InquiryContext { productTitle: string; productSlug: string }
+
+function digitsOnly(value: string): string {
+  return value.replace(/\D/g, '');
 }
 
-export interface InquiryContext {
-  productTitle: string;
-  productSlug: string;
+export function buildContactHref(channel: InquiryChannel): string | null {
+  if (channel.type === 'whatsapp') {
+    const digits = digitsOnly(channel.value);
+    return digits.length >= 8 && digits.length <= 15 ? `https://wa.me/${digits}` : null;
+  }
+  if (channel.type === 'email' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(channel.value)) return `mailto:${channel.value}`;
+  if (channel.type === 'phone') {
+    const digits = digitsOnly(channel.value);
+    if (digits.length < 7 || digits.length > 15) return null;
+    const international = /^\s*\+/.test(channel.value) || /^\s*00/.test(channel.value);
+    return `tel:${international ? `+${channel.value.trim().startsWith('00') ? digits.slice(2) : digits}` : digits}`;
+  }
+  if (channel.type === 'url') {
+    try { const url = new URL(channel.value); if (url.protocol === 'https:') return url.toString(); } catch { /* malformed */ }
+  }
+  return null;
 }
 
 /**
- * Builds an external inquiry link from the store's public contact channels —
- * no server-side order, cart or stock side effect (WA-01/02).
+ * Builds an external contact link only. A note is optional, bounded and encoded;
+ * it never creates an order, reservation, inventory adjustment or finance event.
  */
 export function buildInquiryUrl(
   channels: InquiryChannel[],
   context: InquiryContext,
+  note = '',
+  preferredType?: string,
 ): string | null {
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
-  const pageUrl = `${origin}/products/${context.productSlug}`;
-  const text = `مرحباً، أستفسر عن «${context.productTitle}» — ${pageUrl}`;
-  for (const ch of channels) {
-    if (ch.type === 'whatsapp') {
-      const digits = ch.value.replace(/\D/g, '');
-      if (digits) {
-        return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
+  const pageUrl = `${origin}/products/${encodeURIComponent(context.productSlug)}`;
+  const message = [
+    `مرحباً، أستفسر عن «${context.productTitle}» — ${pageUrl}`,
+    note.trim() ? `ملاحظتي: ${note.trim().slice(0, 500)}` : '',
+  ].filter(Boolean).join('\n');
+  const orderedChannels = preferredType ? channels.filter((channel) => channel.type === preferredType) : channels;
+  for (const channel of orderedChannels) {
+    if (channel.type === 'whatsapp') {
+      const digits = digitsOnly(channel.value);
+      if (digits.length >= 8 && digits.length <= 15) return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
+    } else if (channel.type === 'email' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(channel.value)) {
+      return `mailto:${channel.value}?subject=${encodeURIComponent(`استفسار: ${context.productTitle}`)}&body=${encodeURIComponent(message)}`;
+    } else if (channel.type === 'phone') {
+      const digits = digitsOnly(channel.value);
+      if (digits.length >= 7 && digits.length <= 15) {
+        const international = /^\s*\+/.test(channel.value) || /^\s*00/.test(channel.value);
+        return `tel:${international ? `+${channel.value.trim().startsWith('00') ? digits.slice(2) : digits}` : digits}`;
       }
-    }
-    if (ch.type === 'email') {
-      return `mailto:${ch.value}?subject=${encodeURIComponent(
-        `استفسار: ${context.productTitle}`,
-      )}&body=${encodeURIComponent(text)}`;
-    }
-    if (ch.type === 'phone') {
-      return `tel:${ch.value}`;
-    }
-    if (ch.type === 'url') {
-      return ch.value;
+    } else if (channel.type === 'url') {
+      try {
+        const url = new URL(channel.value);
+        if (url.protocol === 'https:') return url.toString();
+      } catch { /* Ignore malformed or unsafe public links. */ }
     }
   }
   return null;

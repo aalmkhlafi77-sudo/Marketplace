@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { api } from '../api';
 import ProductCard, { type ProductListItem } from '../components/ProductCard';
-import type { InquiryChannel } from '../lib/catalog';
+import { buildContactHref, type InquiryChannel } from '../lib/catalog';
 
 interface StoreDetail {
   store: {
@@ -83,7 +83,11 @@ export default function StorePage() {
       </div>
       <p className="store-channels">
         {store.contactChannels.length > 0 ? (
-          <>{store.contactChannels.map((channel) => <span className="channel-chip" key={`${channel.type}-${channel.value}`}>{channel.type === 'whatsapp' ? 'واتساب' : channel.type === 'phone' ? 'هاتف' : channel.type === 'email' ? 'بريد إلكتروني' : 'رابط'} <bdi dir="ltr">{channel.value}</bdi></span>)}</>
+          <>{store.contactChannels.map((channel) => {
+            const href = buildContactHref(channel);
+            const label = channel.type === 'whatsapp' ? 'واتساب' : channel.type === 'phone' ? 'اتصال هاتفي' : channel.type === 'email' ? 'بريد إلكتروني' : 'موقع المتجر';
+            return href ? <a className="channel-chip channel-chip-link" key={`${channel.type}-${channel.value}`} href={href} target={href.startsWith('https:') ? '_blank' : undefined} rel="noreferrer" aria-label={`تواصل مع المتجر عبر ${label}`}>{label} <bdi dir="ltr">{channel.value}</bdi></a> : <span className="channel-chip" key={`${channel.type}-${channel.value}`}>{label} <bdi dir="ltr">{channel.value}</bdi></span>;
+          })}</>
         ) : <span className="muted">لا توجد قنوات تواصل عامة منشورة.</span>}
       </p>
 

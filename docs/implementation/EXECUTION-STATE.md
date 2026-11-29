@@ -1,6 +1,6 @@
 # EXECUTION STATE — الحالة التنفيذية الحالية
 
-**آخر تحديث:** 2026-11-28 UTC · **الحزمة النشطة:** Execution Package 01 (E01 → M01 → M02 → M03) · **الحالة:** M01 مقبول قبولاً بصرياً مبدئياً مشروطاً؛ M02 قيد التنفيذ والتحقق الوظيفي. مراجعة المتصفح النهائية ما زالت مطلوبة للتسليم، لكنها لا تمنع متابعة M02/M03 المستقلة.
+**آخر تحديث:** 2026-11-28 UTC · **الحزمة النشطة:** Execution Package 01 (E01 → M01 → M02 → M03) · **الحالة:** M02 اجتاز بوابة الوظائف/التكامل على PostgreSQL؛ M03 قيد التنفيذ. مراجعة المتصفح المرئية النهائية ما زالت مفتوحة ولا يُدّعى اجتيازها.
 
 | الحقل | القيمة |
 |---|---|
@@ -30,8 +30,8 @@
 ## ما لم يكتمل وينقل للمخطط الجديد
 
 - M01: هوية مرئية، shell عام مكتمل، فحص RTL/responsive/accessibility browser.
-- M02: إدارة منتج من Admin، brands/attributes/units، simple/variable product modeling، media/gallery management.
-- M03: direct-contact storefront polish وقنوات/رسائل الاستفسار.
+- M02: الوظائف الأساسية لإدارة البائع/المتجر والكتالوج اجتازت اختبار رحلة PostgreSQL؛ تبقى معاينة/قبول بصري فعلي مفتوحة.
+- M03: direct-contact storefront polish وقنوات/رسائل الاستفسار (نشط).
 - M04: seller/admin consoles.
 - M05: customization persistence/templates.
 - M06: runtime capability/intake controls مقابل profile immutable — يحتاج قرار مالك.
@@ -45,7 +45,7 @@
 
 ## الإجراء التالي
 
-انظر سجل الحزمة 01 أدناه: الخطوة النشطة تنفيذ M01 Design System + storefront shell دفعة صغيرة، اختبارها، commit/push، ثم تكرار الدفعات. لا تبدأ M02 قبل إثبات M01 بصرياً في متصفح حقيقي.
+الخطوة النشطة هي متابعة M03 (التواصل المباشر/الاستفسار) بعد اجتياز بوابة M02 الوظيفية كما سُجل في آخر نقطة تسليم أدناه. لا يُغلق حاجز القبول المرئي قبل فحص المتصفح الحقيقي؛ لا تبدأ M04 أو المحركات التجارية المؤجلة.
 
 ## Execution Package 01 — E01 baseline (2026-11-29 UTC)
 
@@ -150,3 +150,14 @@
 - Rebuilt and restarted the existing port-4002 Marketplace preview against the isolated synthetic `marketplace_dev` database (migration 0010 applied at startup), preserving `https://4002-ir5v2xguhuo6oztxbjnoa.e2b.app`. Official-preview-shaped local Host checks returned 200 for `/admin/products`, `/admin/categories`, `/products`, `/products/demo-rug`, `/api/categories`, `/api/products`, `/api/brands`, `/api/attributes`; anonymous `/api/admin/products` returned 401. This is route/API smoke only, not a browser or visual review. PostgreSQL remains loopback-only on 54331.
 - Final verification after the image-lifecycle changes: typecheck PASS; focused M02 API integration 4/4 PASS; full suite 136/136 across 17 files PASS; production build PASS (113 modules); `git diff --check` PASS. The known embedded-PostgreSQL shutdown trace is emitted after passing test runs.
 - Admin product publishing/archive/restore is deliberately a status-only patch, separate from form saving, so archiving a product does not accidentally request variant replacement where order/reservation history exists. The UI explicitly warns operators to save field edits first; final typecheck/build pass. Integration coverage now also exercises category-image and brand-logo replacement cleanup plus standalone gallery-image delete and archived product-image cleanup.
+
+### M02 functional gate passed; M03 started (2026-11-28 UTC)
+
+- **M02 functional status:** core admin vendor/store + catalog journey passed against the isolated embedded PostgreSQL 17.12 test DB. Coverage creates and links an admin-managed vendor/store, reviews/enables/holds/resumes it, verifies vendor login/store ownership, creates and edits hierarchical categories, uploads a brand logo, adds/edits select attributes and units, saves simple + variable products and variants, uploads product media, publishes, reads public products, edits/reloads data, and checks safe archive/delete/cleanup behavior. Deleting a vendor with products is rejected until products are archived/deleted. No parallel seller/identity system was introduced.
+- Fixed two observed server defects in the journey: attribute PATCH had called Zod `.partial()` after `superRefine`; it now composes a raw-fields patch schema before applying refinement. Product PATCH now declares optional fields independently of create defaults, preventing an omitted status field from silently resetting a published product to draft.
+- Product form parses major-unit decimal strings to integer minor units with `BigInt`, and transliterates Arabic titles to Latin auto-slugs. The UI only offers selling-enabled stores for new selections, uses responsive detail/variants/media tabs, and keeps current store selection stable.
+- **Authentication finding (deliberately bounded):** did not establish the owner’s original external-preview failure as an observed root cause. Added deterministic regression coverage for `SameSite=None; Secure; HttpOnly`, same-origin allowed writes, missing/foreign-Origin denial, 401 anonymous access, 403 customer access, forced session expiry, and successful re-login. Config supports explicit cookie settings and rejects insecure `SameSite=None` / production cookies; browser 401 events show a session-expired/re-login state. The test exercises Fastify with preview-shaped Host/Origin headers, not a genuine HTTPS iframe browser, so the preview symptom is not claimed resolved.
+- Local validation after M03 source landed: `npm run typecheck` PASS; `npm run build` PASS (116 modules); `npm test -- --reporter=dot` PASS, **146/146 tests in 21 files**; `git diff --check` PASS. Embedded PostgreSQL still prints its expected `57P01` connection-termination trace at shutdown; command exit status is zero.
+- Refreshed running Arena preview `https://4002-ir5v2xguhuo6oztxbjnoa.e2b.app` using isolated `marketplace_dev` PostgreSQL on loopback `54331`, `SameSite=None; Secure`, and bind `0.0.0.0:4002`. Direct paths `/admin`, `/admin/vendors`, `/admin/categories`, `/admin/brands`, `/admin/attributes`, `/admin/units`, `/admin/products`, `/products`, `/stores` returned HTTP 200; anonymous `/api/admin/products` returned 401. These are route/API smoke checks, not external browser/visual proof. Do not call the owner’s UI acceptance done.
+- **M03 initial batch:** added accessible native-dialog inquiry UI on product detail with optional 500-character note, channel choice, product URL and currently selected variant context; Store page contact channels are actionable. Helper only creates external WhatsApp/mail/phone/HTTPS links and rejects malformed/unsafe targets. No inquiry creates an order, reservation, inventory, ledger, or audit-side-effect endpoint. `tests/unit/inquiry-links.test.ts` covers message context, alternate channels, phone normalization and unsafe targets.
+- **Next:** continue M03 against its direct-contact acceptance criteria (including public UI states and persistence-free inquiry journey), validate again, and keep the final browser/visual gate open. Do not start M04, subscriptions or deferred commerce/finance engines. No commit/push has been made in this checkpoint.

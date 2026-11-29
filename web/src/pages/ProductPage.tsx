@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { api } from '../api';
+import InquiryDialog from '../components/InquiryDialog';
 import { categoryBrowseHref } from '../lib/navigation';
 import {
   buildInquiryUrl,
@@ -51,6 +52,7 @@ export default function ProductPage() {
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<number>(0);
   const [selectedImage, setSelectedImage] = useState<number>(0);
+  const [inquiryOpen, setInquiryOpen] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -85,17 +87,16 @@ export default function ProductPage() {
 
   const { product, store, variants, images, inquiry } = detail;
   const variant = variants[selected];
+  const variantDescription = variant ? [variant.color, variant.size].filter(Boolean).join(' · ') : '';
   const variantContext = variant
-    ? {
-        productTitle: `${product.title} (${variant.sku})`,
-        productSlug: product.slug,
-      }
+    ? { productTitle: `${product.title} (${variant.sku}${variantDescription ? ` — ${variantDescription}` : ''})`, productSlug: product.slug }
     : inquiry.context;
   const inquiryUrl = buildInquiryUrl(inquiry.channels, variantContext);
   const activeImage = images[selectedImage] ?? images[0];
 
   return (
     <section className="product-detail">
+      <InquiryDialog open={inquiryOpen} onClose={() => setInquiryOpen(false)} channels={inquiry.channels} context={variantContext} />
       <nav className="breadcrumbs" aria-label="مسار التنقل">
         <Link to="/">الرئيسية</Link><span aria-hidden="true">/</span>
         <Link to="/products">المنتجات</Link>
@@ -145,9 +146,9 @@ export default function ProductPage() {
             </div>
           )}
           {inquiryUrl ? (
-            <a className="button product-primary-action" href={inquiryUrl} target="_blank" rel="noreferrer">
+            <button className="button product-primary-action" type="button" onClick={() => setInquiryOpen(true)}>
               {inquiry.channels[0]?.type === 'whatsapp' ? 'استفسر عبر واتساب' : 'تواصل مع المتجر'}
-            </a>
+            </button>
           ) : (
             <p className="muted small">لا توجد قناة تواصل منشورة لهذا المتجر.</p>
           )}

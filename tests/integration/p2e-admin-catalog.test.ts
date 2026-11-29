@@ -177,7 +177,14 @@ describe('M02 admin catalog management', () => {
     const usageSearch = await h.app.inject({ method: 'GET', url: `/api/products?q=${encodeURIComponent('يدوي')}` });
     expect(usageSearch.json().items.map((item: { slug: string }) => item.slug)).toContain('admin-variable-rug');
     const hiddenBrowse = await h.app.inject({ method: 'GET', url: '/api/products?brand=demo-brand' });
-    expect(hiddenBrowse.json().items.find((item: { slug: string }) => item.slug === 'admin-variable-rug')).toMatchObject({ showPrice: false, priceMin: null, priceMax: null });
+    const variableCard = hiddenBrowse.json().items.find((item: { slug: string }) => item.slug === 'admin-variable-rug');
+    expect(variableCard).toMatchObject({ showPrice: false, priceMin: null, priceMax: null });
+    expect(variableCard.colorOptions.map((item: { value: string }) => item.value)).toEqual(expect.arrayContaining(['أحمر', 'أزرق']));
+    expect(variableCard.images.find((item: { path: string }) => item.path === variantImageResponse.json().image.path).colorValue).toBe(detail.json().product.variants[0].color);
+    const matchingVariantFacet = await h.app.inject({ method: 'GET', url: `/api/products?color=${encodeURIComponent('أحمر')}&size=${encodeURIComponent('صغير')}` });
+    expect(matchingVariantFacet.json().items.map((item: { slug: string }) => item.slug)).toContain('admin-variable-rug');
+    const splitVariantFacet = await h.app.inject({ method: 'GET', url: `/api/products?color=${encodeURIComponent('أحمر')}&size=${encodeURIComponent('كبير')}` });
+    expect(splitVariantFacet.json().items.map((item: { slug: string }) => item.slug)).not.toContain('admin-variable-rug');
     const attributeFilter = await h.app.inject({ method: 'GET', url: `/api/products?category=admin-textiles&attribute=${encodeURIComponent('weave:يدوي')}&attribute=${encodeURIComponent('weave:آلي')}` });
     expect(attributeFilter.json().items.map((item: { slug: string }) => item.slug)).toContain('admin-variable-rug');
     const sameVariantAttributeFilter = await h.app.inject({ method: 'GET', url: `/api/products?category=admin-textiles&attribute=${encodeURIComponent('weave:يدوي')}&attribute=${encodeURIComponent('origin:محلي')}` });

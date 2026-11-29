@@ -595,7 +595,7 @@ export const reservations = mysqlTable(
   }),
 );
 
-/** At-least-once outbox — rows are claimed with SKIP LOCKED and deduped by consumers. */
+/** At-least-once outbox — serialized InnoDB lease claims and inbox dedupe. */
 export const outboxEvents = mysqlTable(
   'outbox_events',
   {

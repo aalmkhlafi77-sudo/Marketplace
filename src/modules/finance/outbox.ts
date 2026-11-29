@@ -2,7 +2,7 @@ import { and, asc, eq, isNull, lt, or, sql } from 'drizzle-orm';
 import { inboxProcessed, outboxEvents } from '../../db/schema.mysql.js';
 import { conflict } from '../../shared/errors.js';
 import { isUniqueViolation } from '../../server/mysql-errors.js';
-import type { Db } from '../../server/db.js';
+import { withNamedLock, type Db } from '../../server/db.js';
 import { insertAndFetch, updateAndFetch } from '../../server/mysql-queries.js';
 
 /**
@@ -10,9 +10,9 @@ import { insertAndFetch, updateAndFetch } from '../../server/mysql-queries.js';
  *
  * Delivery contract:
  *  - enqueue happens INSIDE the business transaction (same commit);
- *  - `claimPending` takes a (claimToken, leaseUntil) on pending, unexpired
- *    leases with FOR UPDATE SKIP LOCKED — a crashed worker's lease simply
- *    expires and the event is redelivered (recovery, no lost events);
+ *  - `claimPending` serializes claim batches with a MySQL named lock and uses
+ *    InnoDB FOR UPDATE. This works on MariaDB 10.5 (which lacks SKIP LOCKED)
+ *    without duplicate claims; a crashed worker's lease expires and is recovered;
  *  - `markDispatched` only succeeds for the CURRENT token (atomic, once);
  *    losing a lease returns ok:false instead of double-confirming;
  *  - redelivery is expected (at-least-once): consumers MUST record
@@ -59,46 +59,53 @@ export interface ClaimOptions {
   leaseMs?: number;
 }
 
-/** Claims pending events with a fresh lease (SKIP LOCKED). */
+/** Claims pending events with a fresh lease using version-compatible serialized locking. */
 export async function claimPending(
   db: Db,
   options: ClaimOptions,
 ): Promise<OutboxEvent[]> {
   const { token, limit = 10, leaseMs = 30_000 } = options;
-  return db.transaction(async (tx) => {
-    const rows = await tx
-      .select()
-      .from(outboxEvents)
-      .where(
-        and(
-          isNull(outboxEvents.dispatchedAt),
-          or(
-            isNull(outboxEvents.leaseUntil),
-            lt(outboxEvents.leaseUntil, new Date()),
+  // `SKIP LOCKED` is unavailable on the deployment's MariaDB 10.5. Hold a
+  // connection-scoped advisory lock across the transaction so claim batches
+  // from all app instances serialize; row locks and the lease predicate still
+  // protect records. This is stricter (lower parallel claim throughput), not
+  // weaker: a second worker waits, then sees the committed lease updates.
+  return withNamedLock(db.$client, 'marketplace.outbox.claim', 10, () =>
+    db.transaction(async (tx) => {
+      const rows = await tx
+        .select()
+        .from(outboxEvents)
+        .where(
+          and(
+            isNull(outboxEvents.dispatchedAt),
+            or(
+              isNull(outboxEvents.leaseUntil),
+              lt(outboxEvents.leaseUntil, new Date()),
+            ),
           ),
-        ),
-      )
-      .orderBy(asc(outboxEvents.createdAt), asc(outboxEvents.id))
-      .limit(limit)
-      .for('update', { skipLocked: true });
-    for (const row of rows) {
-      await tx
-        .update(outboxEvents)
-        .set({
-          attempts: sql`${outboxEvents.attempts} + 1`,
-          claimToken: token,
-          leaseUntil: new Date(Date.now() + leaseMs),
-        })
-        .where(eq(outboxEvents.id, row.id));
-    }
-    return rows.map((r) => ({
-      id: r.id,
-      topic: r.topic,
-      aggregateType: r.aggregateType,
-      aggregateId: r.aggregateId,
-      payload: r.payload,
-    }));
-  });
+        )
+        .orderBy(asc(outboxEvents.createdAt), asc(outboxEvents.id))
+        .limit(limit)
+          .for('update');
+      for (const row of rows) {
+        await tx
+          .update(outboxEvents)
+          .set({
+            attempts: sql`${outboxEvents.attempts} + 1`,
+            claimToken: token,
+            leaseUntil: new Date(Date.now() + leaseMs),
+          })
+          .where(eq(outboxEvents.id, row.id));
+      }
+      return rows.map((r) => ({
+        id: r.id,
+        topic: r.topic,
+        aggregateType: r.aggregateType,
+        aggregateId: r.aggregateId,
+        payload: r.payload,
+      }));
+    }),
+  );
 }
 
 export interface DispatchResult {

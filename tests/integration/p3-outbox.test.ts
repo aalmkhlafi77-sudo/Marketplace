@@ -122,6 +122,8 @@ describe('P3 — outbox: lease claims, recovery, worker safety, inbox dedupe', (
         claimPending(h.app.db, { token: 'wa', limit: 3 }),
         claimPending(h.app.db, { token: 'wb', limit: 3 }),
       ]);
+      const firstBatchIds = new Set(ra.map((event) => event.id));
+      expect(rb.some((event) => firstBatchIds.has(event.id))).toBe(false);
       for (const e of ra) claimedBy.a.add(e.id);
       for (const e of rb) claimedBy.b.add(e.id);
       for (const e of ra) await markDispatched(h.app.db, e.id, 'wa');

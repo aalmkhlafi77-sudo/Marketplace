@@ -326,7 +326,8 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     expect(variableDetail.images).toHaveLength(2);
     expect(variableDetail.images.every((image: { variantId: string | null }) => image.variantId !== null)).toBe(true);
 
-    await page.goto(`${baseUrl}/products?category=${encodeURIComponent(categorySlug)}&city=riyadh&brand=browser-brand&color=${encodeURIComponent('أزرق')}&size=M`, { waitUntil: 'networkidle' });
+    await page.goto(`${baseUrl}/products?category=${encodeURIComponent(categorySlug)}&city=riyadh&brand=browser-brand&color=${encodeURIComponent('أحمر')}&color=${encodeURIComponent('أزرق')}&size=M`, { waitUntil: 'networkidle' });
+    await expect(page.locator('.product-card a[href="/products/browser-ui-simple-shirt"]').first()).toBeVisible();
     await expect(page.locator('.product-card a[href="/products/browser-ui-variable-coat"]').first()).toBeVisible();
     await page.locator('#site-search').fill('Browser UI Variable Coat');
     await page.locator('#site-search').press('Enter');

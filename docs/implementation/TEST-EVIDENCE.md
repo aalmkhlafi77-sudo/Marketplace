@@ -212,9 +212,10 @@
 - Latest source validation for this instrumentation batch: `npm run typecheck` PASS; `npm run build` PASS (116 modules); focused session/config/auth feedback tests PASS (8/8); `git diff --check` PASS. Pushed as `2b7cdb7`; GitHub Actions run [46251856083](https://github.com/aalmkhlafi77-sudo/Marketplace/actions/runs/46251856083) passed `npm ci`, typecheck, full test suite, and build. Previous commit's full suite was 150/150; that figure is not being misreported as a run against the just-edited diagnostic code.
 - External standalone browser and Arena iframe cookie behavior cannot be separately tested without the platform-authenticated browser. No actual owner 30-minute persistence test is claimed. Status remains `blocked_environment` pending an authenticated Arena/browser retry; continue independent M03 implementation without loosening auth or E2B controls.
 
-## Independent M03 channel validation (2026-11-28 UTC; local, uncommitted batch)
+## Independent M03 channel validation (2026-11-28 UTC; pushed as `a27c9b9`)
 
-- `npm run typecheck` PASS.
+- `npm run typecheck` PASS; `npm run build` PASS (116 modules).
 - Focused run: `npm test -- --reporter=dot tests/unit/contact-channels.test.ts tests/unit/inquiry-links.test.ts tests/integration/p2-vendors.test.ts tests/integration/p2f-admin-session-and-vendors.test.ts` — **4 files / 16 tests PASS**. Covers malformed number/email/unsafe URL rejection, international `+`/`00` handling, contact links, vendor registration validation, and admin-vendor workflow.
+- Current rebuilt preview on port 4002: homepage HTTP 200; malformed WhatsApp registration smoke HTTP 400 with a safe field-level validation message. This request ran against the app, not an external tel/WhatsApp client.
 - Initial focused run exposed only fixture/test expectation issues after the intentional stricter validation and percent-encoding; corrected test fixture to provide a valid synthetic number and preserved `mailto` address separator while encoding address components. Re-run passed.
-- PostgreSQL test harness emits its known shutdown termination trace after passing; test command exits 0. `npm run build`, full suite, and CI are not yet run for this newer M03 batch. Browser preview and external handoff remain unverified.
+- PostgreSQL test harness emits its known shutdown termination trace after passing; test command exits 0. GitHub Actions [46252108851](https://github.com/aalmkhlafi77-sudo/Marketplace/actions/runs/46252108851) passed npm ci, typecheck, full suite and build. Browser preview and external tel/WhatsApp handoff remain unverified.

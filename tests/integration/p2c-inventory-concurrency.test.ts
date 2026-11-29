@@ -140,16 +140,16 @@ describe('P2c — inventory adjust: atomicity, concurrency, idempotency', () => 
 
     // Force every inventory.adjust audit insert to fail — the transaction
     // must abort as a whole, leaving stock untouched.
-    await h.app.db.execute(sql`
-      CREATE OR REPLACE FUNCTION fail_inv_audit_fn() RETURNS trigger AS $$
-      BEGIN RAISE EXCEPTION 'forced audit failure'; END; $$ LANGUAGE plpgsql
-    `);
-    await h.app.db.execute(sql`
+    await h.app.db.execute(sql.raw(`
       CREATE TRIGGER fail_inv_audit_trg
       BEFORE INSERT ON audit_log
-      FOR EACH ROW WHEN (NEW.action = 'inventory.adjust')
-      EXECUTE FUNCTION fail_inv_audit_fn()
-    `);
+      FOR EACH ROW
+      BEGIN
+        IF NEW.action = 'inventory.adjust' THEN
+          SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'forced audit failure';
+        END IF;
+      END
+    `));
     try {
       const res = await adjust({ variantId, delta: 4 });
       expect(res.statusCode).toBeGreaterThanOrEqual(500);
@@ -158,8 +158,7 @@ describe('P2c — inventory adjust: atomicity, concurrency, idempotency', () => 
       expect(after.onHand).toBe(5); // unchanged — audit failure took stock with it
       expect(await auditCount()).toBe(beforeAudit);
     } finally {
-      await h.app.db.execute(sql`DROP TRIGGER IF EXISTS fail_inv_audit_trg ON audit_log`);
-      await h.app.db.execute(sql`DROP FUNCTION IF EXISTS fail_inv_audit_fn()`);
+      await h.app.db.execute(sql.raw('DROP TRIGGER IF EXISTS fail_inv_audit_trg'));
     }
 
     // Endpoint works again once the failure injection is removed.

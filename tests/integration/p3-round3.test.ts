@@ -11,6 +11,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { eq, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { createHarness, cookieHeader, type Harness } from '../support/harness.js';
+import { mysqlRows } from '../support/mysql-result.js';
 import { bootstrapCatalogWorld, enableVendor, type World } from '../support/fixtures.js';
 import { auditLog, orders, stores, variants } from '../../src/db/schema.mysql.js';
 import { expireReservations } from '../../src/modules/commerce/routes/checkout.js';
@@ -106,7 +107,7 @@ async function balanceNet(accountCode: string): Promise<number> {
     JOIN journals ON postings.journal_id = journals.id
     JOIN accounts ON postings.account_id = accounts.id
     WHERE accounts.code = ${accountCode}`);
-  const rows = (res as unknown as { rows: Array<{ d: string }> }).rows;
+  const rows = mysqlRows<{ d: string | number }>(res);
   return Number(rows[0]?.d ?? 0);
 }
 
@@ -197,9 +198,9 @@ describe('R3-2 actor-scoped idempotency', () => {
     expect([a.statusCode, b.statusCode].sort()).toEqual([200, 201]);
     expect(a.json().order.id).toBe(b.json().order.id);
     const rows = await h.app.db.execute(sql`
-      SELECT count(*)::int AS n FROM reservations
+      SELECT COUNT(*) AS n FROM reservations
       WHERE order_id = ${a.json().order.id} AND status = 'active'`);
-    expect((rows as unknown as { rows: Array<{ n: number }> }).rows[0]!.n).toBe(1);
+    expect(Number(mysqlRows<{ n: string | number }>(rows)[0]!.n)).toBe(1);
   });
 
   it('exact replay after capture + price change → stored result, no reprice', async () => {
@@ -374,7 +375,7 @@ describe('R3-6 late success + reservations TTL/identity/cancel', () => {
     const attempts = await h.app.db.execute(sql`
       SELECT id FROM payment_attempts
       WHERE operation_id = ${opA} AND provider_ref = 'LATE-SUCCESS-1'`);
-    const attemptRows = (attempts as unknown as { rows: unknown[] }).rows;
+    const attemptRows = mysqlRows(attempts);
     expect(attemptRows.length).toBeGreaterThan(0);
   });
 
@@ -425,13 +426,13 @@ describe('R3-6 late success + reservations TTL/identity/cancel', () => {
     const orderId = o.json().order.id;
     const before = await h.app.db.execute(sql`
       SELECT id, status FROM reservations WHERE order_id = ${orderId}`);
-    expect((before as unknown as { rows: unknown[] }).rows.length).toBe(1);
+    expect(mysqlRows(before).length).toBe(1);
 
     const cancel = await post(`/api/checkout/orders/${orderId}/cancel`, buyer1);
     expect(cancel.statusCode).toBe(200);
     const after = await h.app.db.execute(sql`
       SELECT status FROM reservations WHERE order_id = ${orderId}`);
-    const rows = (after as unknown as { rows: Array<{ status: string }> }).rows;
+    const rows = mysqlRows<{ status: string }>(after);
     expect(rows[0]!.status).toBe('released');
     const v = await h.app.db.select().from(variants).where(eq(variants.id, variantB));
     expect(v[0]!.stockReserved).toBe(0);
@@ -452,14 +453,14 @@ describe('R3-6 late success + reservations TTL/identity/cancel', () => {
     );
     const orderId = o.json().order.id;
     await h.app.db.execute(sql`
-      UPDATE reservations SET expires_at = now() - interval '1 minute'
+      UPDATE reservations SET expires_at = DATE_SUB(UTC_TIMESTAMP(), INTERVAL 1 MINUTE)
       WHERE order_id = ${orderId} AND status = 'active'`);
     const expired = await expireReservations(h.app.db);
     expect(expired).toBeGreaterThan(0);
     const rows = await h.app.db.execute(sql`
       SELECT status FROM reservations WHERE order_id = ${orderId}`);
     expect(
-      (rows as unknown as { rows: Array<{ status: string }> }).rows[0]!.status,
+      mysqlRows<{ status: string }>(rows)[0]!.status,
     ).toBe('expired');
     const ord = await h.app.db.select().from(orders).where(eq(orders.id, orderId));
     expect(ord[0]!.status).toBe('cancelled');

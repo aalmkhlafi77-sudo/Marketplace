@@ -380,16 +380,16 @@ describe('P3 — ledger review fixes', () => {
 
   it('journal + outbox are atomic: a failed enqueue rolls the journal back', async () => {
     const before = await journalCount();
-    await h.app.db.execute(
-      sql`CREATE OR REPLACE FUNCTION fail_outbox_fn() RETURNS trigger AS $$
-          BEGIN RAISE EXCEPTION 'forced outbox failure'; END; $$ LANGUAGE plpgsql`,
-    );
-    await h.app.db.execute(
-      sql`CREATE TRIGGER fail_outbox_trg
-          BEFORE INSERT ON outbox_events
-          FOR EACH ROW WHEN (NEW.topic = 'journal.posted')
-          EXECUTE FUNCTION fail_outbox_fn()`,
-    );
+    await h.app.db.execute(sql.raw(`
+      CREATE TRIGGER fail_outbox_trg
+      BEFORE INSERT ON outbox_events
+      FOR EACH ROW
+      BEGIN
+        IF NEW.topic = 'journal.posted' THEN
+          SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'forced outbox failure';
+        END IF;
+      END
+    `));
     try {
       await expect(
         postJournal(h.app.db, {
@@ -403,10 +403,7 @@ describe('P3 — ledger review fixes', () => {
       ).rejects.toThrow();
       expect(await journalCount()).toBe(before); // journal rolled back too
     } finally {
-      await h.app.db.execute(
-        sql`DROP TRIGGER IF EXISTS fail_outbox_trg ON outbox_events`,
-      );
-      await h.app.db.execute(sql`DROP FUNCTION IF EXISTS fail_outbox_fn()`);
+      await h.app.db.execute(sql.raw('DROP TRIGGER IF EXISTS fail_outbox_trg'));
     }
   });
 

@@ -37,11 +37,13 @@ interface Detail {
     contactChannels: InquiryChannel[];
   };
   variants: Array<{
+    id: string;
     sku: string;
     color: string | null;
     size: string | null;
     priceMinor: number | null;
     inStock: boolean | null;
+    attributeValues: Array<{ attributeId: string; name: string; slug: string; value: string; displayType: string; optionMetadata: Record<string, { colorHex?: string; imagePath?: string }> }>;
   }>;
   images: Array<{ path: string; position: number; colorValue: string | null; variantId: string | null }>;
   inquiry: {
@@ -95,7 +97,9 @@ export default function ProductPage() {
   const variant = product.productType === 'variable' ? variants[selected] : variants[0];
   const colorAttribute = product.attributes.find((attribute) => attribute.slug === 'color' && attribute.useInVariants);
   const sizeAttribute = product.attributes.find((attribute) => attribute.slug === 'size' && attribute.useInVariants);
-  const variantDescription = [variant?.color ?? selectedColor, variant?.size ?? selectedSize].filter(Boolean).join(' · ');
+  const activeColor = variant?.color ?? variant?.attributeValues.find((item) => item.slug === 'color')?.value ?? selectedColor;
+  const activeSize = variant?.size ?? variant?.attributeValues.find((item) => item.slug === 'size')?.value ?? selectedSize;
+  const variantDescription = [activeColor, activeSize, ...(variant?.attributeValues ?? []).filter((item) => !(item.slug === 'color' && variant?.color) && !(item.slug === 'size' && variant?.size) && item.slug !== 'color' && item.slug !== 'size').map((item) => `${item.name}: ${item.value}`)].filter(Boolean).join(' · ');
   const variantContext: InquiryContext = {
     productTitle: product.title,
     productSlug: product.slug,
@@ -103,9 +107,10 @@ export default function ProductPage() {
     variantLabel: `${variant?.sku ?? ''}${variantDescription ? `${variant?.sku ? ' — ' : ''}${variantDescription}` : ''}` || undefined,
   };
   const inquiryUrl = buildInquiryUrl(inquiry.channels, variantContext, '', undefined, whatsappTemplate);
-  const colorImages = selectedColor ? images.filter((image) => image.colorValue === selectedColor) : [];
+  const variantImages = variant?.id ? images.filter((image) => image.variantId === variant.id) : [];
+  const colorImages = activeColor ? images.filter((image) => image.colorValue === activeColor && !image.variantId) : [];
   const commonImages = images.filter((image) => !image.colorValue && !image.variantId);
-  const visibleImages = colorImages.length ? colorImages : commonImages.length ? commonImages : images;
+  const visibleImages = variantImages.length ? variantImages : colorImages.length ? colorImages : commonImages.length ? commonImages : images;
   const activeImage = visibleImages[selectedImage] ?? visibleImages[0];
 
   return (
@@ -194,14 +199,15 @@ export default function ProductPage() {
           <legend className="sr-only">اختر خيار المنتج</legend>
           {variants.map((v, i) => (
             <label key={v.sku} className={`variant-choice${i === selected ? ' is-selected' : ''}`}>
-              <input type="radio" name="variant" checked={i === selected} onChange={() => { setSelected(i); if (v.color) { setSelectedColor(v.color); setSelectedImage(0); } if (v.size) setSelectedSize(v.size); }} aria-label={`اختيار ${v.sku}`} />
+              <input type="radio" name="variant" checked={i === selected} onChange={() => { setSelected(i); const color = v.color ?? v.attributeValues.find((item) => item.slug === 'color')?.value; const size = v.size ?? v.attributeValues.find((item) => item.slug === 'size')?.value; if (color) setSelectedColor(color); if (size) setSelectedSize(size); setSelectedImage(0); }} aria-label={`اختيار ${v.sku}`} />
               <span className="variant-choice-check" aria-hidden="true">✓</span>
               <span className="variant-choice-main">
                 <strong className="variant-sku" dir="ltr">{v.sku}</strong>
                 <span className="variant-choice-details">
                   {v.color ? <span className="variant-color">{namedColorSwatch(v.color) && <span className="color-swatch" aria-hidden="true" style={{ backgroundColor: namedColorSwatch(v.color)! }} />}{v.color}</span> : null}
                   {v.size ? <span>{v.size}</span> : null}
-                  {!v.color && !v.size && <span>الخيار الأساسي</span>}
+                  {v.attributeValues.filter((item) => item.slug !== 'color' && item.slug !== 'size').map((item) => <span key={item.attributeId}>{item.displayType === 'color' && item.optionMetadata[item.value]?.colorHex && <i className="attribute-color-swatch" style={{ backgroundColor: item.optionMetadata[item.value]!.colorHex }} />} {item.displayType === 'image' && item.optionMetadata[item.value]?.imagePath && <img className="variant-option-image" src={`/${item.optionMetadata[item.value]!.imagePath}`} alt="" />} {item.name}: {item.value}</span>)}
+                  {!v.color && !v.size && v.attributeValues.length === 0 && <span>الخيار الأساسي</span>}
                 </span>
               </span>
               <span className="variant-choice-end">

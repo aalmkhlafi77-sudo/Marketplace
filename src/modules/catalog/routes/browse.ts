@@ -8,6 +8,7 @@ import {
   exists,
   inArray,
   lte,
+  not,
   or,
   gte,
   sql,
@@ -15,6 +16,7 @@ import {
 import { z } from 'zod';
 import {
   categories,
+  categoryAttributes,
   brands,
   catalogAttributes,
   cities,
@@ -24,6 +26,7 @@ import {
   products,
   stores,
   variants,
+  variantAttributeValues,
 } from '../../../db/schema.mysql.js';
 import { notFound } from '../../../shared/errors.js';
 import { parse } from '../../../shared/validate.js';
@@ -64,7 +67,19 @@ async function buildFilters(app: FastifyInstance, query: ListQuery) {
   const conds = baseConditions();
 
   if (query.q) {
-    conds.push(or(containsLike(products.title, query.q), containsLike(products.description, query.q))!);
+    conds.push(or(
+      containsLike(products.title, query.q),
+      containsLike(products.description, query.q),
+      exists(app.db.select({ one: sql`1` }).from(productAttributeValues).innerJoin(catalogAttributes, eq(productAttributeValues.attributeId, catalogAttributes.id)).where(and(
+        eq(productAttributeValues.productId, products.id), or(eq(catalogAttributes.showOnProduct, true), eq(catalogAttributes.useInFilters, true)), containsLike(productAttributeValues.value, query.q),
+      ))),
+      exists(app.db.select({ one: sql`1` }).from(variants).where(and(
+        eq(variants.productId, products.id), or(containsLike(variants.color, query.q), containsLike(variants.size, query.q)),
+      ))),
+      exists(app.db.select({ one: sql`1` }).from(variantAttributeValues).innerJoin(variants, eq(variantAttributeValues.variantId, variants.id)).innerJoin(catalogAttributes, eq(variantAttributeValues.attributeId, catalogAttributes.id)).where(and(
+        eq(variants.productId, products.id), or(eq(catalogAttributes.showOnProduct, true), eq(catalogAttributes.useInFilters, true)), containsLike(variantAttributeValues.value, query.q),
+      ))),
+    )!);
   }
   if (query.category) {
     const rows = await app.db
@@ -108,17 +123,22 @@ async function buildFilters(app: FastifyInstance, query: ListQuery) {
     attributeGroups.set(attributeSlug, values);
   }
   for (const [attributeSlug, values] of attributeGroups) {
-    conds.push(exists(
-      app.db.select({ one: sql`1` })
-        .from(productAttributeValues)
-        .innerJoin(catalogAttributes, eq(productAttributeValues.attributeId, catalogAttributes.id))
-        .where(and(
-          eq(productAttributeValues.productId, products.id),
-          eq(catalogAttributes.slug, attributeSlug),
-          eq(catalogAttributes.useInFilters, true),
-          inArray(productAttributeValues.value, values),
-        )),
-    ));
+    const applicableAttribute = and(
+      eq(catalogAttributes.slug, attributeSlug),
+      eq(catalogAttributes.useInFilters, true),
+      or(
+        not(exists(app.db.select({ one: sql`1` }).from(categoryAttributes).where(eq(categoryAttributes.attributeId, catalogAttributes.id)))),
+        exists(app.db.select({ one: sql`1` }).from(categoryAttributes).where(and(eq(categoryAttributes.attributeId, catalogAttributes.id), eq(categoryAttributes.categoryId, products.categoryId)))),
+      ),
+    );
+    conds.push(or(
+      exists(app.db.select({ one: sql`1` }).from(productAttributeValues).innerJoin(catalogAttributes, eq(productAttributeValues.attributeId, catalogAttributes.id)).where(and(
+        eq(productAttributeValues.productId, products.id), applicableAttribute, inArray(productAttributeValues.value, values),
+      ))),
+      exists(app.db.select({ one: sql`1` }).from(variantAttributeValues).innerJoin(variants, eq(variantAttributeValues.variantId, variants.id)).innerJoin(catalogAttributes, eq(variantAttributeValues.attributeId, catalogAttributes.id)).where(and(
+        eq(variants.productId, products.id), applicableAttribute, inArray(variantAttributeValues.value, values),
+      ))),
+    )!);
   }
   if (query.city) {
     const rows = await app.db
@@ -146,8 +166,15 @@ async function buildFilters(app: FastifyInstance, query: ListQuery) {
   // Shared-option simple products match their configured color/size attributes;
   // their shared price remains on their single commercial variant.
   const variantConds = [];
-  if (query.color.length) variantConds.push(inArray(variants.color, query.color));
-  if (query.size.length) variantConds.push(inArray(variants.size, query.size));
+  for (const [slug, column, values] of [['color', variants.color, query.color], ['size', variants.size, query.size]] as const) {
+    if (!values.length) continue;
+    variantConds.push(or(
+      inArray(column, values),
+      exists(app.db.select({ one: sql`1` }).from(variantAttributeValues).innerJoin(catalogAttributes, eq(variantAttributeValues.attributeId, catalogAttributes.id)).where(and(
+        eq(variantAttributeValues.variantId, variants.id), eq(catalogAttributes.slug, slug), eq(catalogAttributes.useInFilters, true), inArray(variantAttributeValues.value, values),
+      ))),
+    )!);
+  }
   if (query.priceMin !== undefined) variantConds.push(gte(variants.priceMinor, query.priceMin));
   if (query.priceMax !== undefined) variantConds.push(lte(variants.priceMinor, query.priceMax));
   const hasPriceFilter = query.priceMin !== undefined || query.priceMax !== undefined;
@@ -329,6 +356,7 @@ export function registerBrowseRoutes(app: FastifyInstance): void {
       .from(variants)
       .where(eq(variants.productId, row.product.id))
       .orderBy(asc(variants.position));
+    const variantAttributeRows = variantRows.length ? await app.db.select({ variantId: variantAttributeValues.variantId, value: variantAttributeValues.value, attribute: catalogAttributes }).from(variantAttributeValues).innerJoin(catalogAttributes, eq(variantAttributeValues.attributeId, catalogAttributes.id)).where(inArray(variantAttributeValues.variantId, variantRows.map((variant) => variant.id))).orderBy(asc(catalogAttributes.name)) : [];
     const imageRows = await app.db
       .select()
       .from(productImages)
@@ -374,6 +402,7 @@ export function registerBrowseRoutes(app: FastifyInstance): void {
         contactChannels: row.store.contactChannels,
       },
       variants: variantRows.map((v) => ({
+        id: v.id,
         sku: v.sku,
         color: v.color,
         size: v.size,
@@ -383,6 +412,7 @@ export function registerBrowseRoutes(app: FastifyInstance): void {
             v.stockReserved !== null &&
             v.stockOnHand - v.stockReserved > 0
           : null,
+        attributeValues: variantAttributeRows.filter((item) => item.variantId === v.id).map(({ value, attribute }) => ({ attributeId: attribute.id, name: attribute.name, slug: attribute.slug, value, displayType: attribute.displayType, optionMetadata: attribute.optionMetadata })),
       })),
       images: imageRows.map((i) => ({ path: i.path, position: i.position, colorValue: i.colorValue, variantId: i.variantId })),
       inquiry: {

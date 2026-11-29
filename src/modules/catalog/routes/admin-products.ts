@@ -16,6 +16,7 @@ import {
   reservations,
   stores,
   variants,
+  variantAttributeValues,
 } from '../../../db/schema.mysql.js';
 import { badRequest, conflict, notFound } from '../../../shared/errors.js';
 import { parse } from '../../../shared/validate.js';
@@ -29,6 +30,7 @@ import { containsLike } from '../../../server/mysql-search.js';
 import { assertAvailabilityState, assertStoreCanPublish, assertVariantStock, type AvailabilityState } from '../product-rules.js';
 
 const id = z.string().uuid();
+const variantAttributeValueSchema = z.object({ attributeId: id, value: z.string().trim().min(1).max(500) });
 const variantSchema = z.object({
   id: id.optional(),
   sku: z.string().trim().min(1).max(64),
@@ -36,6 +38,7 @@ const variantSchema = z.object({
   size: z.string().trim().min(1).max(60).nullish(),
   priceMinor: z.number().int().min(0).max(9_000_000_000),
   stockOnHand: z.number().int().min(0).max(1_000_000_000).nullish().optional(),
+  attributeValues: z.array(variantAttributeValueSchema).max(20).default([]),
 });
 const attributeValueSchema = z.object({ attributeId: id, value: z.string().trim().min(1).max(500) });
 const productFields = z.object({
@@ -63,6 +66,17 @@ const productInput = productFields.superRefine((value, ctx) => {
   }
   if (new Set(value.variants.map((variant) => variant.sku)).size !== value.variants.length) {
     ctx.addIssue({ code: 'custom', path: ['variants'], message: 'Variant SKUs must be unique per product.' });
+  }
+  value.variants.forEach((variant, index) => {
+    const attributeIds = variant.attributeValues.map((entry) => entry.attributeId);
+    if (new Set(attributeIds).size !== attributeIds.length) ctx.addIssue({ code: 'custom', path: ['variants', index, 'attributeValues'], message: 'A variant can have only one value per attribute.' });
+  });
+  const combinationKeys = value.variants.map((variant) => JSON.stringify([
+    ...(variant.color ? [['color', variant.color]] : []), ...(variant.size ? [['size', variant.size]] : []),
+    ...variant.attributeValues.map((entry) => [entry.attributeId, entry.value]),
+  ].sort(([a], [b]) => String(a).localeCompare(String(b)))));
+  if (new Set(combinationKeys).size !== combinationKeys.length) {
+    ctx.addIssue({ code: 'custom', path: ['variants'], message: 'Variant attribute combinations must be unique.' });
   }
   const attributePairs = value.attributeValues.map((attribute) => `${attribute.attributeId}:${attribute.value}`);
   if (new Set(attributePairs).size !== attributePairs.length) {
@@ -153,6 +167,15 @@ async function validateAttributes(app: FastifyInstance, values: Array<{ attribut
     if (attribute.valueType === 'select' && !attribute.options.includes(value)) throw badRequest('INVALID_ATTRIBUTE_VALUE', `${attribute.name} must use one of its configured options`);
   }
 }
+async function validateVariantAttributes(app: FastifyInstance, variantsInput: Array<z.infer<typeof variantSchema>>) {
+  const values = variantsInput.flatMap((variant) => variant.attributeValues);
+  await validateAttributes(app, values);
+  const attributeIds = [...new Set(values.map((item) => item.attributeId))];
+  if (!attributeIds.length) return;
+  const rows = await app.db.select().from(catalogAttributes).where(inArray(catalogAttributes.id, attributeIds));
+  if (rows.some((attribute) => !attribute.useInVariants)) throw badRequest('ATTRIBUTE_NOT_VARIANT', 'variant dimensions must be marked for variant use');
+}
+
 function productValues(input: z.infer<typeof productInput>, slug: string) {
   return {
     storeId: input.storeId,
@@ -218,12 +241,13 @@ export function registerAdminProductRoutes(app: FastifyInstance): void {
     const row = rows[0];
     if (!row) throw notFound('PRODUCT_NOT_FOUND', 'product not found');
     const variantRows = await app.db.select().from(variants).where(eq(variants.productId, productId)).orderBy(asc(variants.position));
+    const variantValueRows = variantRows.length ? await app.db.select().from(variantAttributeValues).where(inArray(variantAttributeValues.variantId, variantRows.map((item) => item.id))) : [];
     const imageRows = await app.db.select().from(productImages).where(eq(productImages.productId, productId)).orderBy(asc(productImages.position));
     const attributeRows = await app.db.select({ value: productAttributeValues, attribute: catalogAttributes })
       .from(productAttributeValues).innerJoin(catalogAttributes, eq(productAttributeValues.attributeId, catalogAttributes.id))
       .where(eq(productAttributeValues.productId, productId)).orderBy(asc(catalogAttributes.name));
     return {
-      product: { ...row.product, store: { name: row.storeName, slug: row.storeSlug }, variants: variantRows, images: imageRows,
+      product: { ...row.product, store: { name: row.storeName, slug: row.storeSlug }, variants: variantRows.map((variant) => ({ ...variant, attributeValues: variantValueRows.filter((item) => item.variantId === variant.id).map(({ attributeId, value }) => ({ attributeId, value })) })), images: imageRows,
         attributeValues: attributeRows.map(({ value, attribute }) => ({ attributeId: attribute.id, name: attribute.name, valueType: attribute.valueType, options: attribute.options, value: value.value })) },
     };
   });
@@ -236,6 +260,7 @@ export function registerAdminProductRoutes(app: FastifyInstance): void {
     assertAvailabilityState(profile, input.availabilityState as AvailabilityState);
     await assertReferences(app, input);
     await validateAttributes(app, input.attributeValues);
+    await validateVariantAttributes(app, input.variants);
     const store = (await app.db.select().from(stores).where(eq(stores.id, input.storeId)).limit(1))[0]!;
     if (input.editorialStatus === 'published') assertStoreCanPublish(store.status);
     const stocks = input.variants.map((variant) => assertVariantStock(profile, variant.stockOnHand));
@@ -247,6 +272,8 @@ export function registerAdminProductRoutes(app: FastifyInstance): void {
           productId: product!.id, sku: variant.sku, color: variant.color ?? null, size: variant.size ?? null,
           priceMinor: variant.priceMinor, stockOnHand: stocks[position] ?? null, stockReserved: stocks[position] === null ? null : 0, position,
         })));
+        const variantValueRows = variantRows.flatMap((variant, index) => input.variants[index]!.attributeValues.map((item) => ({ variantId: variant.id, ...item })));
+        if (variantValueRows.length) await tx.insert(variantAttributeValues).values(variantValueRows);
         if (input.attributeValues.length) await tx.insert(productAttributeValues).values(input.attributeValues.map((value) => ({ productId: product!.id, ...value })));
         return { product: product!, variants: variantRows };
       });
@@ -264,12 +291,14 @@ export function registerAdminProductRoutes(app: FastifyInstance): void {
     const current = existingRows[0];
     if (!current) throw notFound('PRODUCT_NOT_FOUND', 'product not found');
     const currentVariants = await app.db.select().from(variants).where(eq(variants.productId, productId)).orderBy(asc(variants.position));
+    const currentVariantValues = currentVariants.length ? await app.db.select().from(variantAttributeValues).where(inArray(variantAttributeValues.variantId, currentVariants.map((item) => item.id))) : [];
+    const currentVariantsWithValues = currentVariants.map((variant) => ({ ...variant, attributeValues: currentVariantValues.filter((item) => item.variantId === variant.id).map(({ attributeId, value }) => ({ attributeId, value })) }));
     const currentAttributes = await app.db.select().from(productAttributeValues).where(eq(productAttributeValues.productId, productId));
     const merged = parse(productInput, {
       ...current,
       ...patch,
       slug: patch.slug ?? current.slug,
-      variants: patch.variants ?? currentVariants,
+      variants: patch.variants ?? currentVariantsWithValues,
       attributeValues: patch.attributeValues ?? currentAttributes,
     });
     const profile = await getProfile(app.db);
@@ -277,6 +306,11 @@ export function registerAdminProductRoutes(app: FastifyInstance): void {
     assertAvailabilityState(profile, merged.availabilityState as AvailabilityState);
     await assertReferences(app, merged);
     await validateAttributes(app, merged.attributeValues);
+    await validateVariantAttributes(app, merged.variants);
+    const currentVariantIds = new Set(currentVariants.map((variant) => variant.id));
+    if (merged.variants.some((variant) => variant.id && !currentVariantIds.has(variant.id))) throw badRequest('INVALID_VARIANT_ID', 'variant id does not belong to this product');
+    const variantIds = merged.variants.flatMap((variant) => variant.id ? [variant.id] : []);
+    if (new Set(variantIds).size !== variantIds.length) throw badRequest('DUPLICATE_VARIANT_ID', 'variant ids must be unique');
     const store = (await app.db.select().from(stores).where(eq(stores.id, merged.storeId)).limit(1))[0]!;
     if (merged.editorialStatus === 'published') assertStoreCanPublish(store.status);
     const stocks = merged.variants.map((variant) => assertVariantStock(profile, variant.stockOnHand));
@@ -293,11 +327,25 @@ export function registerAdminProductRoutes(app: FastifyInstance): void {
         const [product] = await updateAndFetch(tx, products, productValues(merged, merged.slug ?? current.slug), eq(products.id, productId));
         let variantRows = currentVariants;
         if (patch.variants) {
-          await tx.delete(variants).where(eq(variants.productId, productId));
-          variantRows = await insertAndFetch(tx, variants, merged.variants.map((variant, position) => ({
-            productId, sku: variant.sku, color: variant.color ?? null, size: variant.size ?? null,
-            priceMinor: variant.priceMinor, stockOnHand: stocks[position] ?? null, stockReserved: stocks[position] === null ? null : 0, position,
-          })));
+          const retainedIds = new Set(merged.variants.flatMap((variant) => variant.id ? [variant.id] : []));
+          const removedIds = currentVariants.filter((variant) => !retainedIds.has(variant.id)).map((variant) => variant.id);
+          if (removedIds.length) await tx.delete(variants).where(inArray(variants.id, removedIds));
+          variantRows = [];
+          for (let position = 0; position < merged.variants.length; position += 1) {
+            const variant = merged.variants[position]!;
+            const values = { sku: variant.sku, color: variant.color ?? null, size: variant.size ?? null, priceMinor: variant.priceMinor, stockOnHand: stocks[position] ?? null, stockReserved: stocks[position] === null ? null : 0, position };
+            let saved;
+            if (variant.id) {
+              await tx.update(variants).set(values).where(and(eq(variants.id, variant.id), eq(variants.productId, productId)));
+              saved = currentVariants.find((item) => item.id === variant.id)!;
+            } else {
+              const [inserted] = await insertAndFetch(tx, variants, { productId, ...values });
+              saved = inserted!;
+            }
+            variantRows.push({ ...saved, ...values });
+            await tx.delete(variantAttributeValues).where(eq(variantAttributeValues.variantId, saved.id));
+            if (variant.attributeValues.length) await tx.insert(variantAttributeValues).values(variant.attributeValues.map((item) => ({ variantId: saved.id, ...item })));
+          }
         }
         if (patch.attributeValues) {
           await tx.delete(productAttributeValues).where(eq(productAttributeValues.productId, productId));
@@ -338,18 +386,23 @@ export function registerAdminProductRoutes(app: FastifyInstance): void {
     const { id: productId } = req.params as { id: string };
     const product = (await app.db.select({ id: products.id }).from(products).where(eq(products.id, productId)).limit(1))[0];
     if (!product) throw notFound('PRODUCT_NOT_FOUND', 'product not found');
-    const { colorValue } = req.query as { colorValue?: string };
+    const { colorValue, variantId } = req.query as { colorValue?: string; variantId?: string };
+    if (colorValue && colorValue.length > 80) throw badRequest('INVALID_COLOR_OPTION', 'color option is too long');
+    if (variantId) {
+      const variant = await app.db.select({ id: variants.id }).from(variants).where(and(eq(variants.id, variantId), eq(variants.productId, productId))).limit(1);
+      if (!variant[0]) throw badRequest('INVALID_VARIANT_ID', 'image variant must belong to this product');
+    }
     if (colorValue) {
-      if (colorValue.length > 80) throw badRequest('INVALID_COLOR_OPTION', 'color option is too long');
-      const color = await app.db.select({ value: productAttributeValues.value }).from(productAttributeValues).innerJoin(catalogAttributes, eq(productAttributeValues.attributeId, catalogAttributes.id)).where(and(eq(productAttributeValues.productId, productId), eq(catalogAttributes.slug, 'color'), eq(productAttributeValues.value, colorValue))).limit(1);
-      if (!color[0]) throw badRequest('INVALID_COLOR_OPTION', 'image color must be one of the product color options');
+      const sharedColor = await app.db.select({ value: productAttributeValues.value }).from(productAttributeValues).innerJoin(catalogAttributes, eq(productAttributeValues.attributeId, catalogAttributes.id)).where(and(eq(productAttributeValues.productId, productId), eq(catalogAttributes.slug, 'color'), eq(productAttributeValues.value, colorValue))).limit(1);
+      const variantColor = variantId ? await app.db.select({ id: variants.id }).from(variants).where(and(eq(variants.id, variantId), eq(variants.productId, productId), eq(variants.color, colorValue))).limit(1) : [];
+      if (!sharedColor[0] && !variantColor[0]) throw badRequest('INVALID_COLOR_OPTION', 'image color must be one of the product color options');
     }
     const current = await app.db.select({ id: productImages.id }).from(productImages).where(eq(productImages.productId, productId));
     if (current.length >= 8) throw conflict('TOO_MANY_IMAGES', 'at most 8 images per product');
     const image = await saveProductImage(req);
     try {
       const row = await app.db.transaction(async (tx) => {
-        const [inserted] = await insertAndFetch(tx, productImages, { productId, ...image, colorValue: colorValue ?? null, position: current.length });
+        const [inserted] = await insertAndFetch(tx, productImages, { productId, ...image, colorValue: colorValue ?? null, variantId: variantId ?? null, position: current.length });
         await writeAudit(tx, { actorUserId: auth.user.id, action: 'admin.product.image_uploaded', entity: 'product_image', entityId: inserted!.id, details: { productId, bytes: image.byteSize, sha256: image.sha256 }, ip: auditIp(req) });
         return inserted!;
       });

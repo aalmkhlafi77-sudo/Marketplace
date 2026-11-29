@@ -1006,7 +1006,8 @@ a.admin-nav-link:hover { transform: translateX(-2px); }
 .variant-choice.is-selected .variant-choice-check { border-color: var(--brand); background: var(--brand); color: #fff; }
 .variant-choice-main { display: grid; min-width: 0; gap: 7px; }
 .variant-sku { overflow: hidden; color: var(--ink); font-size: .86rem; text-overflow: ellipsis; white-space: nowrap; }
-.variant-choice-details { display: flex; flex-wrap: wrap; gap: 5px 12px; color: var(--muted); font-size: .78rem; }
+.variant-choice-details { display: flex; flex-wrap: wrap; gap: 5px 12px; color: var(--muted); font-size: .78rem; align-items: center; }
+.variant-option-image { width: 24px; height: 24px; object-fit: cover; border-radius: 5px; vertical-align: middle; }
 .variant-choice-end { display: grid; justify-items: end; gap: 8px; }
 .variant-choice-price { color: var(--brand-dark); font-size: .84rem; white-space: nowrap; }
 .product-detail > h2 { margin-top: 32px; }

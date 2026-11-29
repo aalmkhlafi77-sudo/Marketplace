@@ -274,6 +274,20 @@ export const variants = mysqlTable(
 );
 
 /** Storefront presentation revisions are isolated from catalog and operating rules. */
+export const variantAttributeValues = mysqlTable(
+  'variant_attribute_values',
+  {
+    variantId: varchar('variant_id', { length: 36 }).notNull().references(() => variants.id, { onDelete: 'cascade' }),
+    attributeId: varchar('attribute_id', { length: 36 }).notNull().references(() => catalogAttributes.id, { onDelete: 'restrict' }),
+    value: varchar('value', { length: 500 }).notNull(),
+    createdAt: datetime('created_at', { mode: 'date', fsp: 3 }).notNull().default(sql`CURRENT_TIMESTAMP(3)`),
+  },
+  (t) => ({
+    pk: primaryKey({ columns: [t.variantId, t.attributeId] }),
+    attributeValueIdx: index('variant_attribute_values_filter_idx').on(t.attributeId, t.value, t.variantId),
+  }),
+);
+
 export const storefrontCustomizationRevisions = mysqlTable(
   'storefront_customization_revisions',
   {

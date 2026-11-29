@@ -140,10 +140,10 @@ describe('M02 admin catalog management', () => {
         storeId, title: 'سجادة متغيرة', slug: 'admin-variable-rug', categoryId, brandId, unitId,
         productType: 'variable', showPrice: false, availabilityState: 'coming_soon', editorialStatus: 'published',
         variants: [
-          { sku: 'VAR-RUG-1', color: 'أحمر', size: 'صغير', priceMinor: 1000 },
-          { sku: 'VAR-RUG-2', color: 'أزرق', size: 'كبير', priceMinor: 2000 },
+          { sku: 'VAR-RUG-1', color: 'أحمر', size: 'صغير', priceMinor: 1000, attributeValues: [{ attributeId, value: 'يدوي' }] },
+          { sku: 'VAR-RUG-2', color: 'أزرق', size: 'كبير', priceMinor: 2000, attributeValues: [{ attributeId, value: 'آلي' }] },
         ],
-        attributeValues: [{ attributeId, value: 'يدوي' }, { attributeId, value: 'آلي' }],
+        attributeValues: [],
       },
     });
     expect(variable.statusCode).toBe(201);
@@ -153,11 +153,20 @@ describe('M02 admin catalog management', () => {
     expect(detail.statusCode).toBe(200);
     expect(detail.json().product.productType).toBe('variable');
     expect(detail.json().product.showPrice).toBe(false);
-    expect(detail.json().product.attributeValues.map((item: { value: string }) => item.value).sort()).toEqual(['آلي', 'يدوي']);
+    expect(detail.json().product.attributeValues).toEqual([]);
+    expect(detail.json().product.variants.map((item: { attributeValues: Array<{ value: string }> }) => item.attributeValues[0]?.value).sort()).toEqual(['آلي', 'يدوي']);
+    const variantImage = multipartFile('file', 'variant-rug.png', 'image/png', PNG_BYTES);
+    const variantImageResponse = await h.app.inject({ method: 'POST', url: `/api/admin/products/${productId}/images?variantId=${detail.json().product.variants[0].id}`, headers: { ...variantImage.headers, cookie: world.adminCookie }, payload: variantImage.payload });
+    expect(variantImageResponse.statusCode).toBe(201);
+    expect(variantImageResponse.json().image.variantId).toBe(detail.json().product.variants[0].id);
     const hiddenDetail = await h.app.inject({ method: 'GET', url: '/api/products/admin-variable-rug' });
     expect(hiddenDetail.statusCode).toBe(200);
     expect(hiddenDetail.json().product.showPrice).toBe(false);
     expect(hiddenDetail.json().variants[0].priceMinor).toBeNull();
+    expect(hiddenDetail.json().variants.find((item: { id: string }) => item.id === detail.json().product.variants[0].id).attributeValues[0].value).toBeTruthy();
+    expect(hiddenDetail.json().images.find((item: { variantId: string }) => item.variantId === detail.json().product.variants[0].id)).toBeTruthy();
+    const usageSearch = await h.app.inject({ method: 'GET', url: `/api/products?q=${encodeURIComponent('يدوي')}` });
+    expect(usageSearch.json().items.map((item: { slug: string }) => item.slug)).toContain('admin-variable-rug');
     const hiddenBrowse = await h.app.inject({ method: 'GET', url: '/api/products?brand=demo-brand' });
     expect(hiddenBrowse.json().items.find((item: { slug: string }) => item.slug === 'admin-variable-rug')).toMatchObject({ showPrice: false, priceMin: null, priceMax: null });
     const attributeFilter = await h.app.inject({ method: 'GET', url: `/api/products?attribute=${encodeURIComponent('weave:يدوي')}&attribute=${encodeURIComponent('weave:آلي')}` });
@@ -169,6 +178,15 @@ describe('M02 admin catalog management', () => {
     });
     expect(badValue.statusCode).toBe(400);
     expect(badValue.json().error.code).toBe('INVALID_ATTRIBUTE_VALUE');
+
+    const variantUpdate = await h.app.inject({ method: 'PATCH', url: `/api/admin/products/${productId}`, headers: { cookie: world.adminCookie }, payload: { variants: detail.json().product.variants.map((item: { id: string; sku: string; color: string | null; size: string | null; priceMinor: number; attributeValues: Array<{ attributeId: string; value: string }> }, index: number) => ({ id: item.id, sku: item.sku, color: item.color, size: item.size, priceMinor: index === 0 ? 1250 : item.priceMinor, attributeValues: item.attributeValues })) } });
+    expect(variantUpdate.statusCode).toBe(200);
+    const updatedVariantDetail = await h.app.inject({ method: 'GET', url: `/api/admin/products/${productId}`, headers: { cookie: world.adminCookie } });
+    expect(updatedVariantDetail.json().product.variants[0].id).toBe(detail.json().product.variants[0].id);
+    expect(updatedVariantDetail.json().product.variants[0].priceMinor).toBe(1250);
+    expect(updatedVariantDetail.json().product.variants[0].attributeValues[0].value).toBe(detail.json().product.variants[0].attributeValues[0].value);
+    const afterVariantEdit = await h.app.inject({ method: 'GET', url: '/api/products/admin-variable-rug' });
+    expect(afterVariantEdit.json().images.find((item: { variantId: string }) => item.variantId === detail.json().product.variants[0].id)).toBeTruthy();
 
     const list = await h.app.inject({
       method: 'GET', url: `/api/admin/products?q=${encodeURIComponent('سجادة')}&brand=${brandId}&editorialStatus=published`,

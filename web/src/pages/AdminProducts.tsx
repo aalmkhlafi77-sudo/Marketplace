@@ -7,7 +7,7 @@ import { formatNumber } from '../lib/catalog';
 interface Lookup { id: string; name: string; slug: string; imagePath?: string | null; logoPath?: string | null; symbol?: string }
 interface AttributeLookup extends Lookup { valueType: 'text' | 'number' | 'boolean' | 'select'; options: string[]; displayType: 'select' | 'buttons' | 'color' | 'image'; showOnProduct: boolean; useInFilters: boolean; useInVariants: boolean; swatchSize: string; optionMetadata: Record<string, { colorHex?: string; imagePath?: string }>; categoryIds: string[] }
 interface StoreLookup { id: string; name: string; slug: string; status: string }
-interface VariantForm { sku: string; color: string; size: string; priceMajor: string; stockOnHand: string }
+interface VariantForm { id?: string; sku: string; color: string; size: string; priceMajor: string; stockOnHand: string; attributeValues: Record<string, string> }
 type ImageRecord = { id: string; path: string; position: number; colorValue?: string | null; variantId?: string | null };
 interface ProductForm {
   storeId: string; title: string; slug: string; description: string; categoryId: string; brandId: string; unitId: string;
@@ -16,10 +16,10 @@ interface ProductForm {
 }
 type AdminProduct = Omit<ProductForm, 'variants'> & {
   id: string; updatedAt: string; store: StoreLookup; categoryName: string | null; brandName: string | null;
-  variants: Array<{ id: string; sku: string; color: string | null; size: string | null; priceMinor: number; stockOnHand: number | null }>;
+  variants: Array<{ id: string; sku: string; color: string | null; size: string | null; priceMinor: number; stockOnHand: number | null; attributeValues?: Array<{ attributeId: string; value: string }> }>;
 };
 
-const newVariant = (): VariantForm => ({ sku: '', color: '', size: '', priceMajor: '0.00', stockOnHand: '' });
+const newVariant = (): VariantForm => ({ sku: '', color: '', size: '', priceMajor: '0.00', stockOnHand: '', attributeValues: {} });
 
 const newProduct = (): ProductForm => ({
   storeId: '', title: '', slug: '', description: '', categoryId: '', brandId: '', unitId: '',
@@ -44,6 +44,8 @@ export default function AdminProducts() {
   const [attributes, setAttributes] = useState<AttributeLookup[]>([]);
   const [availabilityMode, setAvailabilityMode] = useState('catalog');
   const [currency, setCurrency] = useState('SAR');
+  const [bulkPriceMajor, setBulkPriceMajor] = useState('');
+  const [bulkStockOnHand, setBulkStockOnHand] = useState('');
   const [form, setForm] = useState<ProductForm>(newProduct());
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'details' | 'options' | 'media'>('details');
@@ -55,6 +57,7 @@ export default function AdminProducts() {
   const [saving, setSaving] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [imageColorValue, setImageColorValue] = useState('');
+  const [imageVariantId, setImageVariantId] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
@@ -109,8 +112,9 @@ export default function AdminProducts() {
         categoryId: product.categoryId ?? '', brandId: product.brandId ?? '', unitId: product.unitId ?? '',
         productType: product.productType, showPrice: product.showPrice, availabilityState: product.availabilityState,
         editorialStatus: product.editorialStatus, variants: product.variants.map((variant) => ({
-          sku: variant.sku, color: variant.color ?? '', size: variant.size ?? '', priceMajor: minorToMajor(variant.priceMinor),
+          id: variant.id, sku: variant.sku, color: variant.color ?? '', size: variant.size ?? '', priceMajor: minorToMajor(variant.priceMinor),
           stockOnHand: variant.stockOnHand === null ? '' : String(variant.stockOnHand),
+          attributeValues: Object.fromEntries((variant.attributeValues ?? []).map((item) => [item.attributeId, item.value])),
         })), attributeValues: values, images: product.images,
       });
     } catch (cause) { setError((cause as Error).message || 'تعذر تحميل المنتج.'); }
@@ -118,6 +122,29 @@ export default function AdminProducts() {
 
   function updateForm<K extends keyof ProductForm>(key: K, value: ProductForm[K]) {
     setForm((current) => ({ ...current, [key]: value }));
+  }
+
+  function generateVariantCombinations() {
+    const dimensions = attributes.filter((attribute) => attribute.useInVariants && (form.attributeValues[attribute.id]?.length ?? 0) > 0);
+    if (!dimensions.length) { setError('اختر قيماً لسمة واحدة على الأقل، وفعّل استخدامها في المتغيرات.'); return; }
+    const combinations = dimensions.reduce<Array<Record<string, string>>>((all, attribute) => all.flatMap((current) => (form.attributeValues[attribute.id] ?? []).map((value) => ({ ...current, [attribute.id]: value }))), [{}]);
+    if (combinations.length < 2) { setError('يلزم توليد تركيبتين مختلفتين على الأقل للمنتج المتغير.'); return; }
+    if (combinations.length > 20) { setError(`تنتج السمات ${combinations.length} تركيبة. قلّل القيم إلى 20 تركيبة أو أقل.`); return; }
+    const base = form.variants[0] ?? newVariant();
+    const prefix = slugFromTitle(form.title) || 'variant';
+    const generated = combinations.map((combination, index) => {
+      const colorEntry = dimensions.find((attribute) => attribute.slug === 'color');
+      const sizeEntry = dimensions.find((attribute) => attribute.slug === 'size');
+      return { ...newVariant(), sku: `${prefix}-${index + 1}`.slice(0, 64), color: colorEntry ? combination[colorEntry.id] ?? '' : '', size: sizeEntry ? combination[sizeEntry.id] ?? '' : '', priceMajor: base.priceMajor, stockOnHand: base.stockOnHand, attributeValues: combination };
+    });
+    updateForm('productType', 'variable');
+    updateForm('variants', generated);
+    setError(null); setNotice(`وُلّدت ${generated.length} تركيبة من القيم المختارة. احذف أي تركيبة غير مطلوبة أو عدّلها قبل الحفظ.`);
+  }
+  function applyBulkVariantEdit() {
+    if (!bulkPriceMajor && !(availabilityMode === 'quantity' && bulkStockOnHand !== '')) { setError('أدخل سعراً أو كمية لتطبيق التعديل الجماعي.'); return; }
+    setForm((current) => ({ ...current, variants: current.variants.map((variant) => ({ ...variant, ...(bulkPriceMajor ? { priceMajor: bulkPriceMajor } : {}), ...(availabilityMode === 'quantity' && bulkStockOnHand !== '' ? { stockOnHand: bulkStockOnHand } : {}) })) }));
+    setNotice('طُبّق التعديل الجماعي على المتغيرات الظاهرة.'); setError(null);
   }
 
   function changeType(type: 'simple' | 'variable') {
@@ -141,8 +168,8 @@ export default function AdminProducts() {
         description: form.description, categoryId: form.categoryId || null, brandId: form.brandId || null, unitId: form.unitId || null,
         productType: form.productType, showPrice: form.showPrice, availabilityState: form.availabilityState,
         ...(!selectedId ? { editorialStatus: 'draft' as const } : {}),
-        variants: form.variants.map((variant) => ({ sku: variant.sku.trim(), color: variant.color || null, size: variant.size || null,
-          priceMinor: majorToMinor(variant.priceMajor), ...(availabilityMode === 'quantity' ? { stockOnHand: Number(variant.stockOnHand) } : {}) })),
+        variants: form.variants.map((variant) => ({ ...(variant.id ? { id: variant.id } : {}), sku: variant.sku.trim(), color: variant.color || null, size: variant.size || null,
+          priceMinor: majorToMinor(variant.priceMajor), attributeValues: Object.entries(variant.attributeValues).filter(([, value]) => value).map(([attributeId, value]) => ({ attributeId, value })), ...(availabilityMode === 'quantity' ? { stockOnHand: Number(variant.stockOnHand) } : {}) })),
         attributeValues: Object.entries(form.attributeValues).flatMap(([attributeId, values]) => values.filter(Boolean).map((value) => ({ attributeId, value }))),
       };
       const result = await api<{ product: { id: string } }>(selectedId ? 'PATCH' : 'POST', selectedId ? `/api/admin/products/${selectedId}` : '/api/admin/products', payload);
@@ -181,8 +208,11 @@ export default function AdminProducts() {
     setError(null);
     setNotice(null);
     try {
-      const colorQuery = imageColorValue ? `?colorValue=${encodeURIComponent(imageColorValue)}` : '';
-      await uploadFile(`/api/admin/products/${selectedId}/images${colorQuery}`, file);
+      const params = new URLSearchParams();
+      if (imageColorValue) params.set('colorValue', imageColorValue);
+      if (imageVariantId) params.set('variantId', imageVariantId);
+      const imageQuery = params.size ? `?${params.toString()}` : '';
+      await uploadFile(`/api/admin/products/${selectedId}/images${imageQuery}`, file);
       setNotice('تمت إضافة الصورة إلى المعرض.');
       await loadProduct(selectedId);
     } catch {
@@ -238,12 +268,14 @@ export default function AdminProducts() {
           </div>}
           {activeTab === 'options' && <div id="admin-product-panel-options" role="tabpanel" aria-labelledby="admin-product-tab-options" tabIndex={0}>
             <div className="admin-product-switches"><fieldset><legend>نوع المنتج</legend><label><input type="radio" checked={form.productType === 'simple'} onChange={() => changeType('simple')} /> بسيط (خيار واحد)</label><label><input type="radio" checked={form.productType === 'variable'} onChange={() => changeType('variable')} /> متغير (خياران أو أكثر)</label></fieldset></div>
-            <section className="admin-variant-editor"><div className="section-heading"><h3>{form.productType === 'variable' ? 'خيارات المنتج وأسعارها' : 'سعر المنتج ورمزه'}</h3>{form.productType === 'variable' && <button className="button button-outline" type="button" onClick={() => updateForm('variants', [...form.variants, newVariant()])}>إضافة متغير</button>}</div>
+            <section className="admin-variant-editor"><div className="section-heading"><h3>{form.productType === 'variable' ? 'خيارات المنتج وأسعارها' : 'سعر المنتج ورمزه'}</h3><div className="button-row">{form.productType === 'variable' && <><button className="button button-outline" type="button" onClick={generateVariantCombinations}>توليد التركيبات من السمات</button><button className="button button-outline" type="button" onClick={() => updateForm('variants', [...form.variants, newVariant()])}>إضافة متغير</button></>}</div></div>
+              {form.productType === 'variable' && <div className="admin-form-grid"><label>تعديل جماعي للسعر ({currency})<input type="text" inputMode="decimal" value={bulkPriceMajor} onChange={(event) => setBulkPriceMajor(event.target.value)} placeholder="اتركه فارغاً لعدم التغيير" /></label>{availabilityMode === 'quantity' && <label>تعديل جماعي للمخزون<input type="number" min="0" step="1" value={bulkStockOnHand} onChange={(event) => setBulkStockOnHand(event.target.value)} placeholder="اتركه فارغاً لعدم التغيير" /></label>}<button className="button button-outline" type="button" onClick={applyBulkVariantEdit}>تطبيق على جميع التركيبات</button></div>}
               {form.variants.map((variant, index) => <div className="admin-variant-row" key={index}>
                 <label>رمز SKU<input required maxLength={64} dir="ltr" value={variant.sku} onChange={(event) => updateVariant(index, 'sku', event.target.value)} /></label>
                 {form.productType === 'variable' && <>
                   <label>اللون (اختياري)<input value={variant.color} onChange={(event) => updateVariant(index, 'color', event.target.value)} /></label>
                   <label>المقاس (اختياري)<input value={variant.size} onChange={(event) => updateVariant(index, 'size', event.target.value)} /></label>
+                  {attributes.filter((attribute) => attribute.useInVariants && (!form.categoryId || !attribute.categoryIds.length || attribute.categoryIds.includes(form.categoryId))).map((attribute) => <label key={attribute.id}>{attribute.name}<select value={variant.attributeValues[attribute.id] ?? ''} onChange={(event) => setForm((current) => ({ ...current, variants: current.variants.map((item, itemIndex) => itemIndex === index ? { ...item, attributeValues: { ...item.attributeValues, [attribute.id]: event.target.value } } : item) }))}><option value="">اختر {attribute.name}</option>{(form.attributeValues[attribute.id] ?? []).map((value) => <option key={value} value={value}>{value}</option>)}</select></label>)}
                 </>}
                 <label>السعر ({currency})<input required type="text" inputMode="decimal" pattern="[0-9]+(?:\.[0-9]{1,2})?" dir="ltr" placeholder="125.50" value={variant.priceMajor} onChange={(event) => updateVariant(index, 'priceMajor', event.target.value)} /><small>أدخل المبلغ الرئيسي؛ يُحوّل بدقة إلى أصغر وحدة دون حساب عشري عائم.</small></label>
                 {availabilityMode === 'quantity' && <label>المخزون الأولي<input required type="number" min="0" step="1" value={variant.stockOnHand} onChange={(event) => updateVariant(index, 'stockOnHand', event.target.value)} /></label>}
@@ -263,7 +295,8 @@ export default function AdminProducts() {
             })}</div></section> : <p className="muted">أنشئ سمات من صفحة إدارة السمات لتظهر هنا.</p>}
           </div>}
           {activeTab === 'media' && <div id="admin-product-panel-media" role="tabpanel" aria-labelledby="admin-product-tab-media" tabIndex={0}>{selectedId ? <section className="admin-media-editor"><div className="section-heading"><div><h3>معرض صور المنتج</h3><p className="muted small">حتى 8 صور بصيغ PNG أو JPEG أو WebP، بحد أقصى 5 ميغابايت للصورة.</p></div><span className="media-count">{formatNumber(form.images.length)} / 8 صور</span></div>
-            {attributes.find((attribute) => attribute.slug === 'color' && attribute.useInVariants) && <label className="form-field">ربط الصورة باللون<select value={imageColorValue} onChange={(event) => setImageColorValue(event.target.value)}><option value="">صورة عامة لكل الألوان</option>{(form.attributeValues[attributes.find((attribute) => attribute.slug === 'color')!.id] ?? []).map((color) => <option key={color} value={color}>{color}</option>)}</select><small>تُعرض الصور المرتبطة باللون عند اختياره.</small></label>}
+            {attributes.find((attribute) => attribute.slug === 'color' && attribute.useInVariants) && <label className="form-field">ربط الصورة باللون<select value={imageColorValue} onChange={(event) => setImageColorValue(event.target.value)}><option value="">صورة عامة لكل الألوان</option>{(form.attributeValues[attributes.find((attribute) => attribute.slug === 'color')!.id] ?? []).map((color) => <option key={color} value={color}>{color}</option>)}{form.variants.map((variant) => variant.color).filter((color): color is string => Boolean(color) && !form.attributeValues[attributes.find((attribute) => attribute.slug === 'color')!.id]?.includes(color!)).map((color) => <option key={color} value={color}>{color}</option>)}</select><small>تُعرض الصور المرتبطة باللون عند اختياره.</small></label>}
+            {form.productType === 'variable' && <label className="form-field">ربط الصورة بتركيبة محددة<select value={imageVariantId} onChange={(event) => setImageVariantId(event.target.value)}><option value="">لا تربطها بتركيبة</option>{form.variants.filter((variant) => variant.id).map((variant) => <option key={variant.id} value={variant.id}>{variant.sku} · {[variant.color, variant.size].filter(Boolean).join(' / ')}</option>)}</select><small>عند توفر صور للتركيبة المختارة، تعرضها صفحة المنتج أولاً.</small></label>}
             <label className={`media-upload-zone${uploadingImage || form.images.length >= 8 ? ' is-disabled' : ''}`}>
               <input type="file" accept="image/png,image/jpeg,image/webp" disabled={uploadingImage || form.images.length >= 8} onChange={(event) => { void uploadProductImage(event.target.files?.[0]); event.currentTarget.value = ''; }} />
               <span className="media-upload-icon" aria-hidden="true">↑</span>

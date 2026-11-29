@@ -16,6 +16,9 @@ async function main() {
     if (!server || !server.charset.toLowerCase().startsWith('utf8mb4')) {
       throw new Error(`expected utf8mb4 database charset; got ${server?.charset ?? 'missing'}`);
     }
+    if (!/^10\.11\./.test(server.version) || !server.version.toLowerCase().includes('mariadb')) {
+      throw new Error(`expected MariaDB 10.11 CI target; got ${server.version}`);
+    }
     if (server.timezone !== '+00:00') throw new Error(`expected UTC session; got ${server.timezone}`);
 
     const [tableResult] = await pool.query(
@@ -79,7 +82,12 @@ async function main() {
     await insertOperation(failedId, 'failed');
     await pool.execute('DELETE FROM payment_operations WHERE intent_id = ?', [intentId]);
 
-    console.log(`[mariadb:schema] ${server.version}; charset=${server.charset}; collation=${server.collation}; timezone=${server.timezone}; ${tableRows.length} InnoDB/utf8mb4 tables; ${fkCount} foreign keys; ${checkCount} checks; UUID/JSON-safe schema smoke passed`);
+    const evidence = `[mariadb:schema] ${server.version}; charset=${server.charset}; collation=${server.collation}; timezone=${server.timezone}; ${tableRows.length} InnoDB/utf8mb4 tables; ${fkCount} foreign keys; ${checkCount} checks; Arabic round-trip, enforced CHECK, and active-operation uniqueness passed.`;
+    console.log(evidence);
+    if (process.env.GITHUB_STEP_SUMMARY) {
+      const { appendFile } = await import('node:fs/promises');
+      await appendFile(process.env.GITHUB_STEP_SUMMARY, `## MariaDB DB02 schema smoke\n\n${evidence}\n\nMigration applied twice on a fresh isolated service database.\n`);
+    }
   } finally {
     await pool.end();
   }

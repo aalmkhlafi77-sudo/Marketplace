@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       MYSQL_DATABASE_URL: mysql://marketplace:marketplace@127.0.0.1:3306/marketplace_test
-      UPLOAD_ROOT: ${{ runner.temp }}/marketplace-uploads
+      UPLOAD_ROOT: /tmp/marketplace-uploads
     services:
       mariadb:
         image: mariadb:10.11

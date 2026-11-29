@@ -212,10 +212,11 @@ export default function AdminProducts() {
       if (imageVariantId) params.set('variantId', imageVariantId);
       const imageQuery = params.size ? `?${params.toString()}` : '';
       await uploadFile(`/api/admin/products/${selectedId}/images${imageQuery}`, file);
-      setNotice('تمت إضافة الصورة إلى المعرض.');
       await loadProduct(selectedId);
-    } catch {
-      setError('تعذر رفع الصورة. تحقق من نوع الملف وحجمه ثم حاول مرة أخرى.');
+      setActiveTab('media');
+      setNotice('تمت إضافة الصورة إلى المعرض.');
+    } catch (cause) {
+      setError(cause instanceof Error && cause.message ? cause.message : 'تعذر رفع الصورة. تحقق من نوع الملف وحجمه ثم حاول مرة أخرى.');
     } finally {
       setUploadingImage(false);
     }
@@ -223,8 +224,12 @@ export default function AdminProducts() {
 
   async function deleteImage(imageId: string) {
     if (!selectedId || !window.confirm('حذف هذه الصورة من المعرض؟')) return;
-    try { await api<void>('DELETE', `/api/admin/images/${imageId}`); setNotice('حُذفت الصورة.'); await loadProduct(selectedId); }
-    catch (cause) { setError((cause as Error).message || 'تعذر حذف الصورة.'); }
+    try {
+      await api<void>('DELETE', `/api/admin/images/${imageId}`);
+      await loadProduct(selectedId);
+      setActiveTab('media');
+      setNotice('حُذفت الصورة.');
+    } catch (cause) { setError((cause as Error).message || 'تعذر حذف الصورة.'); }
   }
 
   return (

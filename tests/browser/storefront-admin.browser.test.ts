@@ -170,7 +170,7 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     await expect(page.locator('p.success[role="status"]')).toContainText('نُشرت الإعدادات الجديدة');
     await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
     await expect(page.locator('.site-header .brand-name')).toHaveText('سوق الاختبار المرئي');
-    await expect(page.locator('.brand-logo')).toBeVisible();
+    await expect(page.locator('.site-header .brand-logo')).toBeVisible();
     await expect(page.locator('.site-header')).toHaveCSS('position', 'sticky');
     await expect(page.getByRole('heading', { name: 'واجهة السوق الحقيقية' })).toBeVisible();
     await expect(page.locator('.custom-home-hero .custom-hero-media-content')).toBeVisible();
@@ -244,6 +244,11 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     await page.getByRole('tab', { name: 'الصور' }).click();
     await page.getByLabel(/ربط الصورة باللون/).selectOption('أحمر');
     await page.locator('.media-upload-zone input[type="file"]').setInputFiles({ name: 'simple-red.png', mimeType: 'image/png', buffer: browserPngBytes });
+    await Promise.race([
+      page.locator('.admin-media-grid figure').first().waitFor({ state: 'visible' }),
+      page.locator('p.error[role="alert"]').waitFor({ state: 'visible' }),
+    ]);
+    await expect(page.locator('p.error[role="alert"]')).toHaveCount(0);
     await expect(page.locator('.admin-media-grid figure')).toHaveCount(1);
     await page.getByLabel(/ربط الصورة باللون/).selectOption('أزرق');
     await page.locator('.media-upload-zone input[type="file"]').setInputFiles({ name: 'simple-blue.png', mimeType: 'image/png', buffer: browserPngBytes });

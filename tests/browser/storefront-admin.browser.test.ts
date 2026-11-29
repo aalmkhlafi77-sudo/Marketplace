@@ -4,7 +4,7 @@ import { chromium, expect, type Browser, type Page } from '@playwright/test';
 import { createServer, type ViteDevServer } from 'vite';
 import { afterAll, beforeAll, describe, it } from 'vitest';
 import { createHarness, type Harness } from '../support/harness.js';
-import { bootstrapCatalogWorld, enableVendor, multipartFile, PNG_BYTES, type World } from '../support/fixtures.js';
+import { bootstrapCatalogWorld, enableVendor, multipartFile, type World } from '../support/fixtures.js';
 import { resolveUploadPath } from '../../src/server/uploads.js';
 
 let h: Harness;
@@ -18,6 +18,7 @@ let storeId = '';
 let categoryName = '';
 let brandId = '';
 let categorySlug = '';
+let browserPngBytes: Buffer;
 let colorAttributeId = '';
 let sizeAttributeId = '';
 const screenshots = process.env.RUNNER_TEMP ?? '/tmp';
@@ -31,6 +32,7 @@ const videoBytes = () => {
 beforeAll(async () => {
   h = await createHarness();
   await h.reset();
+  browserPngBytes = await fs.readFile(path.resolve('tests/support/browser-pixel.png'));
   world = await bootstrapCatalogWorld(h, { availabilityMode: 'quantity', commerceMode: 'direct_contact', revenueMode: 'subscription', shippingEnabled: false, paymentMethods: [], commissionBps: null });
   const vendor = await enableVendor(h, world.adminCookie, 'storefront-e2e', 'storefront-e2e', world.cityId);
   storeId = vendor.storeId;
@@ -87,10 +89,10 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     await page.goto(`${baseUrl}/admin/customization`, { waitUntil: 'networkidle' });
     await page.getByRole('heading', { name: 'تخصيص الواجهة' }).waitFor();
     await page.getByLabel('الاسم التجاري').fill('سوق الاختبار المرئي');
-    await page.locator('.customization-brand-asset').first().locator('input[type="file"]').setInputFiles({ name: 'brand-logo.png', mimeType: 'image/png', buffer: PNG_BYTES });
+    await page.locator('.customization-brand-asset').first().locator('input[type="file"]').setInputFiles({ name: 'brand-logo.png', mimeType: 'image/png', buffer: browserPngBytes });
     await expect(page.locator('.brand-asset-preview').first().locator('img')).toBeVisible();
     await expect(page.getByLabel('أيقونة المتجر')).toBeEnabled();
-    await page.getByLabel('أيقونة المتجر').setInputFiles({ name: 'brand-icon.png', mimeType: 'image/png', buffer: PNG_BYTES });
+    await page.getByLabel('أيقونة المتجر').setInputFiles({ name: 'brand-icon.png', mimeType: 'image/png', buffer: browserPngBytes });
     await expect(page.locator('.brand-asset-preview.is-icon img')).toBeVisible();
     await page.getByLabel('موضع الهيدر').selectOption('sticky');
     await page.getByLabel(/شفافية قبل التمرير/).fill('92');
@@ -101,7 +103,7 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     const hero = page.locator('.customization-section-item').last();
     await hero.locator('label').filter({ hasText: 'العنوان' }).locator('input').fill('واجهة السوق الحقيقية');
     await hero.locator('label').filter({ hasText: 'النص' }).locator('textarea').fill('اكتشف منتجات المتاجر القريبة منك.');
-    await hero.locator('input[type="file"]').setInputFiles({ name: 'hero-proof.png', mimeType: 'image/png', buffer: PNG_BYTES });
+    await hero.locator('input[type="file"]').setInputFiles({ name: 'hero-proof.png', mimeType: 'image/png', buffer: browserPngBytes });
     await expect(hero.locator('.customization-hero-media-row')).toHaveCount(1);
     await expect(hero.locator('input[type="file"]')).toBeEnabled();
     await hero.locator('input[type="file"]').setInputFiles({ name: 'hero-proof.mp4', mimeType: 'video/mp4', buffer: videoBytes() });
@@ -130,7 +132,7 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     await page.getByRole('button', { name: 'كروسيل بنرات', exact: true }).click();
     const bannerCarousel = page.locator('.customization-section-item').last();
     await bannerCarousel.locator('label').filter({ hasText: 'العنوان' }).locator('input').first().fill('حملات المتجر');
-    await bannerCarousel.locator('input[type="file"]').setInputFiles({ name: 'banner-proof.png', mimeType: 'image/png', buffer: PNG_BYTES });
+    await bannerCarousel.locator('input[type="file"]').setInputFiles({ name: 'banner-proof.png', mimeType: 'image/png', buffer: browserPngBytes });
     await expect(bannerCarousel.locator('.preview-section-image')).toBeVisible();
     await bannerCarousel.locator('label').filter({ hasText: 'العنوان' }).last().locator('input').fill('عرض حقيقي');
 
@@ -208,7 +210,7 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     await expect(page.getByRole('status')).toContainText('تم حفظ سمة بنجاح');
     const fabricRow = page.locator('.admin-resource-row').filter({ hasText: 'خامة الواجهة' });
     await fabricRow.getByRole('button', { name: 'تعديل' }).click();
-    await page.locator('.admin-option-image-upload').filter({ hasText: 'قطن' }).locator('input[type="file"]').setInputFiles({ name: 'fabric-cotton.png', mimeType: 'image/png', buffer: PNG_BYTES });
+    await page.locator('.admin-option-image-upload').filter({ hasText: 'قطن' }).locator('input[type="file"]').setInputFiles({ name: 'fabric-cotton.png', mimeType: 'image/png', buffer: browserPngBytes });
     await expect(page.getByRole('status')).toContainText('تم رفع الصورة وربطها بنجاح');
     const attributes = (await h.app.inject({ method: 'GET', url: '/api/admin/attributes', headers: { cookie: world.adminCookie } })).json().attributes;
     const fabric = attributes.find((attribute: { slug: string }) => attribute.slug === 'browser-fabric');
@@ -219,7 +221,7 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     await page.goto(`${baseUrl}/admin/products`, { waitUntil: 'networkidle' });
     await page.getByRole('heading', { level: 1, name: 'المنتجات', exact: true }).waitFor();
     await page.getByRole('button', { name: 'منتج جديد' }).click();
-    await page.getByLabel('اسم المنتج').fill('قميص واجهة متصفح');
+    await page.getByRole('textbox', { name: 'اسم المنتج', exact: true }).fill('قميص واجهة متصفح');
     await page.getByLabel('الرابط اللاتيني (اختياري)').fill('browser-ui-simple-shirt');
     await page.getByLabel('متجر مؤهّل للنشر').selectOption(storeId);
     await page.getByLabel('التصنيف', { exact: true }).selectOption(world.categoryId);
@@ -241,10 +243,10 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     await expect(page.getByRole('status')).toContainText('تم نشر المنتج');
     await page.getByRole('tab', { name: 'الصور' }).click();
     await page.getByLabel(/ربط الصورة باللون/).selectOption('أحمر');
-    await page.locator('.media-upload-zone input[type="file"]').setInputFiles({ name: 'simple-red.png', mimeType: 'image/png', buffer: PNG_BYTES });
+    await page.locator('.media-upload-zone input[type="file"]').setInputFiles({ name: 'simple-red.png', mimeType: 'image/png', buffer: browserPngBytes });
     await expect(page.locator('.admin-media-grid figure')).toHaveCount(1);
     await page.getByLabel(/ربط الصورة باللون/).selectOption('أزرق');
-    await page.locator('.media-upload-zone input[type="file"]').setInputFiles({ name: 'simple-blue.png', mimeType: 'image/png', buffer: PNG_BYTES });
+    await page.locator('.media-upload-zone input[type="file"]').setInputFiles({ name: 'simple-blue.png', mimeType: 'image/png', buffer: browserPngBytes });
     await expect(page.locator('.admin-media-grid figure')).toHaveCount(2);
     const simple = (await h.app.inject({ method: 'GET', url: '/api/admin/products?editorialStatus=published', headers: { cookie: world.adminCookie } })).json().products.find((product: { slug: string }) => product.slug === 'browser-ui-simple-shirt');
     expect(simple.productType).toBe('simple');
@@ -265,7 +267,7 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     await page.goto(`${baseUrl}/admin/products`, { waitUntil: 'networkidle' });
     await page.getByRole('heading', { level: 1, name: 'المنتجات', exact: true }).waitFor();
     await page.getByRole('button', { name: 'منتج جديد' }).click();
-    await page.getByLabel('اسم المنتج').fill('Browser UI Variable Coat');
+    await page.getByRole('textbox', { name: 'اسم المنتج', exact: true }).fill('Browser UI Variable Coat');
     await page.getByLabel('الرابط اللاتيني (اختياري)').fill('browser-ui-variable-coat');
     await page.getByLabel('متجر مؤهّل للنشر').selectOption(storeId);
     await page.getByLabel('التصنيف', { exact: true }).selectOption(world.categoryId);
@@ -302,12 +304,12 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     const firstVariantId = await variantImageSelector.locator('option').evaluateAll((options) => (options as HTMLOptionElement[]).find((option) => option.textContent?.includes('أحمر') && option.textContent.includes('S'))?.value);
     expect(firstVariantId).toBeTruthy();
     await variantImageSelector.selectOption(firstVariantId!);
-    await page.locator('.media-upload-zone input[type="file"]').setInputFiles({ name: 'variable-red.png', mimeType: 'image/png', buffer: PNG_BYTES });
+    await page.locator('.media-upload-zone input[type="file"]').setInputFiles({ name: 'variable-red.png', mimeType: 'image/png', buffer: browserPngBytes });
     await expect(page.locator('.admin-media-grid figure')).toHaveCount(1);
     const secondVariantId = await variantImageSelector.locator('option').evaluateAll((options) => (options as HTMLOptionElement[]).find((option) => option.textContent?.includes('أزرق') && option.textContent.includes('M'))?.value);
     expect(secondVariantId).toBeTruthy();
     await variantImageSelector.selectOption(secondVariantId!);
-    await page.locator('.media-upload-zone input[type="file"]').setInputFiles({ name: 'variable-blue.png', mimeType: 'image/png', buffer: PNG_BYTES });
+    await page.locator('.media-upload-zone input[type="file"]').setInputFiles({ name: 'variable-blue.png', mimeType: 'image/png', buffer: browserPngBytes });
     await expect(page.locator('.admin-media-grid figure')).toHaveCount(2);
 
     const variable = (await h.app.inject({ method: 'GET', url: '/api/admin/products?editorialStatus=published', headers: { cookie: world.adminCookie } })).json().products.find((product: { slug: string }) => product.slug === 'browser-ui-variable-coat');

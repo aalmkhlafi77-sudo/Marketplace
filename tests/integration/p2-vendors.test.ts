@@ -403,4 +403,53 @@ describe('P2b — cities, vendor registration, store lifecycle (DEC-16)', () => 
     expect(bad.statusCode).toBe(400);
     expect(bad.json().error.code).toBe('CITY_NOT_FOUND');
   });
+  it('lists only public stores with live search, city, pagination, and lifecycle visibility', async () => {
+    const registered = await registerVendor('directory', 'directory-store');
+    const beforeApproval = await h.app.inject({ method: 'GET', url: '/api/stores?q=متجر%20directory' });
+    expect(beforeApproval.statusCode).toBe(200);
+    expect(beforeApproval.json().total).toBe(0);
+
+    const submit = await h.app.inject({
+      method: 'POST', url: '/api/vendor/store/submit', headers: { cookie: registered.cookie },
+    });
+    expect(submit.statusCode).toBe(200);
+    const approve = await h.app.inject({
+      method: 'POST', url: `/api/admin/stores/${registered.storeId}/review`,
+      headers: { cookie: adminCookie }, payload: { action: 'approve' },
+    });
+    expect(approve.statusCode).toBe(200);
+    const enable = await h.app.inject({
+      method: 'POST', url: `/api/admin/stores/${registered.storeId}/enable`, headers: { cookie: adminCookie },
+    });
+    expect(enable.statusCode).toBe(200);
+
+    const visible = await h.app.inject({
+      method: 'GET', url: `/api/stores?q=${encodeURIComponent('متجر directory')}&city=riyadh&limit=1`,
+    });
+    expect(visible.statusCode).toBe(200);
+    expect(visible.json().total).toBe(1);
+    expect(visible.json().stores[0]).toMatchObject({
+      slug: 'directory-store', status: 'selling_enabled', city: { slug: 'riyadh' },
+    });
+
+    const hold = await h.app.inject({
+      method: 'POST', url: `/api/admin/stores/${registered.storeId}/hold`,
+      headers: { cookie: adminCookie }, payload: { reason: 'إيقاف اختباري' },
+    });
+    expect(hold.statusCode).toBe(200);
+    const stillVisible = await h.app.inject({
+      method: 'GET', url: `/api/stores?q=${encodeURIComponent('متجر directory')}`,
+    });
+    expect(stillVisible.json().stores[0]?.status).toBe('on_hold');
+
+    const disable = await h.app.inject({
+      method: 'POST', url: `/api/admin/stores/${registered.storeId}/disable`,
+      headers: { cookie: adminCookie }, payload: { reason: 'إغلاق اختباري' },
+    });
+    expect(disable.statusCode).toBe(200);
+    const hidden = await h.app.inject({
+      method: 'GET', url: `/api/stores?q=${encodeURIComponent('متجر directory')}`,
+    });
+    expect(hidden.json().total).toBe(0);
+  });
 });

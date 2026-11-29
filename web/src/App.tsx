@@ -11,6 +11,7 @@ import ProductPage from './pages/ProductPage';
 import Register from './pages/Register';
 import Setup from './pages/Setup';
 import StorePage from './pages/StorePage';
+import Stores from './pages/Stores';
 
 export interface User {
   id: string;
@@ -45,6 +46,7 @@ export default function App() {
           <Route path="/" element={<Home />} />
           <Route path="/products" element={<Browse />} />
           <Route path="/products/:slug" element={<ProductPage />} />
+          <Route path="/stores" element={<Stores />} />
           <Route path="/stores/:slug" element={<StorePage />} />
           <Route path="/setup" element={<Setup />} />
           <Route path="/login" element={<Login onLogin={setUser} />} />

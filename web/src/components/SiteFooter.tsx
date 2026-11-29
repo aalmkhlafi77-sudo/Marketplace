@@ -35,6 +35,7 @@ export default function SiteFooter() {
         <nav aria-label="روابط السوق">
           <h2>السوق</h2>
           <Link to="/products">كل المنتجات</Link>
+          <Link to="/stores">المتاجر</Link>
           <Link to="/register">إنشاء حساب عميل</Link>
         </nav>
         {categories.length > 0 && (

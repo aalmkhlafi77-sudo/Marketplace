@@ -443,3 +443,16 @@ ul.issues { margin: 8px 0; padding-inline-start: 20px; }
   .store-profile { gap: 12px; padding: 15px; }
   .store-profile-mark { width: 46px; height: 46px; font-size: 1.1rem; }
 }
+.store-directory-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.store-directory-card { display: flex; align-items: flex-start; gap: 15px; min-width: 0; padding: 18px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); box-shadow: 0 3px 12px rgb(32 42 37 / 3%); }
+.store-directory-card .store-initial { width: 52px; height: 52px; flex: 0 0 auto; }
+.store-directory-copy { min-width: 0; flex: 1; }
+.store-directory-title { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.store-directory-title h2 { margin: 0; font-size: 1.05rem; }
+.store-directory-title h2 a { color: var(--ink); text-decoration: none; }
+.store-directory-title h2 a:hover { color: var(--brand); }
+.store-directory-copy > p { margin: 7px 0; color: var(--muted); font-size: .88rem; }
+.store-open-link { display: inline-flex; align-items: center; gap: 8px; margin-top: 7px; font-size: .86rem; font-weight: 800; text-decoration: none; }
+.store-filters { grid-template-columns: minmax(220px, 1fr) minmax(180px, .55fr) auto auto; }
+@media (max-width: 760px) { .store-directory-grid { grid-template-columns: 1fr; } }
+@media (max-width: 480px) { .store-filters { grid-template-columns: 1fr; } .store-directory-card { padding: 14px; } }

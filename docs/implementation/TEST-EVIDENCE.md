@@ -120,3 +120,9 @@
 - `npm run typecheck` PASS; `npm run build` PASS.
 - `npm test -- --reporter=dot tests/integration/p2d-browse.test.ts tests/integration/p2-vendors.test.ts tests/unit/navigation.test.ts` PASS (23 tests / 3 files).
 - These are route/unit checks, not browser rendering evidence; visual gate remains blocked by G-02.
+
+### M01 batch 3 — store directory endpoint/UI source checks
+
+- `npm run typecheck` PASS; `npm run build` PASS.
+- `npm test -- --reporter=dot tests/integration/p2-vendors.test.ts` PASS (8/8), including public visibility/search/city/pagination and lifecycle visibility regression cases.
+- No screenshot or browser interaction evidence; G-02 remains blocked.

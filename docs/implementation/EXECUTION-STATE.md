@@ -86,3 +86,11 @@
 - Product detail now uses stored image gallery thumbnails with selection, explicit no-image state, selected SKU/price/availability summary, store/category navigation, and mobile-friendly content grouping. Store page now shows only DB-backed store details/channels and an honest no-products state.
 - Focused checks: typecheck PASS; build PASS; Browse+Vendors integration and navigation unit tests PASS (23 tests / 3 files). No browser or screenshot evidence; M01 visual gate remains blocked.
 - Next M01 batch: implement a genuinely server-authorized admin shell and active account/menu states; include only live links/real API-backed content, then address login/register forms and add store search/all-store discovery if supported by live APIs. M02 remains gated on visual acceptance of all M01 surfaces.
+
+### M01 batch 3 — public store directory
+
+- Added paginated public `GET /api/stores` read model using existing stores/cities only. It filters to the established public visibility states (`approved`, `selling_enabled`, `on_hold`), supports real name search and city slug, and returns honest total/limit/offset; contacts and private owner IDs are not exposed in the directory response.
+- Added `/stores` directory with search/city filters, pagination, state labels, and empty/error/loading states; wired live links from global navigation and footer. Store details continue to use existing public detail endpoint.
+- API coverage verifies registered store hidden, approved/enabled visible, city/search/pagination, `on_hold` remains visible per DEC-16, and disabled store hidden. One first test run exposed coupling to an existing audit-log test's global hold lookup; relocated the new lifecycle test after that assertion (no assertion weakened), then `p2-vendors.test.ts` passed 8/8.
+- Typecheck PASS; build PASS. No browser evidence; G-02 remains blocking visual acceptance.
+- Next: M01 Admin Shell with server-verified session/role and only truthful live/disabled destinations; then auth form and responsive behavior. No M02 until browser gate.

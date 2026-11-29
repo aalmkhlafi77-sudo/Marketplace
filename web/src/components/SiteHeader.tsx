@@ -121,6 +121,7 @@ export default function SiteHeader({
         <nav id="primary-navigation" className="site-container primary-navigation" aria-label="التنقل الرئيسي">
           <Link to="/" className={location.pathname === '/' ? 'is-current' : undefined}>الرئيسية</Link>
           <Link to="/products" className={location.pathname.startsWith('/products') ? 'is-current' : undefined}>المنتجات</Link>
+          <Link to="/stores" className={location.pathname.startsWith('/stores') ? 'is-current' : undefined}>المتاجر</Link>
           {roots.length > 0 ? (
             <details className="category-menu">
               <summary>التصنيفات</summary>

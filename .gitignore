@@ -11,3 +11,10 @@ node_modules/
 vendor/
 .DS_Store
 Thumbs.db
+.pgdata/
+web/dist/
+coverage/
+*.tsbuildinfo
+uploads/
+.pgdata-test/
+.pgdata-m00/

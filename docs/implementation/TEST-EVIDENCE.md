@@ -1,0 +1,99 @@
+# TEST-EVIDENCE — أدلة الاختبار والفحص
+
+**القاعدة:** كل سطر = أمر + بيئة + نتيجة + وقت/Commit. بلا أسرار ولا بيانات مستخدمين (وثيقة 25 §11). تسميات النتائج: `implemented_verified` · `implemented_unverified` · `blocked_environment` · `blocked_external` · `not_implemented` · `deferred_out_of_scope` (§10).
+
+## P0 — استلام واختيار (2026-11-28، على HEAD `f79538f`)
+
+| # | الأمر | البيئة | النتيجة |
+|---|---|---|---|
+| 1 | `git status --short` · `git branch --show-current` · `git rev-parse HEAD` | sandbox | نظيف · `arena/c0d47223-marketplace` · `f79538f5bc150037fd6e49c2aee22fda6f45fada` ✅ |
+| 2 | `git fetch origin` + `git log origin/main -5` + `git ls-tree -r origin/main` | github.com | main=`a3e2643` (مضموم سابقاً في `3deeee9` — لا إعادة merge)؛ مصادر 20–23 + CSV + annex حاضرة ✅ |
+| 3 | `node --version` · `npm --version` · `python3 --version` | sandbox | v22.22.3 · 10.9.8 · 3.11.2 ✅ |
+| 4 | `sudo -n id` | sandbox | `uid=0` عبر sudo (كلمة سر غير مطلوبة) ✅ |
+| 5 | `sudo apt-get update` ثم `apt-get install postgresql` | deb.debian.org | **فشل:** `Connection failed [151.101.x.x:80]` — خارج allowlist → G-01 ⛔ (`blocked_environment` لحزم apt) |
+| 6 | `npm view` لـ fastify/vite/react/drizzle/pg/vitest/typescript/embedded-postgres/zod/react-router/tsx | registry.npmjs.org | متاحة: fastify 5.12.8 · vite 8.4.0 · react 19.3.1 · react-router 8.5.3 · drizzle 0.45.4 · pg 8.23.1 · vitest 5.1.2 · zod 4.6.7 · tsx 4.23.15 · embedded-postgres (أحدث) ✅ |
+| 7 | `python3` قراءة `requirements/ADDITIONAL-FEATURES.csv` | workspace | 52 صفاً فريداً (WA8/LOC9/UI3/BILL12/INV10/CFG10)؛ رؤوس الأعمدة مسجَّلة؛ توليد `REQUIREMENTS-TRACEABILITY.csv` = 52 صف ✅ |
+| 8 | وجود `24-SIMPLE-MARKETPLACE-UI-DIRECTION.md` | workspace + main | **غير موجود** → G-05 ⛔ |
+
+## P1 — أساس قابل للتشغيل (2026-11-28)
+
+| # | الأمر | البيئة | النتيجة |
+|---|---|---|---|
+| 9 | `node scripts/pg.mjs up` (embedded-postgres 17.12.0-beta.19 → PostgreSQL 17.12) | sandbox، data=`.pgdata` | خادم يعمل على `127.0.0.1:54329`؛ `marketplace_dev` + `marketplace_test` أُنشئتا ✅ |
+| 10 | `npm run migrate` (drizzle-kit SQL على dev) | PostgreSQL 17.12 | `migrate done` — 5 جداول (users/sessions/platform_profile/audit_log/idempotency_keys) ✅ |
+| 11 | `npm run typecheck` (`tsc --noEmit`) | TS 5.9.3 | **0 أخطاء** ✅ |
+| 12 | `npm test` (vitest — globalSetup يشغّل PostgreSQL 17.12 على `:54330` منفصلة) | PostgreSQL حقيقي، لا mock | **21/21 ناجح** (11 تكامل p1-core + 10 وحدة profile-validation) في 2.82s ✅ |
+| 13 | `npm run build` (vite 8) | web | 99 وحدة، `web/dist` جاهز (269.90 kB) ✅ |
+| 14 | سيناريو بوابة P1 داخل `p1-core.test.ts` | inject API على PG حقيقي | setup مرتين → الثانية 409 `SETUP_DONE` · دخول خاطئ → 401 برسالة موحّدة · logout → 401 · زبون على admin → 403 · DEC-28/مسار دفع/Checkout → 400 برموز قيود · تأسيس + replay بنفس Idempotency-Key + `PROFILE_EXISTS` + `PROFILE_LOCKED` · audit يحتوي الإجراءات بلا كلمات مرور · **restart**: تطبيق جديد يرى نفس الحالة ✅ |
+| 15 | مصفوفة التوافق كوحدة نقية (10 حالات) | profile-validation | قبول: orders×qty×commission · orders×catalog×subscription · direct×subscription؛ رفض: DEC28_CONFLICT · ORDERS_NO_PAYMENT_PATH · PAYMENT_NOT_QUALIFIED · DIRECT_CONTACT_* · COMMISSION_* · SUBSCRIPTION_NO_COMMISSION_BPS ✅ |
+
+> **غير متحقق بعد:** E2E متصفح (لا متصفح في البيئة — G-02) · مزود دفع حقيقي (G-04 `blocked_external`).
+> اختبارات وحدة/تكامل/API/E2E التالية تُسجَّل هنا لكل مرحلة مع الـCommit المُختبَر.
+
+## P2 — تجار وكتالوج وبحث واستفسار (2026-11-28، على `5bb5e66` + إضافات LOC-01/05)
+
+| # | الأمر | البيئة | النتيجة |
+|---|---|---|---|
+| 16 | `drizzle-kit generate` + `npm run migrate` (0001 currency · 0002 cities/stores · 0003 categories/products/variants/images · 0004 drop FK ذاتي) | PostgreSQL 17.12 dev+test | `migrate done` لكل الملفات ✅ |
+| 17 | `npm run typecheck` | TS 5.9.3 | **0 أخطاء** ✅ |
+| 18 | `npm test` (vitest، PostgreSQL حقيقي `:54330` لكل تشغيل) | PG 17.12 | **67/67** = p1-core 11 · money 11 · profile-validation 11 · p2-vendors 7 · p2c-quantity 9 · p2c-catalog 3 · p2d-browse 13 · p2d-catalog-visibility 2 ✅ |
+| 19 | `npm run build` | vite 8 | `web/dist` جاهز (282 kB JS) ✅ |
+| 20 | سيناريو P2 داخل `p2c-quantity/p2c-catalog/p2d-*` | inject على PG | أسعار صحيحة (int minor + chk) · قواعد وضع الكمية/الكتالوج (STOCK_REQUIRED/STOCK_NOT_ALLOWED/PROFILE_RULE) · نشر/أرشفة idempotent · صور (magic bytes/≤8/uuid names/serve+delete) · DEC-15 restock بدليل → audit · فلاتر q/category/city/color/size/price/store/state + تقاطع · detail يعرض متغيرات مطابقة + قنوات · استفسار بلا كتابة audit · DEC-16 on_hold ظاهر/disabled مخفي · persistence عبر restart ✅ |
+| 21 | FEAT-LOC-01 تسجيل تاجر بلا مدينة | API | `201 cityId:null` · مدينة مجهولة → `400 CITY_NOT_FOUND` ✅ |
+| 22 | Smoke على خادم التطوير `:4000` (بعد إعادة التشغيل) | curl | `GET /api/products` →200 `total` مع بيانات زُرعت اصطناعياً · `?category=` و`?priceMax=` تفلتر · منتج مجهول →404 · SPA `/products` →200 ✅ |
+
+> **البيانات المعروضة في المعاينة** اصطناعية مُعلَّمة (مدير/تاجر/منتجات demo) على `marketplace_dev` المعزولة.
+> **غير متحقق:** E2E متصفح (G-02) · Swatch/تخصيص تصميم (not_implemented صادق في traceability).
+
+## P2 — إصلاحات مراجعة Codex (2026-11-28، على `fbf7d1d`+)
+
+> **فصل النتائج:** «محلي» = sandbox على PostgreSQL 17.12 داخل `vitest globalSetup`؛ «CI» = GitHub Actions run [46183053087](https://github.com/aalmkhlafi77-sudo/Marketplace/actions/runs/46183053087) (ubuntu، `npm ci`→typecheck→test→build). لا يُخلط بينهما.
+
+| # | البنود | الأمر/البيئة | النتيجة |
+|---|---|---|---|
+| 23 | **سبب فشل CI** (صورة404): `@fastify/static` بـ`wildcard:false` يُسجّل مسارات للملفات الموجودة وقت الإقلاع فقط، ومحلياً كان `notFoundHandler` يُعيد HTML للـSPA بـ200 فيخفي العطل | تحليل run46183053087: `AssertionError at p2c-quantity.test.ts:370` | السبب مُثبَت من الكود نفسه ✅ |
+| 24 | إصلاح: `wildcard:true` لرفع الصور و`web/dist` + منع SPA fallback لمسارات ذات امتداد ملف + **تقوية** الاختبار (content-type `image/png` + مطابقة بايتات PNG_BYTES + منتج مفقود →404 صريح) | محلّي · `npx vitest run p2c-quantity` | **9/9** ✅ (الاختبار الآن يفشل على السلوك القديم لا يتجاوزه) |
+| 25 | **خلل الفلاتر**: EXISTS مستقل للون/مقاس/سعر يخلط متغيرات مختلفة — إثبات أولاً ب4 حالات فاشلة (أحمر+L · أحمر+priceMin900 · نطاق400–600 ·…) | محلّي · `p2d-variant-filters` قبل الإصلاح | **4 failed** ✅ (الخلل مُثبت) |
+| 26 | الإصلاح: شروط المتغير في EXISTS موحّد واحد (لون∧مقاس∧سعر∧… على نفس الصف) | محلّي · `p2d-variant-filters` بعد | **5/5** ✅ |
+| 27 | **تزامن الجرد**: تعديل ذري = قفل صف `FOR UPDATE` + حركة + audit + مطالبة idempotency أولاً (فهرس فريد يمنع تطبيقاً مزدوجاً) + `STOCK_BELOW_RESERVED` (السحب لا يستهلك محجوزاً) | محلّي · `p2c-inventory-concurrency` | **7/7**: +2∥+3 على رصيد5 →**10** بلا فقد · نفس المفتاح متزامناً → تطبيق واحد · retry متسلسل بلا إعادة · payload مختلف →409 · **فشل audit (trigger مفروض) → رصيد5 بلا تغيير** · archive/patch لا يصفّران reserved ✅ |
+| 28 | **شجرة التصنيفات**: `AnyPgColumn` يكسر دورة الأنواع مع إبقاء مرجعية DB + migration جديد `0005_tan_kang.sql` (FK `ON DELETE set null` —0004 لم تُعدَّل) + PATCH نقل مع `CATEGORY_CYCLE` + DELETE يُصفّي الأبناء/المنتجات عبر FK | محلّي · `p2c-category-tree` + `migrate` على dev | typecheck0 · **4/4**: أب مجهول400 · نقل بلا دورة · حذف أب → حفيد ومنتج `parentId/categoryId=null` · مجهول404 ✅ |
+| 29 | **دقة الأدلة**: رُفعت6 صفوف UI-facing في traceability من `implemented_verified` إلى `implemented_unverified` مع نص صريح (لا يُصنَّف تحقق API تحققاً بصرياً) · قسم «المهمة التالية» أُعيد توجيهه إلى P3 · ملاحظة صادقة: restock العام لا يثبت عقد «restock بعد بيع» — يُستكمل ارتباط الأصل وسقف العودة عند بناء الطلبات، وفحص جداول التجارة يُضاف فور وجودها | docs | مُنفَّذ في هذا الـcommit ✅ |
+
+> **بعد هذه الإصلاحات:** بوابة محلية كاملة (typecheck+اختبارات+build) ثم push — نتيجة CI المنشورة أعلاه تُفصل عن القياسات المحلية.
+
+## P3 — Money والدفتر (شريحة أولى، 2026-11-28، محلّي)
+
+| # | الأمر | البيئة | النتيجة |
+|---|---|---|---|
+| 30 | migration `0006_clammy_wallop.sql` (accounts/journals/postings/payment_attempts/outbox_events) + `npm run migrate` | PostgreSQL 17.12 dev | `migrate done` ✅ |
+| 31 | `npm test` الكامل بعد إضافة الجداول إلى TRUNCATE في harness | PG 17.12 | **91/91** (12 ملفاً) ✅ |
+| 32 | `p3-ledger.test.ts` — postJournal: متوازن→3 postings · غير متوازن→`JOURNAL_UNBALANCED` بلا كتابة · مبالغ صفر/كسرية→`JOURNAL_LINE_INVALID` · حساب مجهول/عملة خاطئة · idempotency: تطبيق واحد + اختلاف سطور→409 · **تشغيل متزامن بنفس المفتاح → journal واحد** · تشغيلات متزامنة متمايزة → كلتاهما مكتوبة · قراءة إدارية للسجل والأرصدة المشتقة + رفض المجهول · فحص شمولي: كل journal في DB متوازن | inject + اتصالات فعلية | **8/8** ✅ |
+
+## P3 — مراجعة Codex الثانية: دقة/دلالات/عامل/رحلات تجارية (2026-11-28، محلّي)
+
+| # | البند | النتيجة |
+|---|---|---|
+| 33 | **دقة Ledger**: مجاميع BigInt + حدود صريحة (لكل مبلغ والمجموع ≤ MAX_SAFE) · اختبار كاشف: مدين [M,1,1] مقابل دائن [M,1] → Number كان سيُساويهما → `JOURNAL_UNBALANCED` مرفوض ✓ · حد المجموع M يُقبل، سطر M+2 → `JOURNAL_LINE_INVALID` · `applyBps` خارج المجال → `AMOUNT_OVERFLOW` (وحدة money) · `accountBalance` يحل SUM كـ`::text`→BigInt مع حد صريح | p3-ledger12/12 + money ✅ |
+| 34 | **Idempotency دلالية**: بصمة `stableHash{kind, reference, lines}` مخزنة في `journals.idempotency_fingerprint` · نفس المفتاح + kind أو reference مختلف → `409 IDEMPOTENCY_KEY_REUSED` (لا إعادة صامتة) · مطابق تسلسلي → replay بنفس المعرف · متزامن → الفهرس الفريد يحسم | p3-ledger ✅ |
+| 35 | **Journal+Outbox ذرياً**: حدث `journal.posted` يُدرج داخل txn القيد بهوية ثابتة = journalId · إعادة القيد تُضيف **صفر** أحداث · فشل enqueue مفروض (trigger) → **كل** txn يتراجع (لا قيد ولا أحداث) | p3-ledger ✅ |
+| 36 | **العامل/inbox**: claim بـlease (claimToken+leaseUntil, SKIP LOCKED) · تأكيد الإرسال ذري بالتوكن فقط (`lease_lost` لغير الحامل) · استرداد بعد انتهاء lease · `withInbox(eventId,consumerId)` يدرج علامة inbox + أثر المستهلك في transaction واحدة؛ اختبار DB يثبت rollback للأثر والعلامة عند crash، duplicate لا يعيد الأثر، ومستهلكان مستقلان للحدث نفسه · `attempts` = محاولات التسليم | p3-outbox + p3-round3 ✅ |
+| 37 | **PaymentOperation منفصلة**: `payment_operations` (حالة الأموال، فهرس فريد جزئي: نشاط واحد لكل intent) + `payment_attempts` كسجل ProviderAttempt مرتبط بـoperation · لا توجد أي مسار يُنشئ عملية ثانية بعد النجاح | migration0007 ✅ |
+| 38 | **رحلة Checkout (وضع Quantity)**: quote للقراءة فقط + hash → إنشاء + حجز ذري · idempotency مربوطة بالمشتري والغرض؛ replay لا يعيد التسعير/فحص المخزون، اختلاف tuples مرفوض، وعزل المشتري مثبت · أهلية البيع `selling_enabled` فقط، DirectContact يمنع checkout، ولا إلغاء ضمني للطلبات القائمة عند تعليق المتجر · confirm بدليل أدمن فريد ضمن Sandbox/live · multi-vendor: A=10000/B=5000، عمولة 3% → إجمالي 15000، مستحق A=9700/B=4850 وإيراد=450 (DEC-17) · late success يُسجَّل مع مسار re-reserve أو settlement_required؛ لا بيع مزدوج عند نفاد المخزون · Reservations per-row + 15m TTL/cancel/expiry · أخطاء evidence بلا إخفاء | p3-checkout + p3-round3 ✅ |
+| 39 | بوابة P3 قبل مراجعة Codex الثالثة | **113/113** (14 ملفاً) · typecheck0 · build OK · PG17.12 ✅ |
+| 40 | **Codex round-3 regressions**: `tests/integration/p3-round3.test.ts` يغطي multi-vendor DEC-17 بالأرصدة exact؛ مفتاح واحد بين عميلين وreplay بعد تغير السعر؛ hold/approved/disabled بين quote وorder مع حفظ الطلب السابق؛ DirectContact؛ proof uniqueness + Sandbox/live scope + Unknown→failed proof; late-success settlement/re-reserve/no-double-sale; reservation cancellation/TTL; inbox transaction crash/duplicate/two consumers | PG 17.12 · integration | 14/14 في round3 + 43/43 في P3-targeted ✅ |
+| 41 | `npm run typecheck` · `npm test -- --reporter=dot` · `npm run build` | PG 17.12 · TS · Vite | typecheck 0 · **127/127 (15 files)** · build ناجح. رسائل قطع اتصال PostgreSQL عند teardown من harness كما سبق توثيقه؛ exit code صفر ✅ |
+| 42 | GitHub Actions CI على commit `febec43` · run `46192329774` (`npm ci` → typecheck → test → build) | GitHub Actions | **success**: كل خطوات الوظيفة ناجحة؛ التحذير الوحيد deprecation لـ Node.js 20 في actions upstream، لا فشل ✅ |
+| 43 | GitHub Actions CI على fix commit `da17b92` · run `46192503606` (`npm ci` → typecheck → test → build) | GitHub Actions | **success**: كل خطوات الوظيفة ناجحة؛ التحذير الوحيد deprecation لـ Node.js 20 في actions upstream، لا فشل ✅ |
+
+> **بقي ضمن P3 (غير مُعلن كمكتمل):** checkout في وضع CatalogAvailability · الاسترداد (refund يعكس الحصص في الدفتر) · السحب · الاشتراكات · واجهة سلة/طلب · وحدة العامل المجدولة (dispatch runtime) — لا يُصنَّف إكمال P3 قبلها.
+
+## M00 — consolidation and clean local preview (2026-11-29 UTC)
+
+| # | الأمر | البيئة | النتيجة |
+|---|---|---|---|
+| 44 | تحقق branch/status/HEAD و`git fetch origin` و`git merge-base HEAD origin/main` و`git rev-list --left-right --count origin/main...HEAD` | GitHub/local | عند الدخول HEAD=`f2bd9ec445f2a18f1f5f77c51b77f71263f62981` مطابق origin؛ merge-base=`a3e2643e6797c13834fb39f96020c04e13784d40`؛ الفرع 20 commits ahead؛ لا تغييرات محلية أو PR قائم ولا execution branches أخرى ظاهرة. |
+| 45 | `npm ci` من lockfile | Node 22/npm، registry | 178 packages installed. npm advisory: 4 moderate ضمن شجرة كاملة؛ `npm audit --omit=dev --audit-level=moderate` = **0 vulnerabilities production dependencies**. ظهرت deprecation warnings لحزمتَي loader مدمجتين في tsx؛ لم تُجرَ ترقية تلقائية. |
+| 46 | تهيئة `.pgdata-m00` مع `PG_PORT=54331`، `npm run migrate` مع `DATABASE_URL=...54331/marketplace_dev` | PostgreSQL 17.12 جديد ومعزول عن dev/test | تهيئة cluster وقاعدتي dev/test من الصفر؛ جميع migrations 0000–0009 طبقت بنجاح (`migrate done`). كل data directory محلي ignored. |
+| 47 | تشغيل `npm start` على `:4001`، `npm run seed:demo` بكلمات مرور synthetic من shell env، login للمدير والبائع، `/api/products/demo-rug` وصفحة SPA؛ إيقاف وإعادة تشغيل API/PG والتحقق مجدداً | isolated PG 17.12 + Fastify/React static | ملف DirectContact+Catalog+Subscription تأسس على DB فارغة فقط؛ منتج تجريبي بمتغيرين ومتجر وقنوات WhatsApp حُفظت في DB. Setup status=false، login admin/vendor 200، product API 200 (published، 2 variants)، SPA route 200 قبل وبعد restart. لا كلمات مرور في repo أو stdout. هذا فحص API/HTTP واستمرارية؛ **ليس اختباراً بصرياً في متصفح**. |
+| 48 | `npm run typecheck` · `npm test -- --reporter=dot` · `npm run build` بعد `npm ci` | PostgreSQL 17.12 test منفصل · TypeScript · Vite | typecheck صفر · **127/127 (15 files)** · build ناجح. teardown يطبع إغلاق اتصال PG المتوقع في harness بعد إيقاف الخادم؛ exit code 0. |
+| 49 | `DEMO_API_BASE=https://example.org/api npm run seed:demo` مع بيانات اعتماد اصطناعية | local | يفشل قبل أي network request برسالة loopback-only؛ يثبت حظر استخدام seed على host غير محلي ✅ |

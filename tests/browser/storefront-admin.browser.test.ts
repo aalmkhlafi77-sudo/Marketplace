@@ -14,6 +14,7 @@ let vite: ViteDevServer;
 let page: Page;
 let baseUrl: string;
 let apiTargetBefore: string | undefined;
+let apiPort = 0;
 let storeId = '';
 let categoryName = '';
 let brandId = '';
@@ -52,6 +53,7 @@ beforeAll(async () => {
   brandId = brandResponse.json().brand.id as string;
 
   const apiAddress = await h.app.listen({ host: '127.0.0.1', port: 0 });
+  apiPort = Number(new URL(apiAddress).port);
   apiTargetBefore = process.env.API_TARGET;
   process.env.API_TARGET = apiAddress;
   const apiOrigin = new URL(apiAddress).origin;
@@ -364,5 +366,27 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     expect(persistedRows.variants.some((variant: { sku: string; color: string; size: string }) => variant.color === 'أحمر' && variant.size === 'M')).toBe(false);
     expect(persistedRows.images).toHaveLength(2);
     expect(colorAttributeId).toBeTruthy(); expect(sizeAttributeId).toBeTruthy();
+
+    const productImagePaths = persistedRows.images.map((image: { path: string }) => image.path);
+    await h.close();
+    h = await createHarness();
+    await h.app.listen({ host: '127.0.0.1', port: apiPort });
+    const productAfterRestart = await h.app.inject({ method: 'GET', url: `/api/products/${variable.slug}` });
+    expect(productAfterRestart.statusCode).toBe(200);
+    expect(productAfterRestart.json().variants).toHaveLength(3);
+    expect(productAfterRestart.json().images).toHaveLength(2);
+    const customizationAfterRestart = (await h.app.inject({ method: 'GET', url: '/api/admin/storefront-customization', headers: { cookie: world.adminCookie } })).json();
+    expect(customizationAfterRestart.published.brandIdentity.businessName).toBe('سوق الاختبار المرئي');
+    const customizationMediaPaths = [
+      customizationAfterRestart.published.brandIdentity.logoPath,
+      customizationAfterRestart.published.brandIdentity.iconPath,
+      ...customizationAfterRestart.published.sections.flatMap((section: { mediaItems?: Array<{ path: string }>; slides?: Array<{ image: string }> }) => [
+        ...(section.mediaItems ?? []).map((item) => item.path),
+        ...(section.slides ?? []).map((slide) => slide.image),
+      ]),
+    ].filter((mediaPath: string | null): mediaPath is string => Boolean(mediaPath));
+    for (const mediaPath of [...productImagePaths, ...customizationMediaPaths]) {
+      expect((await fs.stat(resolveUploadPath(mediaPath.startsWith('/') ? mediaPath.slice(1) : mediaPath))).size).toBeGreaterThan(0);
+    }
   }, 120_000);
 });

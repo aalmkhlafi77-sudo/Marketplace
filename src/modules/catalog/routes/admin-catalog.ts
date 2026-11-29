@@ -234,7 +234,9 @@ export function registerAdminCatalogRoutes(app: FastifyInstance): void {
                   eq(idempotencyKeys.key, key),
                 ),
               )
-              .for('update')
+              // Do not take a gap lock for a missing idempotency key. InnoDB
+              // can deadlock concurrent inserts into the same empty index gap;
+              // the unique key below arbitrates the claim and the loser replays.
               .limit(1);
             const row = existing[0];
             if (row) {

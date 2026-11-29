@@ -310,7 +310,8 @@ export function registerCheckoutRoutes(app: FastifyInstance): void {
               .select()
               .from(orders)
               .where(eq(orders.idempotencyKey, key))
-              .for('update')
+              // Avoid InnoDB gap locks on absent keys; the unique index on
+              // orders.idempotency_key arbitrates concurrent creation.
               .limit(1);
             const row = existing[0];
             if (row) {

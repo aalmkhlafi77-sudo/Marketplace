@@ -1,6 +1,6 @@
 import fs from 'node:fs';
-import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { resolveUploadPath } from '../../src/server/uploads.js';
 import { createHarness, type Harness } from '../support/harness.js';
 import { bootstrapCatalogWorld, enableVendor, multipartFile, PNG_BYTES, type World } from '../support/fixtures.js';
 
@@ -69,7 +69,7 @@ describe('M02 admin catalog management', () => {
     const categoryUpload = await h.app.inject({ method: 'POST', url: `/api/admin/categories/${categoryId}/image`, headers: { ...categoryImage.headers, cookie: world.adminCookie }, payload: categoryImage.payload });
     expect(categoryUpload.statusCode).toBe(200);
     const categoryImagePath = categoryUpload.json().imagePath as string;
-    expect(fs.existsSync(path.resolve(categoryImagePath))).toBe(true);
+    expect(fs.existsSync(resolveUploadPath(categoryImagePath))).toBe(true);
     const publicCategories = await h.app.inject({ method: 'GET', url: '/api/categories' });
     expect(publicCategories.json().categories.find((item: { id: string }) => item.id === categoryId)).toMatchObject({ icon: '◈', imagePath: categoryImagePath });
     const replacementCategoryImage = multipartFile('file', 'category-new.png', 'image/png', PNG_BYTES);
@@ -77,10 +77,10 @@ describe('M02 admin catalog management', () => {
     expect(categoryReplacement.statusCode).toBe(200);
     const replacementCategoryPath = categoryReplacement.json().imagePath as string;
     expect(replacementCategoryPath).not.toBe(categoryImagePath);
-    expect(fs.existsSync(path.resolve(categoryImagePath))).toBe(false);
-    expect(fs.existsSync(path.resolve(replacementCategoryPath))).toBe(true);
+    expect(fs.existsSync(resolveUploadPath(categoryImagePath))).toBe(false);
+    expect(fs.existsSync(resolveUploadPath(replacementCategoryPath))).toBe(true);
     expect((await h.app.inject({ method: 'DELETE', url: `/api/admin/categories/${categoryId}/image`, headers: { cookie: world.adminCookie } })).statusCode).toBe(204);
-    expect(fs.existsSync(path.resolve(replacementCategoryPath))).toBe(false);
+    expect(fs.existsSync(resolveUploadPath(replacementCategoryPath))).toBe(false);
 
     const brand = await h.app.inject({
       method: 'POST', url: '/api/admin/brands', headers: { cookie: world.adminCookie },
@@ -93,16 +93,16 @@ describe('M02 admin catalog management', () => {
     const brandUpload = await h.app.inject({ method: 'POST', url: `/api/admin/brands/${brandId}/logo`, headers: { ...brandLogo.headers, cookie: world.adminCookie }, payload: brandLogo.payload });
     expect(brandUpload.statusCode).toBe(200);
     const brandLogoPath = brandUpload.json().logoPath as string;
-    expect(fs.existsSync(path.resolve(brandLogoPath))).toBe(true);
+    expect(fs.existsSync(resolveUploadPath(brandLogoPath))).toBe(true);
     const replacementBrandLogo = multipartFile('file', 'brand-new.png', 'image/png', PNG_BYTES);
     const brandReplacement = await h.app.inject({ method: 'POST', url: `/api/admin/brands/${brandId}/logo`, headers: { ...replacementBrandLogo.headers, cookie: world.adminCookie }, payload: replacementBrandLogo.payload });
     expect(brandReplacement.statusCode).toBe(200);
     const replacementBrandPath = brandReplacement.json().logoPath as string;
     expect(replacementBrandPath).not.toBe(brandLogoPath);
-    expect(fs.existsSync(path.resolve(brandLogoPath))).toBe(false);
-    expect(fs.existsSync(path.resolve(replacementBrandPath))).toBe(true);
+    expect(fs.existsSync(resolveUploadPath(brandLogoPath))).toBe(false);
+    expect(fs.existsSync(resolveUploadPath(replacementBrandPath))).toBe(true);
     expect((await h.app.inject({ method: 'DELETE', url: `/api/admin/brands/${brandId}/logo`, headers: { cookie: world.adminCookie } })).statusCode).toBe(204);
-    expect(fs.existsSync(path.resolve(replacementBrandPath))).toBe(false);
+    expect(fs.existsSync(resolveUploadPath(replacementBrandPath))).toBe(false);
 
     const unit = await h.app.inject({
       method: 'POST', url: '/api/admin/units', headers: { cookie: world.adminCookie },
@@ -191,15 +191,15 @@ describe('M02 admin catalog management', () => {
     const uploaded = await h.app.inject({ method: 'POST', url: `/api/admin/products/${id}/images`, headers: { ...image.headers, cookie: world.adminCookie }, payload: image.payload });
     expect(uploaded.statusCode).toBe(201);
     const imagePath = uploaded.json().image.path as string;
-    expect(fs.existsSync(path.resolve(imagePath))).toBe(true);
+    expect(fs.existsSync(resolveUploadPath(imagePath))).toBe(true);
     const imageId = uploaded.json().image.id as string;
     expect((await h.app.inject({ method: 'DELETE', url: `/api/admin/images/${imageId}`, headers: { cookie: world.adminCookie } })).statusCode).toBe(204);
-    expect(fs.existsSync(path.resolve(imagePath))).toBe(false);
+    expect(fs.existsSync(resolveUploadPath(imagePath))).toBe(false);
     const replacement = multipartFile('file', 'product-replacement.png', 'image/png', PNG_BYTES);
     const replacementUpload = await h.app.inject({ method: 'POST', url: `/api/admin/products/${id}/images`, headers: { ...replacement.headers, cookie: world.adminCookie }, payload: replacement.payload });
     expect(replacementUpload.statusCode).toBe(201);
     const replacementPath = replacementUpload.json().image.path as string;
-    expect(fs.existsSync(path.resolve(replacementPath))).toBe(true);
+    expect(fs.existsSync(resolveUploadPath(replacementPath))).toBe(true);
 
     const blocked = await h.app.inject({ method: 'DELETE', url: `/api/admin/products/${id}`, headers: { cookie: world.adminCookie } });
     expect(blocked.statusCode).toBe(409);
@@ -208,6 +208,6 @@ describe('M02 admin catalog management', () => {
     expect(archived.statusCode).toBe(200);
     const deleted = await h.app.inject({ method: 'DELETE', url: `/api/admin/products/${id}`, headers: { cookie: world.adminCookie } });
     expect(deleted.statusCode).toBe(204);
-    expect(fs.existsSync(path.resolve(replacementPath))).toBe(false);
+    expect(fs.existsSync(resolveUploadPath(replacementPath))).toBe(false);
   });
 });

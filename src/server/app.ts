@@ -24,6 +24,7 @@ import { AppError } from '../shared/errors.js';
 import type { AppConfig } from './config.js';
 import { resolveSession, SESSION_COOKIE } from './auth.js';
 import type { Db } from './db.js';
+import { getUploadRoot } from './uploads.js';
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -185,7 +186,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   // `wildcard: true` (default) serves files added AFTER startup — with
   // `wildcard: false` @fastify/static only routes files globbed at
   // registration time, so fresh uploads404'd (CI failure run 46183053087).
-  const uploadsDir = path.resolve('uploads');
+  const uploadsDir = getUploadRoot();
   fs.mkdirSync(uploadsDir, { recursive: true });
   await app.register(fastifyStatic, {
     root: uploadsDir,

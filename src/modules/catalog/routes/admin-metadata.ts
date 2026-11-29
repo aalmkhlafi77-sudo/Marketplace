@@ -16,6 +16,7 @@ import { parse } from '../../../shared/validate.js';
 import { auditIp, writeAudit } from '../../../server/audit.js';
 import { requireRole } from '../../../server/auth.js';
 import { isUniqueViolation } from '../../../server/mysql-errors.js';
+import { resolveUploadPath, uploadKey } from '../../../server/uploads.js';
 import { deleteAndFetch, insertAndFetch, updateAndFetch } from '../../../server/mysql-queries.js';
 
 const slug = z.string().trim().min(2).max(60).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
@@ -73,18 +74,20 @@ async function saveImage(req: FastifyRequest, folder: 'categories' | 'brands') {
   if (part.file.truncated || buffer.length === 0 || !(png || jpeg || webp)) {
     throw badRequest('IMAGE_CONTENT_MISMATCH', 'file content does not match its declared image type');
   }
-  await fs.mkdir(path.resolve('uploads', folder), { recursive: true });
   const filename = `${randomUUID()}${ext}`;
-  const relativePath = path.posix.join('uploads', folder, filename);
-  await fs.writeFile(path.resolve(relativePath), buffer, { flag: 'wx' });
+  const relativePath = uploadKey(folder, filename);
+  await fs.mkdir(path.dirname(resolveUploadPath(relativePath)), { recursive: true });
+  await fs.writeFile(resolveUploadPath(relativePath), buffer, { flag: 'wx' });
   return { path: relativePath, mimeType: part.mimetype, byteSize: buffer.length, sha256: createHash('sha256').update(buffer).digest('hex') };
 }
 
 async function removeManagedImage(relativePath: string | null | undefined) {
   if (!relativePath) return;
-  const root = path.resolve('uploads') + path.sep;
-  const target = path.resolve(relativePath);
-  if (target.startsWith(root)) await fs.rm(target, { force: true });
+  try { await fs.rm(resolveUploadPath(relativePath), { force: true }); }
+  catch (err) {
+    if (err instanceof Error && (err.message.startsWith('invalid managed upload') || err.message.includes('escapes UPLOAD_ROOT'))) return;
+    throw err;
+  }
 }
 
 async function removeManagedImageAfterCommit(app: FastifyInstance, relativePath: string | null | undefined) {

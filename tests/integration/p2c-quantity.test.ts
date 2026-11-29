@@ -1,8 +1,8 @@
 import fs from 'node:fs';
-import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { asc, eq } from 'drizzle-orm';
 import { auditLog } from '../../src/db/schema.mysql.js';
+import { resolveUploadPath } from '../../src/server/uploads.js';
 import { createHarness, cookieHeader, type Harness } from '../support/harness.js';
 import {
   bootstrapCatalogWorld,
@@ -361,7 +361,7 @@ describe('P2c quantity mode — products, variants, editorial, stock, media', ()
     );
     expect(ok.statusCode).toBe(201);
     const imagePath = ok.json().image.path as string;
-    expect(fs.existsSync(path.resolve(imagePath))).toBe(true);
+    expect(fs.existsSync(resolveUploadPath(imagePath))).toBe(true);
 
     const served = await h.app.inject({
       method: 'GET',
@@ -425,7 +425,7 @@ describe('P2c quantity mode — products, variants, editorial, stock, media', ()
       headers: { cookie: vendorA.cookie },
     });
     expect(del.statusCode).toBe(204);
-    expect(fs.existsSync(path.resolve(imagePath))).toBe(false);
+    expect(fs.existsSync(resolveUploadPath(imagePath))).toBe(false);
   });
 
   it('lists only the signed-in vendor products', async () => {

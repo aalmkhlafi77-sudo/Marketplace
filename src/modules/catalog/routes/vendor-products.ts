@@ -18,6 +18,7 @@ import { auditIp, writeAudit } from '../../../server/audit.js';
 import { requireRole } from '../../../server/auth.js';
 import { isUniqueViolation } from '../../../server/mysql-errors.js';
 import { insertAndFetch, updateAndFetch } from '../../../server/mysql-queries.js';
+import { resolveUploadPath, uploadKey } from '../../../server/uploads.js';
 import { getProfile } from '../../core/profile-read.js';
 import {
   assertAvailabilityState,
@@ -26,7 +27,6 @@ import {
   type AvailabilityState,
 } from '../product-rules.js';
 
-const UPLOADS_ROOT = path.resolve('uploads', 'products');
 const MAX_IMAGES_PER_PRODUCT = 8;
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const ALLOWED_IMAGE_TYPES: Record<string, string> = {
@@ -538,11 +538,11 @@ export function registerVendorProductRoutes(app: FastifyInstance): void {
       );
     }
 
-    await fs.mkdir(UPLOADS_ROOT, { recursive: true });
     const filename = `${randomUUID()}${ext}`;
-    const absPath = path.join(UPLOADS_ROOT, filename);
-    await fs.writeFile(absPath, buffer);
-    const relPath = path.posix.join('uploads', 'products', filename);
+    const relPath = uploadKey('products', filename);
+    const absPath = resolveUploadPath(relPath);
+    await fs.mkdir(path.dirname(absPath), { recursive: true });
+    await fs.writeFile(absPath, buffer, { flag: 'wx' });
     const [row] = await insertAndFetch(app.db, productImages, {
       productId: product.id,
       path: relPath,
@@ -586,9 +586,9 @@ export function registerVendorProductRoutes(app: FastifyInstance): void {
     await app.db
       .delete(productImages)
       .where(eq(productImages.id, row.image.id));
-    const abs = path.resolve(row.image.path);
-    if (abs.startsWith(path.resolve('uploads'))) {
-      await fs.rm(abs, { force: true });
+    try { await fs.rm(resolveUploadPath(row.image.path), { force: true }); }
+    catch (err) {
+      if (!(err instanceof Error && (err.message.startsWith('invalid managed upload') || err.message.includes('escapes UPLOAD_ROOT')))) throw err;
     }
     await writeAudit(app.db, {
       actorUserId: auth.user.id,

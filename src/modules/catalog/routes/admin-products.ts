@@ -23,6 +23,7 @@ import { auditIp, writeAudit } from '../../../server/audit.js';
 import { requireRole } from '../../../server/auth.js';
 import { isUniqueViolation } from '../../../server/mysql-errors.js';
 import { deleteAndFetch, insertAndFetch, updateAndFetch } from '../../../server/mysql-queries.js';
+import { resolveUploadPath, uploadKey } from '../../../server/uploads.js';
 import { getProfile } from '../../core/profile-read.js';
 import { containsLike } from '../../../server/mysql-search.js';
 import { assertAvailabilityState, assertStoreCanPublish, assertVariantStock, type AvailabilityState } from '../product-rules.js';
@@ -112,15 +113,17 @@ async function saveProductImage(req: FastifyRequest) {
     || (part.mimetype === 'image/jpeg' && buffer.length > 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff)
     || (part.mimetype === 'image/webp' && buffer.length > 12 && buffer.toString('ascii', 0, 4) === 'RIFF' && buffer.toString('ascii', 8, 12) === 'WEBP');
   if (part.file.truncated || !buffer.length || !valid) throw badRequest('IMAGE_CONTENT_MISMATCH', 'file content does not match its declared image type');
-  await fs.mkdir(path.resolve('uploads/products'), { recursive: true });
-  const relativePath = path.posix.join('uploads/products', `${randomUUID()}${ext}`);
-  await fs.writeFile(path.resolve(relativePath), buffer, { flag: 'wx' });
+  const relativePath = uploadKey('products', `${randomUUID()}${ext}`);
+  await fs.mkdir(path.dirname(resolveUploadPath(relativePath)), { recursive: true });
+  await fs.writeFile(resolveUploadPath(relativePath), buffer, { flag: 'wx' });
   return { path: relativePath, mimeType: part.mimetype, byteSize: buffer.length, sha256: createHash('sha256').update(buffer).digest('hex') };
 }
 async function removeUpload(relativePath: string) {
-  const root = path.resolve('uploads') + path.sep;
-  const target = path.resolve(relativePath);
-  if (target.startsWith(root)) await fs.rm(target, { force: true });
+  try { await fs.rm(resolveUploadPath(relativePath), { force: true }); }
+  catch (err) {
+    if (err instanceof Error && (err.message.startsWith('invalid managed upload') || err.message.includes('escapes UPLOAD_ROOT'))) return;
+    throw err;
+  }
 }
 async function removeUploadAfterCommit(app: FastifyInstance, relativePath: string) {
   try { await removeUpload(relativePath); }

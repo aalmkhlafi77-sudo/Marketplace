@@ -137,7 +137,7 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     await bannerCarousel.locator('label').filter({ hasText: 'العنوان' }).last().locator('input').fill('عرض حقيقي');
 
     await page.getByRole('button', { name: 'حفظ كمسودة' }).click();
-    await expect(page.getByRole('status')).toContainText('حُفظت المسودة');
+    await expect(page.locator('p.success[role="status"]')).toContainText('حُفظت المسودة');
     const draftState = await h.app.inject({ method: 'GET', url: '/api/admin/storefront-customization', headers: { cookie: world.adminCookie } });
     expect(draftState.statusCode).toBe(200);
     const draft = draftState.json().draft;
@@ -150,14 +150,14 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     }
 
     await page.getByRole('button', { name: 'حفظ ونشر' }).click();
-    await expect(page.getByRole('status')).toContainText('نُشرت الإعدادات الجديدة');
+    await expect(page.locator('p.success[role="status"]')).toContainText('نُشرت الإعدادات الجديدة');
     const firstPublished = (await h.app.inject({ method: 'GET', url: '/api/admin/storefront-customization', headers: { cookie: world.adminCookie } })).json();
     const firstRevision = firstPublished.publishedRevision as number;
     expect(firstPublished.published.brandIdentity.businessName).toBe('سوق الاختبار المرئي');
 
     await page.getByLabel('الاسم التجاري').fill('إصدار لاحق للاختبار');
     await page.getByRole('button', { name: 'حفظ ونشر' }).click();
-    await expect(page.getByRole('status')).toContainText('نُشرت الإعدادات الجديدة');
+    await expect(page.locator('p.success[role="status"]')).toContainText('نُشرت الإعدادات الجديدة');
     const historicalRevision = page.locator('.customization-history li').filter({ hasText: `الإصدار ${firstRevision}` });
     await expect(historicalRevision).toBeVisible();
     await historicalRevision.getByRole('button', { name: 'استعادة كمسودة' }).click();
@@ -167,7 +167,7 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     expect(restored.published.brandIdentity.businessName).toBe('إصدار لاحق للاختبار');
 
     await page.getByRole('button', { name: 'حفظ ونشر' }).click();
-    await expect(page.getByRole('status')).toContainText('نُشرت الإعدادات الجديدة');
+    await expect(page.locator('p.success[role="status"]')).toContainText('نُشرت الإعدادات الجديدة');
     await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
     await expect(page.locator('.brand-name')).toHaveText('سوق الاختبار المرئي');
     await expect(page.locator('.brand-logo')).toBeVisible();
@@ -207,11 +207,11 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     await page.getByLabel('تستخدم لتكوين المتغيرات').check();
     await page.locator('.admin-resource-form fieldset').last().getByLabel(categoryName).check();
     await page.getByRole('button', { name: 'إضافة', exact: true }).click();
-    await expect(page.getByRole('status')).toContainText('تم حفظ سمة بنجاح');
+    await expect(page.locator('p.success[role="status"]')).toContainText('تم حفظ سمة بنجاح');
     const fabricRow = page.locator('.admin-resource-row').filter({ hasText: 'خامة الواجهة' });
     await fabricRow.getByRole('button', { name: 'تعديل' }).click();
     await page.locator('.admin-option-image-upload').filter({ hasText: 'قطن' }).locator('input[type="file"]').setInputFiles({ name: 'fabric-cotton.png', mimeType: 'image/png', buffer: browserPngBytes });
-    await expect(page.getByRole('status')).toContainText('تم رفع الصورة وربطها بنجاح');
+    await expect(page.locator('p.success[role="status"]')).toContainText('تم رفع الصورة وربطها بنجاح');
     const attributes = (await h.app.inject({ method: 'GET', url: '/api/admin/attributes', headers: { cookie: world.adminCookie } })).json().attributes;
     const fabric = attributes.find((attribute: { slug: string }) => attribute.slug === 'browser-fabric');
     expect(fabric).toMatchObject({ displayType: 'image', swatchSize: 'large', useInFilters: true, useInVariants: true, categoryIds: [world.categoryId] });
@@ -225,7 +225,7 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     await page.getByLabel('الرابط اللاتيني (اختياري)').fill('browser-ui-simple-shirt');
     await page.getByLabel('متجر مؤهّل للنشر').selectOption(storeId);
     await page.locator('.admin-product-form').getByLabel('التصنيف').selectOption(world.categoryId);
-    await page.getByLabel('العلامة التجارية').selectOption(brandId);
+    await page.locator('.admin-product-form').getByLabel('العلامة التجارية').selectOption(brandId);
     await page.getByRole('tab', { name: 'المتغيرات والسمات' }).click();
     const colorOptions = page.locator('.admin-attribute-values').filter({ hasText: 'اللون' });
     const sizeOptions = page.locator('.admin-attribute-values').filter({ hasText: 'المقاس' });
@@ -238,9 +238,9 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     await simpleRow.locator('label').filter({ hasText: 'السعر' }).locator('input').fill('79.00');
     await simpleRow.locator('label').filter({ hasText: 'المخزون الأولي' }).locator('input').fill('12');
     await page.getByRole('button', { name: 'حفظ المنتج' }).click();
-    await expect(page.getByRole('status')).toContainText('تم حفظ بيانات المنتج');
+    await expect(page.locator('p.success[role="status"]')).toContainText('تم حفظ بيانات المنتج');
     await page.getByRole('button', { name: 'نشر', exact: true }).click();
-    await expect(page.getByRole('status')).toContainText('تم نشر المنتج');
+    await expect(page.locator('p.success[role="status"]')).toContainText('تم نشر المنتج');
     await page.getByRole('tab', { name: 'الصور' }).click();
     await page.getByLabel(/ربط الصورة باللون/).selectOption('أحمر');
     await page.locator('.media-upload-zone input[type="file"]').setInputFiles({ name: 'simple-red.png', mimeType: 'image/png', buffer: browserPngBytes });
@@ -271,7 +271,7 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     await page.getByLabel('الرابط اللاتيني (اختياري)').fill('browser-ui-variable-coat');
     await page.getByLabel('متجر مؤهّل للنشر').selectOption(storeId);
     await page.locator('.admin-product-form').getByLabel('التصنيف').selectOption(world.categoryId);
-    await page.getByLabel('العلامة التجارية').selectOption(brandId);
+    await page.locator('.admin-product-form').getByLabel('العلامة التجارية').selectOption(brandId);
     await page.getByLabel('الوصف').fill('وصف مفصل للمعطف مع معلومات الخامة والعناية به.\nيظهر هذا النص داخل صندوق واضح على الجوال وسطح المكتب.');
     await page.getByRole('tab', { name: 'المتغيرات والسمات' }).click();
     const variableColors = page.locator('.admin-attribute-values').filter({ hasText: 'اللون' });
@@ -296,9 +296,9 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     await excludedCombination!.getByRole('button', { name: 'حذف المتغير' }).click();
     await expect(page.locator('.admin-variant-row')).toHaveCount(3);
     await page.getByRole('button', { name: 'حفظ المنتج' }).click();
-    await expect(page.getByRole('status')).toContainText('تم حفظ بيانات المنتج');
+    await expect(page.locator('p.success[role="status"]')).toContainText('تم حفظ بيانات المنتج');
     await page.getByRole('button', { name: 'نشر', exact: true }).click();
-    await expect(page.getByRole('status')).toContainText('تم نشر المنتج');
+    await expect(page.locator('p.success[role="status"]')).toContainText('تم نشر المنتج');
     await page.getByRole('tab', { name: 'الصور' }).click();
     const variantImageSelector = page.getByLabel(/ربط الصورة بتركيبة محددة/);
     const firstVariantId = await variantImageSelector.locator('option').evaluateAll((options) => (options as HTMLOptionElement[]).find((option) => option.textContent?.includes('أحمر') && option.textContent.includes('S'))?.value);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { categoryBrowseHref, productSearchHref } from '../../web/src/lib/navigation';
+import { categoryBrowseHref, productSearchHref, safeInternalPath } from '../../web/src/lib/navigation';
 
 describe('public catalog navigation', () => {
   it('trims a search term and safely encodes Arabic in the shareable URL', () => {
@@ -12,5 +12,13 @@ describe('public catalog navigation', () => {
 
   it('encodes a category slug as a URL parameter', () => {
     expect(categoryBrowseHref('home decor')).toBe('/products?category=home%20decor');
+  });
+
+  it('allows same-origin return paths but rejects external redirect forms', () => {
+    expect(safeInternalPath('/admin?tab=stores')).toBe('/admin?tab=stores');
+    expect(safeInternalPath('//evil.example')).toBe('/');
+    expect(safeInternalPath('https://evil.example')).toBe('/');
+    expect(safeInternalPath('/\\\\evil.example')).toBe('/');
+    expect(safeInternalPath(null)).toBe('/');
   });
 });

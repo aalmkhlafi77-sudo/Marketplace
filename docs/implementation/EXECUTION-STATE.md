@@ -102,3 +102,12 @@
 - Added admin shortcut in the authenticated public header. Integration assertions confirm `/api/admin/stores` returns 401 anonymously and 403 to a customer; the server remains the authority. This batch adds no privileged backend mutation.
 - Typecheck PASS; build PASS; focused vendor + navigation tests PASS (11/11 across 2 files). Browser interaction/visual review is still unavailable; cannot accept M01 or start M02.
 - Next: finish M01 auth form/page states and shared loading/error/keyboard polish, then inventory all routes and attempt browser again if runtime libraries become available. Keep the M01 visual gate blocked until real responsive screenshots and interaction checks exist.
+
+### M01 batch 5 — auth, customer/vendor registration, account and skip navigation
+
+- Refined customer login/registration into the shared responsive auth layout with explicit error/busy states and browser autocomplete.
+- Added vendor self-registration page wired to existing `/api/auth/register-vendor`, DB-backed city choices, optional custom slug/channel, real validation constraints, and explicit note that registration does not imply store approval or sale enablement.
+- Account page now reads the vendor's own store through existing role-protected API and presents actual lifecycle status; no seller console actions have been added. Publicly visible store links are shown only for public states.
+- Added an admin login return path with same-origin URL validation and tests rejecting external/protocol-relative/backslash redirect forms. Added keyboard-visible skip-to-content link.
+- Typecheck/build PASS; focused auth/vendor/navigation suite PASS (23/23 across 3 files). No browser verification is available; form interaction/keyboard screenshots remain unverified.
+- M01 remains active pending inventory of page-level gaps and real visual gate. Do not start M02 or M03 without M01 gate, especially the blocked desktop/tablet/mobile/RTL visual checks.

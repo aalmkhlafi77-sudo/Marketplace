@@ -11,6 +11,7 @@ import AdminHome from './pages/AdminHome';
 import Login from './pages/Login';
 import ProductPage from './pages/ProductPage';
 import Register from './pages/Register';
+import VendorRegister from './pages/VendorRegister';
 import Setup from './pages/Setup';
 import StorePage from './pages/StorePage';
 import Stores from './pages/Stores';
@@ -52,6 +53,7 @@ export default function App() {
       <Route path="/setup" element={<Setup />} />
       <Route path="/login" element={<Login onLogin={setUser} />} />
       <Route path="/register" element={<Register onLogin={setUser} />} />
+      <Route path="/register/vendor" element={<VendorRegister onLogin={setUser} />} />
       <Route path="/admin/*" element={<AdminGate user={user} loading={loading} onLogout={() => setUser(null)}><AdminHome /></AdminGate>} />
       <Route
         path="/account"
@@ -66,6 +68,7 @@ export default function App() {
 
   return (
     <div className={`app-frame${isAdminArea ? ' is-admin-area' : ''}`}>
+      <a className="skip-link" href="#main-content">تجاوز إلى المحتوى</a>
       {!isAdminArea && <SiteHeader user={user} authLoading={loading} onLogout={() => setUser(null)} />}
       {isAdminArea ? <div id="main-content" className="admin-route-content">{routes}</div> : <main id="main-content" className="site-main">{routes}</main>}
       {!isAdminArea && <SiteFooter />}

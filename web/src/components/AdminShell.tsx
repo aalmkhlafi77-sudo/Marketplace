@@ -26,7 +26,7 @@ export function AdminGate({
   onLogout: () => void;
 }) {
   if (loading) return <div className="admin-loading" role="status">جارٍ التحقق من صلاحيات الإدارة…</div>;
-  if (!user) return <div className="admin-denied"><h1>تسجيل الدخول مطلوب</h1><p>سجّل الدخول بحساب مخوّل للوصول إلى الإدارة.</p><Link className="button" to="/login">تسجيل الدخول</Link></div>;
+  if (!user) return <div className="admin-denied"><h1>تسجيل الدخول مطلوب</h1><p>سجّل الدخول بحساب مخوّل للوصول إلى الإدارة.</p><Link className="button" to="/login?next=%2Fadmin">تسجيل الدخول</Link></div>;
   if (user.role !== 'admin') return <div className="admin-denied"><h1>لا تملك صلاحية الإدارة</h1><p>هذه المساحة مخصصة لحساب مدير المنصة.</p><Link className="button button-outline" to="/">العودة إلى السوق</Link></div>;
   return <AdminShell user={user} onLogout={onLogout}>{children}</AdminShell>;
 }

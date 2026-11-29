@@ -132,3 +132,9 @@
 - `npm run typecheck` PASS; `npm run build` PASS.
 - `npm test -- --reporter=dot tests/integration/p2-vendors.test.ts tests/unit/navigation.test.ts` PASS (11/11, 2 files); explicit anonymous/admin-role API authorization assertions pass.
 - Role-gated rendering is code-reviewed only; no real browser session, admin login interaction, console/network audit, or screenshot was possible. M01 visual gate remains blocked.
+
+### M01 batch 5 — auth/account source and API regression checks
+
+- `npm run typecheck` PASS; `npm run build` PASS.
+- `npm test -- --reporter=dot tests/unit/navigation.test.ts tests/integration/p1-core.test.ts tests/integration/p2-vendors.test.ts` PASS (23/23 across 3 files).
+- Tests cover safe same-origin return path normalization and existing account/vendor/admin API behavior. Form submission, responsive form rendering, and keyboard-only browser checks remain unverified (G-02).

@@ -528,3 +528,51 @@ a.admin-nav-link:hover, .admin-nav-link.is-active { background: var(--brand-soft
   .admin-shortcuts .button { flex: 1; }
   .admin-content { padding: 20px 14px; }
 }
+
+/* Account and auth journeys */
+.auth-page, .account-page { padding-block: 34px 64px !important; }
+.auth-layout { display: grid; grid-template-columns: minmax(250px, .72fr) minmax(380px, 1.28fr); align-items: start; gap: clamp(28px, 7vw, 88px); margin-top: 12px; }
+.auth-intro { position: sticky; top: 30px; padding: 26px 0; }
+.auth-intro h1 { margin: 7px 0 12px; font-size: clamp(2rem, 3.7vw, 3.2rem); line-height: 1.3; }
+.auth-intro p { max-width: 420px; color: var(--muted); }
+.auth-form-wrap { min-width: 0; }
+.site-main form.auth-form, .site-main form.vendor-register-form { width: min(100%, 660px); max-width: 660px; padding: clamp(20px, 3vw, 34px); }
+.auth-form h2, .vendor-register-form h2 { margin: 4px 0 18px; }
+.auth-form .button, .vendor-register-form > .button { width: 100%; margin-top: 4px; }
+.form-footnote { margin: 13px 0 0; color: var(--muted); font-size: .86rem; }
+.form-footnote a { font-weight: 700; }
+.field-help { color: var(--muted); font-size: .78rem; line-height: 1.5; }
+.vendor-register-form > h2:not(:first-child) { margin-top: 26px; padding-top: 20px; border-top: 1px solid var(--line); }
+.channel-fieldset { min-width: 0; margin: 18px 0 22px; padding: 15px; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.channel-fieldset legend { padding-inline: 7px; color: var(--ink-soft); font-size: .88rem; font-weight: 700; }
+.channel-entry { display: grid; grid-template-columns: minmax(130px, .45fr) minmax(0, 1fr); gap: 9px; }
+.channel-entry select { direction: rtl; }
+.channel-fieldset > .field-help { display: block; margin-top: 8px; }
+.account-heading h1 { margin: 4px 0 18px; }
+.account-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 18px; }
+.account-card { min-width: 0; padding: 22px; border: 1px solid var(--line); border-radius: var(--radius-md); background: #fff; box-shadow: var(--shadow-card); }
+.account-card h2 { margin: 0 0 15px; font-size: 1.08rem; }
+.account-details { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 10px 16px; margin: 0 0 20px; }
+.account-details dt { color: var(--muted); }
+.account-details dd { min-width: 0; margin: 0; overflow-wrap: anywhere; font-weight: 700; }
+.account-store-name { margin: 0 0 5px; font-size: 1.25rem; font-weight: 800; }
+.account-card .form-footnote { margin-bottom: 0; }
+.account-page > .button { min-width: 180px; }
+@media (max-width: 760px) {
+  .auth-layout { grid-template-columns: 1fr; gap: 0; }
+  .auth-intro { position: static; padding: 0 0 18px; }
+  .auth-intro h1 { max-width: 600px; font-size: 2rem; }
+  .auth-intro p { margin-bottom: 0; }
+  .account-grid { grid-template-columns: 1fr; }
+  .auth-page, .account-page { padding-block: 24px 44px !important; }
+}
+@media (max-width: 480px) {
+  .auth-intro h1 { font-size: 1.7rem; }
+  .site-main form.auth-form, .site-main form.vendor-register-form { padding: 17px; }
+  .channel-entry { grid-template-columns: 1fr; }
+  .account-card { padding: 17px; }
+  .account-details { grid-template-columns: 1fr; gap: 1px; }
+  .account-details dd { margin-bottom: 9px; }
+}
+.skip-link { position: fixed; top: 8px; inset-inline-start: 8px; z-index: 20; transform: translateY(-150%); padding: 10px 14px; border-radius: var(--radius-sm); background: var(--brand-dark); color: #fff; font-weight: 700; }
+.skip-link:focus { transform: translateY(0); color: #fff; }

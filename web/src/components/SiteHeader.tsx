@@ -137,7 +137,8 @@ export default function SiteHeader({
           ) : (
             <Link to="/products">استكشف التصنيفات</Link>
           )}
-          {!authLoading && !user && <Link to="/register">انضم كعميل</Link>}
+          {!authLoading && !user && <Link to="/register">إنشاء حساب عميل</Link>}
+          {!authLoading && user?.role !== 'vendor' && <Link to="/register/vendor">التسجيل كتاجر</Link>}
         </nav>
       </div>
     </header>

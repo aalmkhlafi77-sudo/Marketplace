@@ -15,6 +15,13 @@
       "when": 1795985627397,
       "tag": "0001_storefront_customization",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1795990329028,
+      "tag": "0002_brief_gabe_jones",
+      "breakpoints": true
     }
   ]
 }

@@ -54,6 +54,21 @@ export const sectionSchema = z.discriminatedUnion('type', [
   z.object({ ...sectionBase, type: z.literal('text'), body: z.string().trim().max(1200) }),
 ]);
 
+function linearChannel(channel: number): number {
+  const value = channel / 255;
+  return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+}
+function relativeLuminance(hex: string): number {
+  const red = linearChannel(Number.parseInt(hex.slice(1, 3), 16));
+  const green = linearChannel(Number.parseInt(hex.slice(3, 5), 16));
+  const blue = linearChannel(Number.parseInt(hex.slice(5, 7), 16));
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+}
+function contrastRatio(first: string, second: string): number {
+  const values = [relativeLuminance(first), relativeLuminance(second)].sort((a, b) => b - a);
+  return ((values[0] ?? 0) + 0.05) / ((values[1] ?? 0) + 0.05);
+}
+
 export const customizationDocumentSchema = z.object({
   schemaVersion: z.literal(1),
   tokens: tokenSchema,
@@ -64,6 +79,11 @@ export const customizationDocumentSchema = z.object({
 }).strict().superRefine((document, ctx) => {
   const ids = document.sections.map((section) => section.id);
   if (new Set(ids).size !== ids.length) ctx.addIssue({ code: 'custom', path: ['sections'], message: 'section ids must be unique' });
+  for (const [key, color] of [['ink', document.tokens.ink], ['muted', document.tokens.muted], ['brand', document.tokens.brand], ['brandDark', document.tokens.brandDark]] as const) {
+    if (contrastRatio(color, document.tokens.surface) < 4.5) {
+      ctx.addIssue({ code: 'custom', path: ['tokens', key], message: 'color contrast against the surface must be at least 4.5:1' });
+    }
+  }
 });
 
 export type CustomizationDocument = z.infer<typeof customizationDocumentSchema>;

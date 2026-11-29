@@ -7,6 +7,7 @@ describe('customization document contract', () => {
   it('accepts only typed color tokens and known components', () => {
     expect(customizationDocumentSchema.safeParse({ ...DEFAULT_CUSTOMIZATION, sections: [hero] }).success).toBe(true);
     expect(customizationDocumentSchema.safeParse({ ...DEFAULT_CUSTOMIZATION, tokens: { ...DEFAULT_CUSTOMIZATION.tokens, brand: 'red' } }).success).toBe(false);
+    expect(customizationDocumentSchema.safeParse({ ...DEFAULT_CUSTOMIZATION, tokens: { ...DEFAULT_CUSTOMIZATION.tokens, brand: '#f0f0f0' } }).success).toBe(false);
     expect(customizationDocumentSchema.safeParse({ ...DEFAULT_CUSTOMIZATION, sections: [{ ...hero, type: 'arbitrary-html' }] }).success).toBe(false);
   });
 

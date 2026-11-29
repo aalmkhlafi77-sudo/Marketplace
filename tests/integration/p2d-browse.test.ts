@@ -270,6 +270,7 @@ describe('P2d — browse, search, filters, detail, inquiry (WA-01/02)', () => {
     expect(body.inquiry.context).toEqual({
       productTitle: 'سجادة صوفية فاخرة',
       productSlug: slugs.p1,
+      storeName: 'متجر browse-a',
     });
     expect(body.images).toEqual([]);
   });

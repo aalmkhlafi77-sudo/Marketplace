@@ -67,13 +67,16 @@ describe('P3 — outbox: lease claims, recovery, worker safety, inbox dedupe', (
       aggregateId: 'j-crash',
       payload: {},
     });
-    // Worker claims with a SHORT lease then "crashes" (never dispatches).
-    await claimPending(h.app.db, { token: 'crashed', limit: 10, leaseMs: 50 });
+    // Claim with the production default lease. Short wall-clock leases make
+    // this assertion race with database/network latency in slower CI jobs.
+    await claimPending(h.app.db, { token: 'crashed', limit: 10 });
     // While the lease is live nobody else may take it.
     const during = await claimPending(h.app.db, { token: 'other', limit: 10 });
     expect(during.map((e) => e.id)).not.toContain(id);
 
-    await new Promise((r) => setTimeout(r, 80)); // lease expires
+    // Simulate the lease deadline passing directly, rather than relying on an
+    // 80 ms sleep that could elapse before the live-lease assertion completes.
+    await h.app.db.update(outboxEvents).set({ leaseUntil: new Date(Date.now() - 1) }).where(eq(outboxEvents.id, id));
     const after = await claimPending(h.app.db, { token: 'other', limit: 10 });
     expect(after.map((e) => e.id)).toContain(id); // recovery
     expect((await eventRow(id))!.attempts).toBe(2);

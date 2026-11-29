@@ -1,0 +1,150 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { chromium, expect, type Browser, type Page } from '@playwright/test';
+import { createServer, type ViteDevServer } from 'vite';
+import { afterAll, beforeAll, describe, it } from 'vitest';
+import { createHarness, type Harness } from '../support/harness.js';
+import { bootstrapCatalogWorld, enableVendor, multipartFile, PNG_BYTES, type World } from '../support/fixtures.js';
+
+let h: Harness;
+let world: World;
+let browser: Browser;
+let vite: ViteDevServer;
+let page: Page;
+let baseUrl: string;
+let apiTargetBefore: string | undefined;
+let productSlug = 'browser-variant-proof';
+let productTitle = 'اختبار خيارات المنتج';
+let firstImagePath = '';
+let secondImagePath = '';
+let categorySlug = 'electronics';
+
+const profile = {
+  availabilityMode: 'quantity',
+  commerceMode: 'direct_contact',
+  revenueMode: 'subscription',
+  commissionBps: null,
+  shippingEnabled: false,
+  paymentMethods: [],
+};
+
+beforeAll(async () => {
+  h = await createHarness();
+  await h.reset();
+  world = await bootstrapCatalogWorld(h, profile);
+  const vendor = await enableVendor(h, world.adminCookie, 'browser-catalog', 'browser-catalog-store', world.cityId);
+  const categoriesResponse = await h.app.inject({ method: 'GET', url: '/api/categories' });
+  categorySlug = categoriesResponse.json().categories.find((item: { id: string }) => item.id === world.categoryId).slug;
+
+  const createAttribute = async (payload: Record<string, unknown>) => {
+    const response = await h.app.inject({ method: 'POST', url: '/api/admin/attributes', headers: { cookie: world.adminCookie }, payload });
+    expect(response.statusCode).toBe(201);
+    return response.json().attribute as { id: string };
+  };
+  const color = await createAttribute({ name: 'اللون', slug: 'color', valueType: 'select', options: ['أحمر', 'أزرق'], displayType: 'color', useInFilters: true, useInVariants: true, categoryIds: [world.categoryId], optionMetadata: { 'أحمر': { colorHex: '#D12B32' }, 'أزرق': { colorHex: '#2255AA' } } });
+  const size = await createAttribute({ name: 'المقاس', slug: 'size', valueType: 'select', options: ['S', 'M'], displayType: 'buttons', useInFilters: true, useInVariants: true, categoryIds: [world.categoryId] });
+  const weave = await createAttribute({ name: 'النسج', slug: 'weave', valueType: 'select', options: ['يدوي', 'آلي'], displayType: 'buttons', useInFilters: true, useInVariants: true, categoryIds: [world.categoryId] });
+  const origin = await createAttribute({ name: 'المنشأ', slug: 'origin', valueType: 'select', options: ['محلي', 'مستورد'], displayType: 'select', useInFilters: true, useInVariants: true, categoryIds: [world.categoryId] });
+
+  const created = await h.app.inject({
+    method: 'POST', url: '/api/admin/products', headers: { cookie: world.adminCookie },
+    payload: {
+      storeId: vendor.storeId, title: productTitle, slug: productSlug, categoryId: world.categoryId,
+      productType: 'variable', showPrice: false, availabilityState: 'available', editorialStatus: 'published',
+      variants: [
+        { sku: 'BROWSER-RED-S', color: 'أحمر', size: 'S', priceMinor: 12900, stockOnHand: 7, attributeValues: [{ attributeId: color.id, value: 'أحمر' }, { attributeId: size.id, value: 'S' }, { attributeId: weave.id, value: 'يدوي' }, { attributeId: origin.id, value: 'محلي' }] },
+        { sku: 'BROWSER-BLUE-M', color: 'أزرق', size: 'M', priceMinor: 14900, stockOnHand: 0, attributeValues: [{ attributeId: color.id, value: 'أزرق' }, { attributeId: size.id, value: 'M' }, { attributeId: weave.id, value: 'آلي' }, { attributeId: origin.id, value: 'مستورد' }] },
+      ],
+      attributeValues: [],
+    },
+  });
+  expect(created.statusCode).toBe(201);
+  const detail = await h.app.inject({ method: 'GET', url: `/api/admin/products/${created.json().product.id}`, headers: { cookie: world.adminCookie } });
+  expect(detail.statusCode).toBe(200);
+  const variants = detail.json().product.variants as Array<{ id: string }>;
+  for (const [index, variant] of variants.entries()) {
+    const image = multipartFile('file', `browser-variant-${index}.png`, 'image/png', PNG_BYTES);
+    const uploaded = await h.app.inject({ method: 'POST', url: `/api/admin/products/${created.json().product.id}/images?variantId=${variant.id}`, headers: { ...image.headers, cookie: world.adminCookie }, payload: image.payload });
+    expect(uploaded.statusCode).toBe(201);
+    if (index === 0) firstImagePath = uploaded.json().image.path;
+    else secondImagePath = uploaded.json().image.path;
+  }
+
+  const apiAddress = await h.app.listen({ host: '127.0.0.1', port: 0 });
+  apiTargetBefore = process.env.API_TARGET;
+  process.env.API_TARGET = apiAddress;
+  vite = await createServer({ configFile: path.resolve('vite.config.ts'), server: { host: '127.0.0.1', port: 0, strictPort: false }, logLevel: 'error' });
+  await vite.listen();
+  const webAddress = vite.httpServer?.address();
+  if (!webAddress || typeof webAddress === 'string') throw new Error('Vite browser test server did not expose a TCP address');
+  baseUrl = `http://127.0.0.1:${webAddress.port}`;
+  browser = await chromium.launch({ headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+  page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+}, 90_000);
+
+afterAll(async () => {
+  await browser?.close();
+  await vite?.close();
+  if (apiTargetBefore === undefined) delete process.env.API_TARGET;
+  else process.env.API_TARGET = apiTargetBefore;
+  await h?.close();
+});
+
+describe('real-data browser acceptance for catalog attributes and variants', () => {
+  it('switches variant media and sends the selected options in the WhatsApp inquiry', async () => {
+    await page.goto(`${baseUrl}/products/${productSlug}`, { waitUntil: 'networkidle' });
+    await page.getByRole('heading', { name: productTitle }).waitFor();
+    const variants = page.locator('input[name="variant"]');
+    await expect(variants).toHaveCount(2);
+    expect(await variants.nth(0).isChecked()).toBe(true);
+    expect(await page.locator('.product-image-stage img.hero').getAttribute('src')).toContain(firstImagePath);
+
+    await page.locator('.variant-choice').nth(1).click();
+    await page.waitForFunction((imagePath) => document.querySelector('.product-image-stage img.hero')?.getAttribute('src')?.includes(imagePath), secondImagePath);
+    expect(await variants.nth(1).isChecked()).toBe(true);
+    await expect(page.locator('.selected-variant')).toContainText('عند الاستفسار');
+    await expect(page.locator('.variant-choice.is-selected')).toContainText('أزرق');
+    await expect(page.locator('.variant-choice.is-selected')).toContainText('M');
+    await expect(page.locator('.variant-choice.is-selected')).toContainText('النسج: آلي');
+
+    await page.getByRole('button', { name: 'استفسر عبر واتساب' }).click();
+    const href = await page.locator('dialog a.button').getAttribute('href');
+    expect(href).toContain('wa.me');
+    const message = decodeURIComponent(href!.split('text=')[1]!);
+    expect(message).toContain('أزرق');
+    expect(message).toContain('M');
+    expect(message).toContain('BROWSER-BLUE-M');
+
+    await fs.mkdir(process.env.RUNNER_TEMP ?? '/tmp', { recursive: true });
+    await page.screenshot({ path: path.join(process.env.RUNNER_TEMP ?? '/tmp', 'marketplace-product-mobile.png'), fullPage: true });
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    expect(overflow).toBe(false);
+  });
+
+  it('applies real category-scoped, multi-select filters through the URL on mobile and desktop', async () => {
+    await page.goto(`${baseUrl}/products?category=${encodeURIComponent(categorySlug)}`, { waitUntil: 'networkidle' });
+    const productCard = page.locator(`.product-card a[href="/products/${productSlug}"]`);
+    await productCard.first().waitFor();
+    const weaveCheckbox = page.locator('input[name="attribute"][value="weave:يدوي"]');
+    const originCheckbox = page.locator('input[name="attribute"][value="origin:محلي"]');
+    await weaveCheckbox.check();
+    await originCheckbox.check();
+    await page.waitForURL(/attribute=weave%3A%D9%8A%D8%AF%D9%88%D9%8A/);
+    expect(new URL(page.url()).searchParams.getAll('attribute')).toEqual(expect.arrayContaining(['weave:يدوي', 'origin:محلي']));
+    await expect(productCard.first()).toBeVisible();
+    await expect(page.locator('.active-filters')).toContainText('النسج: يدوي');
+    await expect(page.locator('.active-filters')).toContainText('المنشأ: محلي');
+    await page.screenshot({ path: path.join(process.env.RUNNER_TEMP ?? '/tmp', 'marketplace-browse-mobile.png'), fullPage: true });
+
+    const splitCombination = `${baseUrl}/products?category=${encodeURIComponent(categorySlug)}&attribute=${encodeURIComponent('weave:يدوي')}&attribute=${encodeURIComponent('origin:مستورد')}`;
+    await page.goto(splitCombination, { waitUntil: 'networkidle' });
+    await expect(page.getByText('لا توجد نتائج مطابقة')).toBeVisible();
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${baseUrl}/products?category=${encodeURIComponent(categorySlug)}&color=${encodeURIComponent('أزرق')}&size=M`, { waitUntil: 'networkidle' });
+    await expect(page.locator(`.product-card a[href="/products/${productSlug}"]`).first()).toBeVisible();
+    const desktopOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    expect(desktopOverflow).toBe(false);
+    await page.screenshot({ path: path.join(process.env.RUNNER_TEMP ?? '/tmp', 'marketplace-browse-desktop.png'), fullPage: true });
+  });
+});

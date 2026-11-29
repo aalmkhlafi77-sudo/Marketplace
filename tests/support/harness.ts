@@ -15,9 +15,9 @@ const RESET_TABLES = [
   'storefront_customization_state', 'storefront_customization_revisions',
   'inbox_processed', 'order_items', 'reservations', 'payment_attempts',
   'postings', 'outbox_events', 'payment_operations', 'journals', 'accounts',
-  'orders', 'product_images', 'product_attribute_values', 'variants', 'products',
+  'orders', 'product_images', 'product_attribute_values', 'variant_attribute_values', 'variants', 'products',
   'stores', 'sessions', 'idempotency_keys', 'platform_profile', 'audit_log',
-  'users', 'categories', 'brands', 'measurement_units', 'cities',
+  'users', 'category_attributes', 'catalog_attributes', 'categories', 'brands', 'measurement_units', 'cities',
 ] as const;
 
 export async function createHarness(env: NodeJS.ProcessEnv = process.env): Promise<Harness> {

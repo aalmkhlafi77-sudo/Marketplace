@@ -63,6 +63,19 @@ jobs:
           npm run db:mysql:check
       - run: npm run typecheck
       - run: npm test
+      - name: Install Chromium for real-data browser acceptance
+        if: matrix.mariadb == '10.11'
+        run: npx playwright install --with-deps chromium
+      - name: Verify catalog flows in a real browser against MariaDB
+        if: matrix.mariadb == '10.11'
+        run: npm run test:browser
+      - name: Upload browser acceptance screenshots
+        if: always() && matrix.mariadb == '10.11'
+        uses: actions/upload-artifact@v4
+        with:
+          name: catalog-browser-acceptance
+          path: ${{ runner.temp }}/marketplace-*.png
+          if-no-files-found: warn
       - run: npm run build
       - name: Verify compiled explicit MySQL migration command
         run: timeout 45s npm run db:mysql:migrate:built

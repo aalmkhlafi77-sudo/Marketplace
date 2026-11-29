@@ -1,36 +1,74 @@
-# Marketplace — نواة سوق متعدد التجار
+# Marketplace — منصة سوق متعدد التجار
 
-هذا المستودع نقطة تسليم هندسية لبناء **Marketplace Core Engine** مستقل عن WordPress وWooCommerce. يحتوي حالياً على الدراسة والبرومبت والأدلة الوصفية؛ **لا يحتوي تطبيقاً منفذاً أو جاهزاً للتشغيل حتى الآن**.
+المستودع يحتوي تطبيقاً أصلياً مبنياً على Node.js/TypeScript، Fastify، PostgreSQL/Drizzle، وReact/Vite؛ مستقل عن WordPress وWooCommerce. نقطة التسليم الحالية **M00** تعيد تنظيم الأولويات ولا تعني اكتمال منصة v1.
 
-## ابدأ من هنا
+## المرجع التنفيذي ونقطة الاستئناف
 
-1. [دليل البدء لأرينا](START-HERE-ARENA.md)
-2. [برومبت مهمة النواة الرئيسية](Marketplace-Research/16-ARENA-MARKETPLACE-CORE-PROMPT.md)
-3. [الملخص التنفيذي](Marketplace-Research/00-EXECUTIVE-SUMMARY.md)
-4. [الفجوات والمخاطر](Marketplace-Research/13-GAPS-AND-RISKS.md)
-5. [التصور المعماري المستقل](Marketplace-Research/12-INDEPENDENT-ARCHITECTURE.md)
-6. [مقارنة المصادر الرسمية والمفتوحة](Marketplace-Research/15-EXTERNAL-REFERENCES-AND-BEST-PRACTICES.md)
-7. [متطلبات واتساب والبحث المحلي والجوال](Marketplace-Research/20-ADDITIONAL-FEATURES-WHATSAPP-LOCAL-DISCOVERY.md)
-8. [العمولة أو اشتراك التجار بنموذج موحد](Marketplace-Research/21-VENDOR-PRICING-MODELS-AND-SUBSCRIPTIONS.md)
-9. [الكميات أو حالات توفر الكتالوج](Marketplace-Research/22-INVENTORY-AND-CATALOG-AVAILABILITY.md)
-10. [ملف التشغيل الأولي — القرار الأحدث](Marketplace-Research/23-INITIAL-PLATFORM-OPERATING-PROFILE.md)
+- **المخطط النشط M00–M09:** [MASTER-ROADMAP](docs/implementation/MASTER-ROADMAP.md)
+- **نقطة استئناف التنفيذ:** [HANDOVER-STATE](docs/implementation/HANDOVER-STATE.md)
+- [خريطة نقل P0–P6 إلى M00–M09](docs/implementation/TRANSITION-MAP.md)
+- [الجاهزية التقنية والتعارضات](docs/implementation/TECHNICAL-READINESS.md)
+- [جاهزية الدمج ومخاطره](docs/implementation/MERGE-READINESS.md)
+- [سجل القرارات](docs/implementation/DECISIONS.md) · [أدلة الاختبار](docs/implementation/TEST-EVIDENCE.md) · [التتبع لـ52 متطلباً](docs/implementation/REQUIREMENTS-TRACEABILITY.csv)
 
-## ما الموجود؟
+`Marketplace-Research/25-ARENA-CONTINUOUS-IMPLEMENTATION-WORKORDER.md` ووثائق P0–P6 تحفظ كسجل تاريخي للقرارات والعقود والاختبارات. **ترتيب P0–P6 لم يعد مسار التنفيذ النشط**؛ M00–M09 يحكم الأولويات، ولا انتقال تلقائي بين المراحل. المرحلة التالية بعد اعتماد M00 وتكليف تنفيذي جديد هي M01.
 
-- حزمة البحث الأصلية17 ملفاً، بما فيها برومبت أرينا، ومصفوفة معرفة من246 صفاً.
-- ملاحق متطلبات المالك20–23 و[كتالوج52 متطلباً إضافياً](Marketplace-Research/requirements/ADDITIONAL-FEATURES.csv)، منفصلة عن نتائج البحث الأصلية. [تعليمات التحديث لأرينا](Marketplace-Research/requirements/ARENA-ADDITIONAL-FEATURES.md).
-- تقسيمات أصغر للمصفوفة داخل `Marketplace-Research/knowledge/` تحمل نفس المعرفات.
-- أدلة JSON/CSV، وروابط مصدر مثبتة، وسجلات تغطية وحدود التحقق داخل `Marketplace-Research/evidence/`.
-- [فهرس التقارير والمصفوفة](Marketplace-Research/knowledge/README.md).
+## تشغيل محلي قابل للمعاينة
 
-## حدود الاستخدام
+المتطلبات: Node.js 22 وnpm، ومنافذ محلية 54329 و4000 و5173 متاحة. `embedded-postgres` يجلب PostgreSQL المثبت من حزمة npm؛ لا يتطلب تثبيت PostgreSQL من مدير النظام.
 
-المواد مستخلصة من فحص ساكن لـDokan Pro5.2.1 وWoodMart8.4.1 ومراجع رسمية ومفتوحة. لا توجد هنا أكواد المنتجات أو قوالبها أو صورها أو أرشيفاتها، ولا توجد شيفرة مستنسخة من مستودعات المقارنة. التراخيص والملكية للمراجع لا تعني ترخيصاً بإعادة نشرها أو نسخها.
+```bash
+npm ci
+npm run pg                  # terminal 1 — PostgreSQL محلي دائم
+npm run migrate             # terminal 2 — migrations إلى marketplace_dev
+npm run dev                  # API :4000 وVite :5173
+```
 
-الدراسة كافية لاقتراح نطاق وتصميم نواة، وتوثق فجوات حقيقية. لا تمثل اختبار تشغيل للمنتجات أو إثبات سلامة مالية إنتاجية. لا تنسب feature حديثة إلى إصدار محلي أقدم أو metadata-only إلى تنفيذ مكتمل.
+افتح `http://localhost:5173`. يستمر حفظ البيانات في قاعدة التطوير بعد إعادة تشغيل التطبيق. أول تشغيل فارغ يعرض إعداد المدير. **أنشئ كلمة مرورك أنت؛ لا يوجد حساب مدير افتراضي.** أوقف PostgreSQL بـ`Ctrl+C` أو `npm run pg:stop`.
 
-ابدأ بمراجعة النطاق والقرارات والتصميم والبدائل التقنية، ثم انتظر اعتماد المالك قبل التنفيذ. لا تختَر framework تلقائياً من أسماء المشاريع المرجعية.
+لمعاينة SPA المبنية عبر مصدر واحد:
 
-## ملاحظة عن الأدلة الكبيرة
+```bash
+npm run build
+npm start                    # API + web/dist على :4000
+```
 
-`source-files.csv` وشجرة Lite وسجلات التغطية مراجع تدقيق اختيارية؛ لا تقرأها كلها في بداية جلسة التطوير. المسارات `dokan-pro/` و`woodmart/` داخل التقارير مواقع داخل الأرشيفات الأصلية التي فُحصت محلياً، وليست ملفات source موجودة في هذا المستودع. أدوات الفحص المحلية التي تحتاج تلك الأرشيفات لا تُنقل هنا؛ سجلات نتائجها محفوظة.
+### إعداد عرض اصطناعي محفوظ في DB (اختياري، local-only)
+
+لا تضع بيانات دخول في repository أو ملفات commit. ابدأ قاعدة جديدة ومعزولة كما أعلاه، شغّل API، ثم في terminal محلي ثانٍ عيّن كلمات مرور قوية خاصة بالعرض:
+
+```bash
+export DEMO_ADMIN_EMAIL='admin@example.test'
+export DEMO_ADMIN_PASSWORD='ضع-كلمة-مرور-محلية-قوية-هنا'
+export DEMO_VENDOR_EMAIL='seller@example.test'
+export DEMO_VENDOR_PASSWORD='ضع-كلمة-مرور-محلية-مختلفة-هنا'
+npm run seed:demo
+```
+
+تتطلب كل كلمة مرور 12 حرفاً على الأقل. `seed:demo` يرفض DB سبق تأسيسها ولا يمسح أو يعيد تهيئة أي بيانات. ينشئ مديراً وبائعاً تجريبياً وملف تأسيس **جديداً محلياً فقط** بنمط DirectContact + Catalog + Subscription، مدينة/تصنيفاً ومنتجاً بمتغيرين، ويطبع المسارات والبريد فقط (لا يطبع كلمات المرور). هذه بيانات اصطناعية ثابتة في PostgreSQL وليست mock داخل الواجهة؛ تستطيع تسجيل الدخول بما اخترته، وتبقى بعد إعادة تشغيل التطبيق. لا تشغله على قاعدة مشتركة أو إنتاجية، ولا تغيّر ملف Profile قائماً.
+
+> لا توجد حالياً لوحة إدارة شاملة أو seller console كاملة؛ استخدام API لا يثبت اكتمال الواجهة. لا يوجد حساب عرض جاهز/مشفّر في المشروع. التحقق البصري الفعلي يجب أن يكون عبر متصفح متاح؛ قيود البيئة موثقة في GAPS وMERGE-READINESS.
+
+## حالة المنتج بصدق
+
+الهوية والجلسات والصلاحيات، متاجر/مدن، API منتجات ومتغيرات/تصنيفات/وسائط، تصفح وبحث أساسي، وصفحات React أولية، وfinancial/commerce backend مؤجل محفوظ في المستودع. لا توجد هوية بصرية نهائية، لوحة Admin لإدارة المنتج مكتملة، مخطط كامل للعلامات والسمات والوحدات، messaging/customization/subscription engines مكتملة، ولا payment provider أو جاهزية إنتاج مالية. راجع roadmap/handover قبل افتراض توفر أي رحلة.
+
+**DirectContact** هو المسار التشغيلي المخطط أولاً: استعراض وقنوات تواصل دون طلب/حجز/دفع/عمولة بسبب الاستفسار. محاور `PlatformOperatingProfile` الحالية مقفلة عند التأسيس؛ لا تحوّل منصة قائمة لتجربة هذا المسار. محركات P3 المالية والتجارية تبقى محفوظة وممنوعة من الظهور للمستخدم العام حتى تكليفها واستكمال بواباتها.
+
+## الاختبارات
+
+```bash
+npm run typecheck
+npm test
+npm run build
+```
+
+اختبارات التكامل تستخدم PostgreSQL حقيقياً محلياً بمعزل عن قاعدة التطوير. CI يقوم بـ`npm ci` ثم typecheck/test/build. نتائج آخر نقطة مستقرة وقيود الفحص البصري موجودة في `docs/implementation/TEST-EVIDENCE.md`.
+
+## وثائق أخرى
+
+- [دليل المساهمة/البدء لأرينا](START-HERE-ARENA.md)
+- [ADR-001 Stack](docs/implementation/ADR-001-STACK.md)
+- [EXECUTION-STATE الحالي](docs/implementation/EXECUTION-STATE.md)
+- [GAPS](docs/implementation/GAPS.md)
+- البحث التاريخي ومواصفات المالك 17 و20–25 في `Marketplace-Research/`، دون إعادة دراسة المصادر أو نسخ أصول/شفرة تجارية.

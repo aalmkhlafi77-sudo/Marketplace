@@ -86,3 +86,14 @@
 | 43 | GitHub Actions CI على fix commit `da17b92` · run `46192503606` (`npm ci` → typecheck → test → build) | GitHub Actions | **success**: كل خطوات الوظيفة ناجحة؛ التحذير الوحيد deprecation لـ Node.js 20 في actions upstream، لا فشل ✅ |
 
 > **بقي ضمن P3 (غير مُعلن كمكتمل):** checkout في وضع CatalogAvailability · الاسترداد (refund يعكس الحصص في الدفتر) · السحب · الاشتراكات · واجهة سلة/طلب · وحدة العامل المجدولة (dispatch runtime) — لا يُصنَّف إكمال P3 قبلها.
+
+## M00 — consolidation and clean local preview (2026-11-28 UTC)
+
+| # | الأمر | البيئة | النتيجة |
+|---|---|---|---|
+| 44 | تحقق branch/status/HEAD و`git fetch origin` و`git merge-base HEAD origin/main` و`git rev-list --left-right --count origin/main...HEAD` | GitHub/local | عند الدخول HEAD=`f2bd9ec445f2a18f1f5f77c51b77f71263f62981` مطابق origin؛ merge-base=`a3e2643e6797c13834fb39f96020c04e13784d40`؛ الفرع 20 commits ahead؛ لا تغييرات محلية أو PR قائم ولا execution branches أخرى ظاهرة. |
+| 45 | `npm ci` من lockfile | Node 22/npm، registry | 178 packages installed. npm advisory: 4 moderate ضمن شجرة كاملة؛ `npm audit --omit=dev --audit-level=moderate` = **0 vulnerabilities production dependencies**. ظهرت deprecation warnings لحزمتَي loader مدمجتين في tsx؛ لم تُجرَ ترقية تلقائية. |
+| 46 | تهيئة `.pgdata-m00` مع `PG_PORT=54331`، `npm run migrate` مع `DATABASE_URL=...54331/marketplace_dev` | PostgreSQL 17.12 جديد ومعزول عن dev/test | تهيئة cluster وقاعدتي dev/test من الصفر؛ جميع migrations 0000–0009 طبقت بنجاح (`migrate done`). كل data directory محلي ignored. |
+| 47 | تشغيل `npm start` على `:4001`، `npm run seed:demo` بكلمات مرور synthetic من shell env، login للمدير والبائع، `/api/products/demo-rug` وصفحة SPA؛ إيقاف وإعادة تشغيل API/PG والتحقق مجدداً | isolated PG 17.12 + Fastify/React static | ملف DirectContact+Catalog+Subscription تأسس على DB فارغة فقط؛ منتج تجريبي بمتغيرين ومتجر وقنوات WhatsApp حُفظت في DB. Setup status=false، login admin/vendor 200، product API 200 (published، 2 variants)، SPA route 200 قبل وبعد restart. لا كلمات مرور في repo أو stdout. هذا فحص API/HTTP واستمرارية؛ **ليس اختباراً بصرياً في متصفح**. |
+| 48 | `npm run typecheck` · `npm test -- --reporter=dot` · `npm run build` بعد `npm ci` | PostgreSQL 17.12 test منفصل · TypeScript · Vite | typecheck صفر · **127/127 (15 files)** · build ناجح. teardown يطبع إغلاق اتصال PG المتوقع في harness بعد إيقاف الخادم؛ exit code 0. |
+| 49 | `DEMO_API_BASE=https://example.org/api npm run seed:demo` مع بيانات اعتماد اصطناعية | local | يفشل قبل أي network request برسالة loopback-only؛ يثبت حظر استخدام seed على host غير محلي ✅ |

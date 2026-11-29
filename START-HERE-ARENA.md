@@ -1,40 +1,35 @@
-# START HERE — دليل أرينا للعمل من المستودع
+# START HERE — توجيه التنفيذ بعد M00
 
-المستودع: `aalmkhlafi77-sudo/Marketplace` — الفرع الأولي: `main`.
+## المرجع النشط
 
-## طلب البداية الجاهز
+ابدأ بـ [MASTER-ROADMAP](docs/implementation/MASTER-ROADMAP.md) لتسلسل M00–M09 ثم [HANDOVER-STATE](docs/implementation/HANDOVER-STATE.md) و[TRANSITION-MAP](docs/implementation/TRANSITION-MAP.md). التقييم التقني والمخاطر في [TECHNICAL-READINESS](docs/implementation/TECHNICAL-READINESS.md) و[MERGE-READINESS](docs/implementation/MERGE-READINESS.md).
 
-> اقرأ هذا الملف ثم `Marketplace-Research/16-ARENA-MARKETPLACE-CORE-PROMPT.md`، واتبع المهمة الموجودة بين بداية البرومبت ونهايته. الدراسة موجودة في المستودع، ولا تحتاج إلى ZIP. ابدأ بقراءة المرحلة الأولى أدناه، ثم اقترح نطاق النواة والمعمارية والبدائل التقنية ومعايير القبول. ميّز ما قرأته فعلاً وما ينقصك. توقف للاعتماد قبل كتابة كود المنتج أو تثبيت تبعيات.
+P0–P6 في `Marketplace-Research/25-ARENA-CONTINUOUS-IMPLEMENTATION-WORKORDER.md` خطة تاريخية مغلقة كمسار نشط. العقود الهندسية والقرارات السليمة في تلك الوثيقة وسجل `DECISIONS.md` تبقى ملزمة ما لم يتعارض ترتيبها مع الخريطة الجديدة أو يعتمد المالك تغييراً صريحاً. لا انتقال تلقائي. المهمة التالية **M01**، لكنها لا تبدأ إلا بتكليفها التنفيذي القادم بعد اعتماد M00.
 
-## تحديث متطلبات المالك
+## التسليم الحالي
 
-اقرأ [ملحق واتساب والبحث المحلي](Marketplace-Research/20-ADDITIONAL-FEATURES-WHATSAPP-LOCAL-DISCOVERY.md) و[ملحق نموذج الإيراد الموحد](Marketplace-Research/21-VENDOR-PRICING-MODELS-AND-SUBSCRIPTIONS.md) و[طلب تحديث التصميم](Marketplace-Research/requirements/ARENA-ADDITIONAL-FEATURES.md) قبل تقديم تصميم النواة أو تعديل مستند17.
+- الفرع التنفيذي: `arena/c0d47223-marketplace`؛ العمل على هذا الفرع فقط.
+- نقطة مرجعية عند بدء M00: `f2bd9ec445f2a18f1f5f77c51b77f71263f62981`؛ تحقق Git الفعلي يوثق في HANDOVER-STATE.
+- التقنية: Node 22 + TypeScript + Fastify + PostgreSQL/Drizzle + React/Vite. لا تغيّر stack.
+- تشغيل محلي: `npm ci`, `npm run pg`, `npm run migrate`, `npm run dev`; تفاصيل إعداد العرض/الحسابات في README.
+- لا توجد كلمات مرور افتراضية؛ لا تحفظ أسراراً أو بيانات شخصية في Git.
 
-واتساب **تواصل واستفسار فقط**، بلا إنشاء طلب أو حجز أو عمولة. وإدارة المنصة تختار **نموذجاً واحداً لجميع التجار**: عمولة أو اشتراك بمدة1/3/6/12 شهراً؛ لا اختيار نموذج مختلف لكل تاجر ولا جمع تلقائي بين النموذجين. هذه قرارات نطاق معتمدة، أما الأسعار والخدمات وسياسات الانتهاء والتجديد والتقنية والتنفيذ فتبقى بحاجة إلى اعتماد.
+## الصلاحيات والحدود
 
-**القرار الأحدث:** اقرأ [22](Marketplace-Research/22-INVENTORY-AND-CATALOG-AVAILABILITY.md) و[23](Marketplace-Research/23-INITIAL-PLATFORM-OPERATING-PROFILE.md). تدعم النسخة الأولى الكتالوج/الكميات، والتواصل/الطلبات، والشحن/بدونه، ووسائل الدفع المعتمدة، والعمولة/الاشتراك. تحدد الإدارة الاختيارات عند تأسيس المنصة للجميع. **لا تحول أو ترحيل بين أوضاع عاملة.** قيّم توافق التركيبة ولا تعتبر الكتالوج منعاً تلقائياً للطلبات أو فتح واتساب بيعاً مثبتاً.
+M00 يسمح بالجرد والتوثيق والاستقرار والتشغيل والاختبارات وDraft PR. لا تنفذ M01–M09 تلقائياً، لا تعتمد هوية/شعاراً نهائياً، لا تغير ملف تأسيس قائم أو قرار mode-lock، ولا تحذف كود/Migrations للمحركات المؤجلة. لا merge إلى main أو deploy إنتاجي أو معاملات مالية حقيقية.
 
-## القراءة على مراحل
+DirectContact هو نمط التشغيل الأول المستهدف على DB تأسيس محلي جديد ومتوافق، وليس ترحيلاً لأي منصة قائمة. الطلب الجديد حول runtime toggles يتعارض مع `PlatformOperatingProfile` المقفل: القرار مؤجل إلى M06 واعتماد المالك. راجع `TECHNICAL-READINESS.md` قبل أي تصميم لهذه المسألة.
 
-| المرحلة | الملفات | الغرض |
-|---|---|---|
-| 1 — ابدأ | [البرومبت](Marketplace-Research/16-ARENA-MARKETPLACE-CORE-PROMPT.md)، [00](Marketplace-Research/00-EXECUTIVE-SUMMARY.md)، [13](Marketplace-Research/13-GAPS-AND-RISKS.md)، [14](Marketplace-Research/14-RECOMMENDATIONS.md) | الهدف والنطاق والقيود والفجوات؛ لا تقرأ الأرشيف كله دفعة واحدة |
-| 2 — النواة | [04](Marketplace-Research/04-BUSINESS-RULES.md)، [05](Marketplace-Research/05-DATA-MODEL.md)، [06](Marketplace-Research/06-FINANCIAL-ENGINE.md)، [07](Marketplace-Research/07-SECURITY-PERMISSIONS.md)، [12](Marketplace-Research/12-INDEPENDENT-ARCHITECTURE.md) | الكيانات والقواعد والمال والتفويض وحدود المسؤوليات |
-| 3 — الواجهات | [08](Marketplace-Research/08-WOODMART-UI-ARCHITECTURE.md)، [09](Marketplace-Research/09-CUSTOMIZATION-ENGINE.md)، [10](Marketplace-Research/10-DEPENDENCY-MAP.md)، [15](Marketplace-Research/15-EXTERNAL-REFERENCES-AND-BEST-PRACTICES.md) | UI/content/bindings/templates والفصل عن منطق التجارة |
-| 4 — عند الحاجة | [01](Marketplace-Research/01-SOURCE-INVENTORY.md)، [02](Marketplace-Research/02-DOKAN-ARCHITECTURE.md)، [03](Marketplace-Research/03-DOKAN-FUNCTIONAL-CATALOG.md)، [knowledge](Marketplace-Research/knowledge/README.md) | تفاصيل المصدر والوحدات ومعرفات الأدلة والتتبع |
+## المستندات التاريخية
 
-## مراجعة التصميم المحدث
+- `Marketplace-Research/17-CORE-SCOPE-DESIGN-REVIEW-v4.md`: مرجع تصميم تاريخي مجمع (روابطه إلى v2/v3)؛ تصنيفات القرارات لا تستبدل سجل `DECISIONS.md`.
+- `Marketplace-Research/20..23`: متطلبات/قرارات تشغيل سابقة ما زالت نافذة عند عدم التعارض؛ لا تعاد دراسة المصادر الأصلية.
+- `Marketplace-Research/25-ARENA-CONTINUOUS-IMPLEMENTATION-WORKORDER.md`: تكليف P0–P6 سابق؛ لا يحدد الأولوية الحالية.
+- `docs/implementation/ADR-001-STACK.md`: stack المعتمد.
+- `docs/implementation/DECISIONS.md`: القرارات المعتمدة/المفوضة/القيم المنتظرة.
+- `docs/implementation/EXECUTION-STATE.md`, `TEST-EVIDENCE.md`, `REQUIREMENTS-TRACEABILITY.csv`, `GAPS.md`: الحالة والأدلة والتتبع والقيود.
+- تقارير البحث داخل `Marketplace-Research/` مرجع بحثي، وليست تعليمات تنفيذ أو إذناً بنسخ أصول Dokan/WoodMart.
 
-راجع [ملاحظات17v2](Marketplace-Research/reviews/17V2-CORE-DESIGN-REVIEW.md) قبل تقديم النسخة التالية. هذه مراجعة مستند وليست اعتماد تنفيذ، وتشمل قرارات المالك20–23.
+## قاعدة الاستئناف
 
-## إذا كانت نافذة السياق محدودة
-
-اقرأ الملفات المطلوبة للمرحلة فقط، ثم ارجع إلى السجل بالمعرف BR/FIN/PRO/WM/EXT. استخدم مصفوفات `knowledge/` الأصغر بدلاً من تحميل JSON والجرد والمصفوفة الكاملة معاً. إذا كانت الأداة تعرض أسماء الملفات فقط، افتح محتواها أو استخدم raw؛ لا تدعِ تحليلها من الاسم.
-
-لا تثبت اعتماديات أو تشغل منتجاً من المراجع. لا توجد شيفرة Pro/WoodMart أو ZIP في المستودع، وهذا مقصود؛ تحليلها موثق وليس مطلوباً نسخها أو إعادة استخراجها.
-
-## الرد الأول المتوقع
-
-ملخص المرفقات المقروءة؛ نطاق MVP والمؤجل والمجهول؛ أهم القرارات الناقصة؛ مخطط وحدات وكيانات وcheckout متعدد التجار؛ سياسة المال والتكرار والعزل؛ بدائل تقنية؛ خطة مراحل واختبارات قبول. ثم توقف للمراجعة. بعد اعتماد المالك يبدأ التنفيذ الأصلي في مراحل محددة.
-
-هذه نقطة تسليم بحثية، وليست منصة جاهزة أو قالب frontend يعرض بيانات تجريبية بوصفها Backend حقيقياً. المحرك المالي الإنتاجي والضرائب والصرف يحتاجون تأهيلاً مستقلاً كما يوضح التقرير13.
+نفذ المهمة المحددة فقط، وثق نتائجها بالأوامر/البيئة/SHA، واختبر DB فعلياً عند الحاجة. لا تعتبر API verification فحصاً بصرياً. إذا وجد تعارض، سجل الخيارات والمخاطر ولا تختر قراراً تشغيلياً نيابة عن المالك. أوقف التنفيذ عند بوابة الاعتماد المحددة في المهمة.

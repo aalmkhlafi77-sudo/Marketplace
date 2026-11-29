@@ -17,3 +17,4 @@ coverage/
 *.tsbuildinfo
 uploads/
 .pgdata-test/
+.pgdata-m00/

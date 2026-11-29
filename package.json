@@ -9,6 +9,7 @@
     "pg": "node scripts/pg.mjs",
     "pg:stop": "node scripts/pg.mjs stop",
     "migrate": "tsx scripts/migrate.ts",
+    "seed:demo": "tsx scripts/seed-demo.ts",
     "dev": "concurrently -k -n api,web -c blue,green \"npm:dev:api\" \"npm:dev:web\"",
     "dev:api": "tsx watch src/server/main.ts",
     "dev:web": "vite",

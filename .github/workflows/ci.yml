@@ -39,6 +39,21 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Assert install lifecycle did not create or migrate database tables
+        run: |
+          node --input-type=module <<'NODE'
+          import mysql from 'mysql2/promise';
+          const connection = await mysql.createConnection(process.env.MYSQL_DATABASE_URL);
+          try {
+            const [rows] = await connection.query(
+              'SELECT COUNT(*) AS count FROM information_schema.tables WHERE table_schema = DATABASE()',
+            );
+            if (Number(rows[0].count) !== 0) throw new Error('npm ci unexpectedly created database tables');
+            console.log('Install/build lifecycle left the fresh database untouched');
+          } finally {
+            await connection.end();
+          }
+          NODE
       - run: npm audit
       - name: Apply MySQL/MariaDB migrations to a fresh service database
         run: npm run db:mysql:migrate
@@ -55,4 +70,18 @@ jobs:
         env:
           NODE_ENV: test
           PORT: 4011
+        run: timeout 30s node dist/scripts/smoke-built-server.js
+      - name: Simulate Hostinger production install from a clean checkout
+        run: |
+          rm -rf node_modules dist web/dist
+          NODE_ENV=production npm install --no-audit --no-fund
+          test -s server.js
+          test -s dist/src/server/main.js
+          test -s web/dist/index.html
+          npm ls vite --depth=0
+      - name: Run Hostinger entrypoint on production-mode MariaDB
+        env:
+          NODE_ENV: production
+          ALLOW_INSECURE_DB: 'true'
+          PORT: 4012
         run: timeout 30s node dist/scripts/smoke-built-server.js

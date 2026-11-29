@@ -4,7 +4,8 @@
 
 ## ما تم تحضيره والتحقق منه
 
-- خادم Node.js مبني (`dist/src/server/main.js`) يخدم الواجهة الثابتة و`/health`، ويرتبط على `0.0.0.0` ويستخدم منفذ `PORT`.
+- نقطة الدخول المستقرة في جذر المشروع هي `server.js` (ES module بلا top-level await)؛ تتحقق من artifacts ثم تستورد `dist/src/server/main.js` فقط، ولا تبني عند بدء التشغيل أو إعادة التشغيل. الخادم المبني يخدم الواجهة و`/health` ويرتبط على `0.0.0.0` باستخدام `PORT`.
+- `postinstall` يشغل `npm run build` تلقائياً مرة ضمن `npm install`/`npm ci`: ينتج `dist/src/server/main.js` و`web/dist/index.html`. أدوات Vite/TypeScript والأنواع اللازمة موجودة ضمن `dependencies` ليبقى البناء ممكناً حتى مع `NODE_ENV=production` وnpm omit للـdevDependencies. لا يشغل postinstall أي migration أو اتصال بقاعدة البيانات.
 - إعداد DB صريح عبر `MYSQL_DATABASE_URL` من أسرار البيئة فقط؛ لا يوجد تشغيل migrations عند boot. الأمر المخصص `npm run db:mysql:migrate` (أو المبني `npm run db:mysql:migrate:built`) يشغّل فقط `drizzle/mysql/`.
 - `UPLOAD_ROOT` قابل للتعيين كمسار مطلق دائم. CI يشغل الخادم المبني على MariaDB، ينشئ ملفاً داخل المسار المُعدّ، ثم يطلبه من عملية الخادم ويتحقق من تطابق bytes، إضافةً إلى health وSPA.
 - إعداد جلسة الإنتاج المطلوب معروف ومتحقق بتكوين التطبيق: TTL 14 يوماً، SameSite=Lax، Secure=true، Partitioned=false، Diagnostics=false.
@@ -43,12 +44,24 @@ SESSION_DIAGNOSTICS=false
 
 ## تسلسل تجربة آمنة (بعد اجتياز الشروط أعلاه)
 
-1. راجع commit/hash و`package-lock.json`، أنشئ backup لقاعدة الاختبار الفارغة قبل أي DDL؛ لا تستخدم قاعدة production أو نسخة موقع قائم.
-2. ثبّت Node 22، ثم `npm ci` و`npm run typecheck` و`npm test` و`npm run build` في pipeline/بيئة التجربة.
-3. تأكد أن artifact يتضمن `dist/` و`package.json` و`package-lock.json` ومجلد `drizzle/mysql/` كاملاً (migration SQL وmeta). اربط `MYSQL_DATABASE_URL` بقاعدة التجربة الجديدة، ثم نفّذ **مرة وبشكل صريح** `npm run db:mysql:migrate:built` من جذر الإصدار. لا تستخدم أي SQL من `drizzle/0000...`؛ المجلد الوحيد النشط هو `drizzle/mysql/`.
-4. شغّل `node dist/src/server/main.js` مع `PORT` الخاص بالمضيف. تحقق من `/health`، الصفحة `/`، ملفات Vite، deep links، تسجيل الدخول، الصلاحيات، HTTPS cookie، وحفظ/عرض/حذف صورة اختبار.
-5. ارفع صورة اختبار ثم أوقف وأعد تشغيل التطبيق/أعد نشر artifact دون حذف مسار الوسائط. تحقق من استمرار الصورة ورابطها. كرر نفس تحقق DB بعد restart. سجّل engine/version ونتيجة الاختبار خارج الأسرار.
-6. لا تنقل بيانات PostgreSQL ولا توجه هذا الإصدار إلى قاعدة قائمة. أوقف التجربة واحذف قاعدة/ملفات الاختبار وفق سياسة المالك إذا لم تعتمد.
+1. راجع commit/hash و`package-lock.json`، وأنشئ قاعدة اختبار فارغة ومعزولة ونسخة احتياطية؛ لا تستخدم قاعدة production أو نسخة موقع قائم.
+2. في إعداد Hostinger اختر Node.js 22 وnpm. اجعل Build command وOutput directory على `None`، واضبط Entry file إلى `server.js` في جذر التطبيق. عند تثبيت الاعتماديات ينفذ `npm install` تلقائياً البناء عبر `postinstall`; تحقق من سجل التثبيت بحثاً عن اكتمال `build:web` و`build:server`.
+3. يجب أن يتضمن مصدر النشر `server.js` و`package.json` و`package-lock.json` وملفات TS/Vite والواجهة `web/` ومجلد `drizzle/mysql/` كاملاً. تحقق بعد التثبيت من وجود `dist/src/server/main.js` و`web/dist/index.html`. لا حاجة إلى أمر بناء في لوحة Hostinger، ولا يُعاد البناء عند كل تشغيل.
+4. **نفّذ migrations صراحةً وبشكل منفصل** كما في فقرة “تشغيل migrations دون Terminal” أدناه. لا يستخدم التثبيت أو بدء الخادم أي DDL ولا يشغّل أي migration تلقائياً. لا تستخدم SQL من `drizzle/0000...`؛ المسار النشط فقط `drizzle/mysql/`.
+5. شغّل entry file `server.js` مع إعدادات البيئة المخصصة للمضيف. تحقق من `/health`، الصفحة `/` وملفات Vite وdeep links، ومسارات API وتسجيل الدخول والصلاحيات وHTTPS cookie، وحفظ/عرض/حذف صورة اختبار.
+6. ارفع صورة اختبار ثم أوقف وأعد تشغيل التطبيق/أعد نشره دون حذف مسار الوسائط. تحقق من بقاء الصورة ورابطها. سجّل engine/version ونتيجة الاختبار خارج الأسرار.
+7. لا تنقل بيانات PostgreSQL ولا توجّه هذا الإصدار إلى قاعدة قائمة. أوقف التجربة واحذف قاعدة/ملفات الاختبار وفق سياسة المالك إذا لم تعتمد.
+
+### تشغيل migrations دون Terminal على Hostinger
+
+غياب Terminal في لوحة Hostinger لا يعني تشغيل DDL أثناء `npm install` أو boot. شغّل migration runner من محطة عمل موثوقة أو CI runner منفصل يملك Node.js 22 واتصالاً شبكياً بقاعدة MariaDB البعيدة:
+
+1. استخدم نفس release commit و`package-lock.json` المراد نشرهما. ثبّت الاعتماديات والبناء بالطريقة المعتادة (`npm ci`، أو `NODE_ENV=production npm install`)؛ postinstall يبني التطبيق فقط ولا يلمس قاعدة البيانات.
+2. أنشئ `MYSQL_DATABASE_URL` كـsecret في بيئة التشغيل المؤقتة، مع قاعدة الاختبار الجديدة. لا تحفظه في Git أو ملف artifact أو سجل أوامر. اسمح مؤقتاً بعنوان IP للـrunner في إعدادات Remote MySQL لدى المضيف إذا تطلبت الخطة ذلك، ثم أزل السماح بعد انتهاء المهمة.
+3. نفّذ مرة واحدة وبشكل صريح من جذر نفس release: `npm run db:mysql:migrate:built`. راجع الخرج وسجل migrations ثم شغّل `npm run db:mysql:check` إذا كان متاحاً في بيئة التنفيذ. لا تكرر المحاولة عميانياً عند فشل DDL؛ راجع ledger والمخطط أولاً لأن بعض DDL قد يكون قد تم.
+4. إذا كانت الخطة تمنع الوصول البعيد ولا توفر Terminal أو وسيلة تنفيذ معتمدة، أوقف النشر واطلب من دعم Hostinger/مالك الخطة تنفيذ migration أو تفعيل قناة آمنة مؤقتة. لا تتجاوز ذلك باستيراد SQL غير متعقب يدوياً عبر phpMyAdmin، ولا تضف migration آلية إلى install/startup.
+
+أزل secret وقاعدة الاختبار أو احتفظ بها وفق سياسة المالك بعد قبول النتيجة؛ لا تكشف قيمة الاتصال في logs.
 
 ## التراجع والقيود
 

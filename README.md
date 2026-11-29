@@ -26,9 +26,10 @@ npm run dev
 - `npm run db:mysql:migrate` أو `npm run migrate` — تطبيق migrations من `drizzle/mysql/` على `MYSQL_DATABASE_URL` الصريح.
 - `npm run db:mysql:check` — فحص محرك InnoDB وUTF-8 والعلاقات.
 - `npm test` — مجموعة وحدات وتكامل على MariaDB حقيقية؛ تتطلب `MYSQL_DATABASE_URL` لقاعدة اختبار معزولة.
-- `npm run typecheck`، `npm run build`، `npm start` — فحص TypeScript، بناء الواجهة وخادم JavaScript، وتشغيل الخادم المبني.
+- `npm run typecheck`، `npm run build`، `npm start` — فحص TypeScript، بناء الواجهة وخادم JavaScript، وتشغيل `server.js` في جذر المستودع.
+- `npm install` و`npm ci` يشغّلان `postinstall` للبناء مرة بعد تثبيت الاعتماديات، حتى في `NODE_ENV=production`؛ يلزم وجود `dist/src/server/main.js` و`web/dist/index.html`. لا تنفّذ خطوة postinstall أي migrations. بناء الخادم لا يتكرر عند كل تشغيل.
 
-GitHub Actions يشغل مصفوفة MariaDB 10.5 و10.11، ويطبق migrations على قاعدة فارغة ويعيد تطبيقها في كل إصدار، ثم يشغل الاختبارات الكاملة، البناء، migrations المبنية، وsmoke test للخادم المبني و`/health` وSPA والوسائط من `UPLOAD_ROOT`.
+GitHub Actions يشغل مصفوفة MariaDB 10.5 و10.11، ويتأكد أن install lifecycle لا يلمس قاعدة فارغة، ثم يطبق migrations صراحةً ويعيدها في كل إصدار ويشغل الاختبارات الكاملة والبناء. كما يحاكي `NODE_ENV=production npm install` من artifacts نظيفة ثم يختبر `node server.js` و`/health` و`/api/brands` وSPA والوسائط من `UPLOAD_ROOT`.
 
 ## إعداد الإنتاج (قالب؛ لا يحتوي أسراراً)
 

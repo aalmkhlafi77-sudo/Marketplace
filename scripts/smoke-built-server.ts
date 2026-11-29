@@ -12,7 +12,7 @@ const mediaBytes = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 77, 65, 82, 73,
 await mkdir(path.dirname(diskPath), { recursive: true });
 await writeFile(diskPath, mediaBytes, { flag: 'wx' });
 
-const child: ChildProcess = spawn(process.execPath, ['dist/src/server/main.js'], {
+const child: ChildProcess = spawn(process.execPath, ['server.js'], {
   env: process.env,
   stdio: ['ignore', 'pipe', 'pipe'],
 });
@@ -53,12 +53,17 @@ try {
   if (!home.ok || !html.toLowerCase().includes('<!doctype html>')) {
     throw new Error(`compiled server SPA check failed: ${home.status}. Output:\n${logs}`);
   }
+  const brands = await fetch(`${origin}/api/brands`, { signal: AbortSignal.timeout(3_000) });
+  const brandPayload = await brands.json() as { brands?: unknown[] };
+  if (!brands.ok || !Array.isArray(brandPayload.brands)) {
+    throw new Error(`compiled server API check failed: ${brands.status}`);
+  }
   const media = await fetch(`${origin}/${mediaKey}`, { signal: AbortSignal.timeout(3_000) });
   const servedBytes = Buffer.from(await media.arrayBuffer());
   if (!media.ok || !servedBytes.equals(mediaBytes)) {
     throw new Error(`compiled server UPLOAD_ROOT check failed: ${media.status}`);
   }
-  console.log('[compiled-server] MariaDB /health, built SPA, and persistent UPLOAD_ROOT checks passed');
+  console.log('[compiled-server] MariaDB /health, built SPA, /api/brands, and persistent UPLOAD_ROOT checks passed');
 } catch (error) {
   console.error(error);
   const message = error instanceof Error ? `${error.name}: ${error.message}` : String(error);

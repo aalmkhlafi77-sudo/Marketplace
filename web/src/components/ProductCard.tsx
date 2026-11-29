@@ -37,8 +37,9 @@ export default function ProductCard({ item }: { item: ProductListItem }) {
       {item.imagePath ? (
         <img src={`/${item.imagePath}`} alt={item.title} loading="lazy" />
       ) : (
-        <div className="img-placeholder" aria-hidden="true">
-          🏷️
+        <div className="img-placeholder" aria-label="لا تتوفر صورة لهذا المنتج">
+          <span aria-hidden="true">M</span>
+          <small>لا توجد صورة</small>
         </div>
       )}
       <div className="card-body">

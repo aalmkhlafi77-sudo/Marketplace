@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Link, Navigate, Route, Routes, useNavigate } from 'react-router';
+import { Link, Navigate, Route, Routes } from 'react-router';
+import SiteFooter from './components/SiteFooter';
+import SiteHeader from './components/SiteHeader';
 import { api, RequestError } from './api';
 import Account from './pages/Account';
 import Browse from './pages/Browse';
@@ -33,66 +35,14 @@ export function useMe() {
   return { user, loading, setUser };
 }
 
-function Nav({ user, onLogout }: { user: User | null; onLogout: () => void }) {
-  const navigate = useNavigate();
-  async function logout() {
-    try {
-      await api<void>('POST', '/api/auth/logout');
-      onLogout();
-      navigate('/');
-    } catch {
-      /* ignore */
-    }
-  }
-  return (
-    <header className="site">
-      <div className="container">
-        <Link to="/" className="brand">
-          سوق
-        </Link>
-        <nav>
-          <Link to="/">الرئيسية</Link>
-          <Link to="/products">المنتجات</Link>
-          {user ? (
-            <>
-              <Link to="/account">حسابي ({user.role})</Link>
-              <a
-                href="#logout"
-                onClick={(e) => {
-                  e.preventDefault();
-                  void logout();
-                }}
-              >
-                خروج
-              </a>
-            </>
-          ) : (
-            <>
-              <Link to="/login">دخول</Link>
-              <Link to="/register">حساب جديد</Link>
-            </>
-          )}
-        </nav>
-      </div>
-    </header>
-  );
-}
-
 export default function App() {
   const { user, loading, setUser } = useMe();
-  if (loading) {
-    return (
-      <main className="container">
-        <p className="muted">جارٍ التحميل…</p>
-      </main>
-    );
-  }
   return (
-    <>
-      <Nav user={user} onLogout={() => setUser(null)} />
-      <main className="container">
+    <div className="app-frame">
+      <SiteHeader user={user} authLoading={loading} onLogout={() => setUser(null)} />
+      <main id="main-content" className="site-main">
         <Routes>
-          <Route path="/" element={<Home user={user} />} />
+          <Route path="/" element={<Home />} />
           <Route path="/products" element={<Browse />} />
           <Route path="/products/:slug" element={<ProductPage />} />
           <Route path="/stores/:slug" element={<StorePage />} />
@@ -112,14 +62,17 @@ export default function App() {
           <Route
             path="*"
             element={
-              <p>
-                الصفحة غير موجودة. <Link to="/">العودة للرئيسية</Link>
-              </p>
+              <section className="site-container page-content">
+                <h1>الصفحة غير موجودة</h1>
+                <p className="muted">قد يكون الرابط غير صحيح أو لم يعد متاحاً.</p>
+                <Link className="button" to="/">العودة للرئيسية</Link>
+              </section>
             }
           />
         </Routes>
       </main>
-    </>
+      <SiteFooter />
+    </div>
   );
 }
 

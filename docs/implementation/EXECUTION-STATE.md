@@ -70,3 +70,12 @@
 - **Stable base:** M00 merge `d1d85490261af2ab6a98bc08a6f4812a915b6218`; E01 smoke/typecheck/build passed. No package-01 code has been committed yet.
 - **Active stage:** M01. Next batch: add the centralized neutral design tokens and reusable public Header/Footer/navigation/page shell without inventing store data; route sections to live APIs; add the first component/unit checks. Commit and push that stable batch on this branch, update this log, then continue M01 batches.
 - **Gate blocker:** do not transition to M02 until a real browser is available and M01 responsive/RTL/accessibility and key flow are visually inspected. Independent M01 code work may proceed while the blocker is addressed.
+
+### M01 batch 1 — public shell and data-backed home (stable candidate)
+
+- Implemented reusable responsive `SiteHeader`/`SiteFooter`, provisional Marketplace wordmark, live category navigation, accessible mobile menu, and search routing via `web/src/lib/navigation.ts`.
+- Rebuilt home as a live API consumer for profile compatibility, root categories, and newest published products. Empty/error/loading states are explicit; store links are derived from actual product API records; abstract hero illustration is CSS-only decoration (no fake product/store records or external assets).
+- Centralized neutral provisional design tokens and shared responsive styles for header/footer, hero, cards, chips, forms, states, focus, and reduced-motion behavior. No final brand choice.
+- Product-card missing-image state is explicit rather than an emoji/mock image.
+- Validation: typecheck PASS; production build PASS; `npm test -- --reporter=dot tests/unit/navigation.test.ts` PASS (3/3). Existing PostgreSQL teardown emits expected shutdown logs; exit code 0. No browser rendering/interactions could be exercised (G-02).
+- Next M01 batch: finish public page layouts (browse/category/product/store/auth), add breadcrumb and small-screen product gallery/selection improvements, then implement the protected Admin Shell. Preserve only live data and server API authorization. Continue M01 until real browser gate; do not start M02 while G-02 is blocked.

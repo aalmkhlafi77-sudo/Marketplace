@@ -107,3 +107,10 @@
 | 47 | تشغيل `npm start` على `:4001`، `npm run seed:demo` بكلمات مرور synthetic من shell env، login للمدير والبائع، `/api/products/demo-rug` وصفحة SPA؛ إيقاف وإعادة تشغيل API/PG والتحقق مجدداً | isolated PG 17.12 + Fastify/React static | ملف DirectContact+Catalog+Subscription تأسس على DB فارغة فقط؛ منتج تجريبي بمتغيرين ومتجر وقنوات WhatsApp حُفظت في DB. Setup status=false، login admin/vendor 200، product API 200 (published، 2 variants)، SPA route 200 قبل وبعد restart. لا كلمات مرور في repo أو stdout. هذا فحص API/HTTP واستمرارية؛ **ليس اختباراً بصرياً في متصفح**. |
 | 48 | `npm run typecheck` · `npm test -- --reporter=dot` · `npm run build` بعد `npm ci` | PostgreSQL 17.12 test منفصل · TypeScript · Vite | typecheck صفر · **127/127 (15 files)** · build ناجح. teardown يطبع إغلاق اتصال PG المتوقع في harness بعد إيقاف الخادم؛ exit code 0. |
 | 49 | `DEMO_API_BASE=https://example.org/api npm run seed:demo` مع بيانات اعتماد اصطناعية | local | يفشل قبل أي network request برسالة loopback-only؛ يثبت حظر استخدام seed على host غير محلي ✅ |
+
+### M01 batch 1 — public shell/home source checks (candidate on package branch)
+
+- `npm run typecheck` PASS.
+- `npm run build` PASS (107 modules; CSS/JS production bundles emitted).
+- `npm test -- --reporter=dot tests/unit/navigation.test.ts` PASS (3/3 URL normalization/Arabic encoding/category path cases).
+- Browser behavior remains unverified: E01 Chromium launch failed for missing OS shared libraries (G-02). No screenshots are claimed.

@@ -238,7 +238,7 @@ export async function accountBalance(
   const rows = await db
     .select({
       side: postings.side,
-      total: sql<string>`coalesce(sum(${postings.amountMinor}), 0)::text`,
+      total: sql<string>`cast(coalesce(sum(${postings.amountMinor}), 0) as char)`,
     })
     .from(postings)
     .where(eq(postings.accountId, accountId))

@@ -92,11 +92,16 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
         }
       }
     }
-    await resolveSession(db, req, config.sessionTtlDays);
+    req.sessionResolution = await resolveSession(db, req, config.sessionTtlDays);
   });
 
   app.setErrorHandler((err, req, reply) => {
     if (err instanceof AppError) {
+      // Safe, token-free diagnostic for DevTools when auth fails. Deliberately
+      // reports only a reason category; never expose token hashes or identities.
+      if (err.status === 401 && (req.url === '/api/auth/me' || req.url.startsWith('/api/admin/'))) {
+        reply.header('X-Session-Status', req.sessionResolution ?? 'unavailable');
+      }
       reply.code(err.status).send({
         error: { code: err.code, message: err.message, details: err.details },
       });

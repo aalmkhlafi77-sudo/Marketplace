@@ -6,6 +6,7 @@ export interface AppConfig {
   sessionTtlDays: number;
   sessionCookieSameSite: 'lax' | 'strict' | 'none';
   sessionCookieSecure: boolean;
+  sessionCookiePartitioned: boolean;
 }
 
 /**
@@ -23,6 +24,19 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const sessionCookieSecure = env.SESSION_COOKIE_SECURE === undefined
     ? nodeEnv === 'production'
     : env.SESSION_COOKIE_SECURE === 'true';
+  const sessionCookiePartitioned = env.SESSION_COOKIE_PARTITIONED === undefined
+    ? sessionCookieSameSite === 'none'
+    : env.SESSION_COOKIE_PARTITIONED === 'true';
+  const sessionTtlDays = Number(env.SESSION_TTL_DAYS ?? 14);
+  if (!Number.isSafeInteger(sessionTtlDays) || sessionTtlDays < 1 || sessionTtlDays > 90) {
+    throw new Error('SESSION_TTL_DAYS must be a whole number from 1 to 90');
+  }
+  if (env.SESSION_COOKIE_PARTITIONED !== undefined && !['true', 'false'].includes(env.SESSION_COOKIE_PARTITIONED)) {
+    throw new Error('SESSION_COOKIE_PARTITIONED must be true or false');
+  }
+  if (sessionCookiePartitioned && (sessionCookieSameSite !== 'none' || !sessionCookieSecure)) {
+    throw new Error('Partitioned session cookies require SameSite=None and Secure');
+  }
   if (env.SESSION_COOKIE_SECURE !== undefined && !['true', 'false'].includes(env.SESSION_COOKIE_SECURE)) {
     throw new Error('SESSION_COOKIE_SECURE must be true or false');
   }
@@ -46,9 +60,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       databaseUrl:
         'postgres://marketplace:marketplace@127.0.0.1:54329/marketplace_dev',
       webDist: env.WEB_DIST ?? 'web/dist',
-      sessionTtlDays: Number(env.SESSION_TTL_DAYS ?? 14),
+      sessionTtlDays,
       sessionCookieSameSite: sessionCookieSameSite as AppConfig['sessionCookieSameSite'],
       sessionCookieSecure,
+      sessionCookiePartitioned,
     };
   }
 
@@ -66,8 +81,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     port: Number(env.PORT ?? 4000),
     databaseUrl,
     webDist: env.WEB_DIST ?? 'web/dist',
-    sessionTtlDays: Number(env.SESSION_TTL_DAYS ?? 14),
+    sessionTtlDays,
     sessionCookieSameSite: sessionCookieSameSite as AppConfig['sessionCookieSameSite'],
     sessionCookieSecure,
+    sessionCookiePartitioned,
   };
 }

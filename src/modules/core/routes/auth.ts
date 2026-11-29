@@ -67,7 +67,7 @@ export function registerAuthRoutes(app: FastifyInstance): void {
         entityId: row.id,
         ip: auditIp(req),
       });
-      await createSession(app.db, row.id, app.config.sessionTtlDays, reply, { sameSite: app.config.sessionCookieSameSite, secure: app.config.sessionCookieSecure });
+      await createSession(app.db, row.id, app.config.sessionTtlDays, reply, { sameSite: app.config.sessionCookieSameSite, secure: app.config.sessionCookieSecure, partitioned: app.config.sessionCookiePartitioned });
       reply.code(201);
       return { user: publicUser(row) };
     } catch (err) {
@@ -104,7 +104,7 @@ export function registerAuthRoutes(app: FastifyInstance): void {
       throw unauthorized('invalid email or password');
     }
     await purgeExpiredSessions(app.db);
-    await createSession(app.db, user.id, app.config.sessionTtlDays, reply, { sameSite: app.config.sessionCookieSameSite, secure: app.config.sessionCookieSecure });
+    await createSession(app.db, user.id, app.config.sessionTtlDays, reply, { sameSite: app.config.sessionCookieSameSite, secure: app.config.sessionCookieSecure, partitioned: app.config.sessionCookiePartitioned });
     await writeAudit(app.db, {
       actorUserId: user.id,
       action: 'auth.login',
@@ -117,7 +117,7 @@ export function registerAuthRoutes(app: FastifyInstance): void {
 
   app.post('/auth/logout', async (req, reply) => {
     const token = req.cookies[SESSION_COOKIE];
-    await destroySession(app.db, reply, token);
+    await destroySession(app.db, reply, token, { sameSite: app.config.sessionCookieSameSite, secure: app.config.sessionCookieSecure, partitioned: app.config.sessionCookiePartitioned });
     reply.code(204);
     return null;
   });

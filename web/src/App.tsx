@@ -29,17 +29,25 @@ export interface User {
 export function useMe() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [authUnavailable, setAuthUnavailable] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
   useEffect(() => {
     let alive = true;
+    setLoading(true);
+    setAuthUnavailable(false);
     api<{ user: User }>('GET', '/api/auth/me')
       .then((r) => alive && setUser(r.user))
-      .catch(() => alive && setUser(null))
+      .catch((error: unknown) => {
+        if (!alive) return;
+        if (error instanceof RequestError && error.status === 401) {
+          setUser(null);
+          if (error.sessionStatus && error.sessionStatus !== 'cookie_missing') window.dispatchEvent(new CustomEvent('marketplace:session-expired'));
+        } else setAuthUnavailable(true);
+      })
       .finally(() => alive && setLoading(false));
-    return () => {
-      alive = false;
-    };
-  }, []);
-  return { user, loading, setUser };
+    return () => { alive = false; };
+  }, [retryCount]);
+  return { user, loading, authUnavailable, retrySessionCheck: () => setRetryCount((count) => count + 1), setUser };
 }
 
 function AdminPages() {
@@ -54,7 +62,7 @@ function AdminPages() {
 }
 
 export default function App() {
-  const { user, loading, setUser } = useMe();
+  const { user, loading, authUnavailable, retrySessionCheck, setUser } = useMe();
   useEffect(() => {
     const expireSession = () => setUser(null);
     window.addEventListener('marketplace:session-expired', expireSession);
@@ -73,7 +81,7 @@ export default function App() {
       <Route path="/login" element={<Login onLogin={setUser} />} />
       <Route path="/register" element={<Register onLogin={setUser} />} />
       <Route path="/register/vendor" element={<VendorRegister onLogin={setUser} />} />
-      <Route path="/admin/*" element={<AdminGate user={user} loading={loading} onLogout={() => setUser(null)}><AdminPages /></AdminGate>} />
+      <Route path="/admin/*" element={<AdminGate user={user} loading={loading} authUnavailable={authUnavailable} onRetry={retrySessionCheck} onLogout={() => setUser(null)}><AdminPages /></AdminGate>} />
       <Route
         path="/account"
         element={user ? <Account user={user} onLogout={() => setUser(null)} /> : <Navigate to="/login" replace />}

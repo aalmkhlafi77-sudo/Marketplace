@@ -5,17 +5,19 @@ import {
   timingSafeEqual,
 } from 'node:crypto';
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import { eq, and, gt, lt } from 'drizzle-orm';
+import { eq, lt } from 'drizzle-orm';
 import { sessions, users } from '../db/schema.js';
 import type { Db } from './db.js';
 import { forbidden, unauthorized } from '../shared/errors.js';
 
 export type User = typeof users.$inferSelect;
 export type Session = typeof sessions.$inferSelect;
+export type SessionResolution = 'cookie_missing' | 'session_unknown' | 'session_expired' | 'user_disabled' | 'valid';
 
 declare module 'fastify' {
   interface FastifyRequest {
     auth?: { user: User; session: Session };
+    sessionResolution?: SessionResolution;
   }
 }
 
@@ -76,7 +78,7 @@ export async function createSession(
   userId: string,
   ttlDays: number,
   reply: FastifyReply,
-  cookieOptions: { sameSite: 'lax' | 'strict' | 'none'; secure: boolean },
+  cookieOptions: { sameSite: 'lax' | 'strict' | 'none'; secure: boolean; partitioned: boolean },
 ): Promise<void> {
   const token = newSessionToken();
   const expiresAt = new Date(Date.now() + ttlDays * 86_400_000);
@@ -90,7 +92,9 @@ export async function createSession(
     sameSite: cookieOptions.sameSite,
     path: '/',
     maxAge: ttlDays * 86_400,
+    expires: expiresAt,
     secure: cookieOptions.secure,
+    partitioned: cookieOptions.partitioned,
   });
 }
 
@@ -98,11 +102,12 @@ export async function destroySession(
   db: Db,
   reply: FastifyReply,
   token: string | undefined,
+  cookieOptions: { sameSite: 'lax' | 'strict' | 'none'; secure: boolean; partitioned: boolean },
 ): Promise<void> {
   if (token) {
     await db.delete(sessions).where(eq(sessions.tokenHash, sha256hex(token)));
   }
-  reply.clearCookie(SESSION_COOKIE, { path: '/' });
+  reply.clearCookie(SESSION_COOKIE, { path: '/', sameSite: cookieOptions.sameSite, secure: cookieOptions.secure, partitioned: cookieOptions.partitioned });
 }
 
 /** Resolves the session cookie into req.auth (active users only). */
@@ -110,24 +115,20 @@ export async function resolveSession(
   db: Db,
   req: FastifyRequest,
   ttlDays: number,
-): Promise<void> {
+): Promise<SessionResolution> {
   const token = req.cookies[SESSION_COOKIE];
-  if (!token) return;
+  if (!token) return 'cookie_missing';
   const tokenHash = sha256hex(token);
   const rows = await db
     .select({ user: users, session: sessions })
     .from(sessions)
     .innerJoin(users, eq(sessions.userId, users.id))
-    .where(
-      and(
-        eq(sessions.tokenHash, tokenHash),
-        gt(sessions.expiresAt, new Date()),
-        eq(users.status, 'active'),
-      ),
-    )
+    .where(eq(sessions.tokenHash, tokenHash))
     .limit(1);
   const row = rows[0];
-  if (!row) return;
+  if (!row) return 'session_unknown';
+  if (row.session.expiresAt.getTime() <= Date.now()) return 'session_expired';
+  if (row.user.status !== 'active') return 'user_disabled';
   req.auth = { user: row.user, session: row.session };
   // Refresh last-seen at most once per hour to bound write amplification.
   if (Date.now() - row.session.lastSeenAt.getTime() > 3_600_000) {
@@ -137,6 +138,7 @@ export async function resolveSession(
       .where(eq(sessions.tokenHash, tokenHash));
   }
   void ttlDays;
+  return 'valid';
 }
 
 export function requireAuth(req: FastifyRequest): {

@@ -22,11 +22,15 @@ export function AdminGate({
   loading,
   children,
   onLogout,
+  authUnavailable,
+  onRetry,
 }: {
   user: User | null;
   loading: boolean;
   children: ReactNode;
   onLogout: () => void;
+  authUnavailable: boolean;
+  onRetry: () => void;
 }) {
   const [sessionExpired, setSessionExpired] = useState(false);
   useEffect(() => {
@@ -35,7 +39,8 @@ export function AdminGate({
     return () => window.removeEventListener('marketplace:session-expired', markExpired);
   }, []);
   if (loading) return <div className="admin-loading" role="status">جارٍ التحقق من صلاحيات الإدارة…</div>;
-  if (!user) return <div className="admin-denied"><h1>{sessionExpired ? 'انتهت جلسة الإدارة' : 'تسجيل الدخول مطلوب'}</h1><p>{sessionExpired ? 'تعذر التحقق من الجلسة الحالية. سجّل الدخول مجدداً للمتابعة.' : 'سجّل الدخول بحساب مخوّل للوصول إلى الإدارة.'}</p><Link className="button" to="/login?next=%2Fadmin">تسجيل الدخول</Link></div>;
+  if (!user && authUnavailable) return <div className="admin-denied"><h1>تعذر الاتصال بالخادم</h1><p>لم يتم تسجيل خروجك. تعذر التحقق من الجلسة بسبب مشكلة اتصال مؤقتة.</p><button className="button" type="button" onClick={onRetry}>إعادة المحاولة</button></div>;
+  if (!user) return <div className="admin-denied"><h1>{sessionExpired ? 'انتهت جلسة الإدارة' : 'تسجيل الدخول مطلوب'}</h1><p>{sessionExpired ? 'انتهت صلاحية الجلسة أو لم يعد رمزها صالحاً. سجّل الدخول مجدداً للمتابعة.' : 'سجّل الدخول بحساب مخوّل للوصول إلى الإدارة.'}</p><Link className="button" to="/login?next=%2Fadmin">تسجيل الدخول</Link></div>;
   if (user.role !== 'admin') return <div className="admin-denied"><h1>لا تملك صلاحية الإدارة</h1><p>هذه المساحة مخصصة لحساب مدير المنصة.</p><Link className="button button-outline" to="/">العودة إلى السوق</Link></div>;
   return <AdminShell user={user} onLogout={onLogout}>{children}</AdminShell>;
 }

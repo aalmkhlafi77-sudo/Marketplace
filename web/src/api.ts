@@ -4,8 +4,17 @@ export interface ApiError {
   details?: unknown;
 }
 
-export function userFacingRequestMessage(status: number, code: string, backendMessage: string, authEndpoint: boolean): string {
-  if (status === 401 && !authEndpoint) return 'انتهت جلسة الدخول. سجّل الدخول مجدداً للمتابعة.';
+export function userFacingRequestMessage(
+  status: number,
+  code: string,
+  backendMessage: string,
+  authEndpoint: boolean,
+  sessionState: 'invalid' | 'valid' | 'unknown' = 'unknown',
+): string {
+  if (status === 0) return 'تعذر الاتصال بالخادم. لم يتم تسجيل خروجك؛ تحقق من الاتصال وحاول مرة أخرى.';
+  if (status === 401 && !authEndpoint && sessionState === 'invalid') return 'انتهت جلسة الدخول فعلياً. سجّل الدخول مجدداً للمتابعة.';
+  if (status === 401 && !authEndpoint && sessionState === 'valid') return 'تعذر تنفيذ الطلب، لكن جلسة الدخول ما زالت صالحة. حاول مرة أخرى.';
+  if (status === 401 && !authEndpoint) return 'تعذر التحقق من الجلسة بسبب مشكلة اتصال. لم يتم تسجيل خروجك؛ حاول مرة أخرى.';
   if (status === 403 && code === 'ORIGIN_REQUIRED') return 'تعذر التحقق من مصدر الطلب. أعد تحميل الصفحة ثم حاول مرة أخرى.';
   if (status === 403) return 'لا تملك صلاحية تنفيذ هذا الإجراء.';
   return backendMessage;
@@ -17,10 +26,24 @@ export class RequestError extends Error {
     public readonly code: string,
     message: string,
     public readonly details?: unknown,
+    public readonly sessionStatus?: string,
   ) {
     super(message);
     this.name = 'RequestError';
   }
+}
+
+let sessionVerification: Promise<boolean | null> | null = null;
+export async function verifyCurrentSession(): Promise<boolean | null> {
+  if (!sessionVerification) {
+    sessionVerification = fetch('/api/auth/me', {
+      method: 'GET', credentials: 'same-origin', cache: 'no-store',
+      headers: { 'X-Session-Verification': '1' },
+    }).then((response) => response.status === 401 ? false : response.ok ? true : null)
+      .catch(() => null)
+      .finally(() => { sessionVerification = null; });
+  }
+  return sessionVerification;
 }
 
 /** Minimal JSON client — cookies are sent same-origin automatically. */
@@ -33,12 +56,17 @@ export async function api<T>(
   const headers: Record<string, string> = {};
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (idempotencyKey) headers['Idempotency-Key'] = idempotencyKey;
-  const res = await fetch(url, {
-    method,
-    headers,
-    credentials: 'same-origin',
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      method,
+      headers,
+      credentials: 'same-origin',
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new RequestError(0, 'NETWORK_ERROR', userFacingRequestMessage(0, 'NETWORK_ERROR', '', false));
+  }
   if (res.status === 204) return undefined as T;
   const text = await res.text();
   let data: unknown = null;
@@ -51,14 +79,20 @@ export async function api<T>(
   }
   if (!res.ok) {
     const authEndpoint = /\/api\/auth\/(?:login|register|register-vendor|me)$/.test(url);
-    if (res.status === 401 && !authEndpoint) window.dispatchEvent(new CustomEvent('marketplace:session-expired'));
     const err = (data as { error?: ApiError } | null)?.error;
     const code = err?.code ?? 'UNKNOWN';
+    let sessionState: 'invalid' | 'valid' | 'unknown' = 'unknown';
+    if (res.status === 401 && !authEndpoint) {
+      const valid = await verifyCurrentSession();
+      sessionState = valid === false ? 'invalid' : valid === true ? 'valid' : 'unknown';
+      if (valid === false) window.dispatchEvent(new CustomEvent('marketplace:session-expired'));
+    }
     throw new RequestError(
       res.status,
       code,
-      userFacingRequestMessage(res.status, code, err?.message ?? `request failed (${res.status})`, authEndpoint),
+      userFacingRequestMessage(res.status, code, err?.message ?? `request failed (${res.status})`, authEndpoint, sessionState),
       err?.details,
+      res.headers.get('X-Session-Status') ?? undefined,
     );
   }
   return data as T;

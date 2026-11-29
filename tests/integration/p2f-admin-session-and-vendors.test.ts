@@ -3,7 +3,8 @@ import { eq } from 'drizzle-orm';
 import { sessions } from '../../src/db/schema.js';
 import fs from 'node:fs';
 import path from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { buildApp } from '../../src/server/app.js';
 import { cookieHeader, createHarness, type Harness } from '../support/harness.js';
 
 let h: Harness;
@@ -13,6 +14,8 @@ beforeAll(async () => {
     ...process.env,
     SESSION_COOKIE_SAME_SITE: 'none',
     SESSION_COOKIE_SECURE: 'true',
+    SESSION_COOKIE_PARTITIONED: 'true',
+    SESSION_TTL_DAYS: '14',
   });
   await h.reset();
 });
@@ -20,7 +23,10 @@ beforeAll(async () => {
 afterAll(async () => { await h.close(); });
 
 describe('M02 embedded-admin session regression', () => {
-  it('sets an iframe-compatible secure cookie and requires Origin on cookie-authenticated writes', async () => {
+  it('sets an iframe-compatible secure cookie, diagnoses auth state and preserves valid sessions', async () => {
+    const anonymousMe = await h.app.inject({ method: 'GET', url: '/api/auth/me' });
+    expect(anonymousMe.statusCode).toBe(401);
+    expect(anonymousMe.headers['x-session-status']).toBe('cookie_missing');
     const setup = await h.app.inject({ method: 'POST', url: '/api/setup/admin', payload: { email: 'embed-admin@example.test', password: 'embed-admin-password', displayName: 'مدير الاختبار' } });
     expect(setup.statusCode).toBe(201);
     const host = 'marketplace-preview.example.test';
@@ -31,13 +37,37 @@ describe('M02 embedded-admin session regression', () => {
     expect(setCookie).toMatch(/SameSite=None/i);
     expect(setCookie).toMatch(/; Secure/i);
     expect(setCookie).toMatch(/; HttpOnly/i);
-    expect(setCookie).toMatch(/Path=\//i);
+    expect(setCookie).toMatch(/; Partitioned/i);
+    expect(setCookie).toMatch(/; Path=\//i);
+    expect(setCookie).not.toMatch(/; Domain=/i);
+    expect(setCookie).toMatch(/Max-Age=1209600/i);
+    expect(setCookie).toMatch(/Expires=/i);
+    expect(h.app.config.sessionTtlDays).toBe(14);
+    const rawTokenForExpiry = cookieHeader(login).match(/^sid=([^;]+)/)?.[1];
+    const storedSession = await h.app.db.select().from(sessions).where(eq(sessions.tokenHash, createHash('sha256').update(rawTokenForExpiry!).digest('hex')));
+    expect(storedSession).toHaveLength(1);
+    expect(storedSession[0]!.expiresAt.getTime()).toBeGreaterThan(Date.now() + 13 * 86_400_000);
+    expect(storedSession[0]!.expiresAt.getTime()).toBeLessThan(Date.now() + 15 * 86_400_000);
     const adminCookie = cookieHeader(login);
 
     const me = await h.app.inject({ method: 'GET', url: '/api/auth/me', headers: { host, cookie: adminCookie } });
     expect(me.statusCode).toBe(200);
     expect(me.json().user.role).toBe('admin');
     expect((await h.app.inject({ method: 'GET', url: '/api/admin/categories', headers: { host, cookie: adminCookie } })).statusCode).toBe(200);
+
+    const originalNow = Date.now();
+    vi.setSystemTime(originalNow + 30 * 60_000);
+    try {
+      const parallel = await Promise.all(Array.from({ length: 6 }, (_, index) => h.app.inject({ method: 'GET', url: index % 2 ? '/api/auth/me' : '/api/admin/categories', headers: { host, cookie: adminCookie } })));
+      expect(parallel.every((response) => response.statusCode === 200)).toBe(true);
+    } finally { vi.useRealTimers(); }
+
+    const restartedApp = await buildApp({ config: h.app.config, db: h.app.db, pool: h.app.pool });
+    try {
+      const afterRestart = await restartedApp.inject({ method: 'GET', url: '/api/auth/me', headers: { host, cookie: adminCookie } });
+      expect(afterRestart.statusCode).toBe(200);
+      expect(afterRestart.json().user.role).toBe('admin');
+    } finally { await restartedApp.close(); }
 
     const blockedMissingOrigin = await h.app.inject({ method: 'POST', url: '/api/admin/categories', headers: { host, cookie: adminCookie }, payload: { name: 'محظور', slug: 'blocked-category' } });
     expect(blockedMissingOrigin.statusCode).toBe(403);
@@ -57,10 +87,19 @@ describe('M02 embedded-admin session regression', () => {
     const rawToken = adminCookie.match(/^sid=([^;]+)/)?.[1];
     expect(rawToken).toBeTruthy();
     await h.app.db.update(sessions).set({ expiresAt: new Date(Date.now() - 1000) }).where(eq(sessions.tokenHash, createHash('sha256').update(rawToken!).digest('hex')));
-    expect((await h.app.inject({ method: 'GET', url: '/api/auth/me', headers: { host, cookie: adminCookie } })).statusCode).toBe(401);
+    const expiredResponse = await h.app.inject({ method: 'GET', url: '/api/auth/me', headers: { host, cookie: adminCookie } });
+    expect(expiredResponse.statusCode).toBe(401);
+    expect(expiredResponse.headers['x-session-status']).toBe('session_expired');
     const relogin = await h.app.inject({ method: 'POST', url: '/api/auth/login', headers: originHeaders, payload: { email: 'embed-admin@example.test', password: 'embed-admin-password' } });
     expect(relogin.statusCode).toBe(200);
-    expect((await h.app.inject({ method: 'GET', url: '/api/auth/me', headers: { host, cookie: cookieHeader(relogin) } })).json().user.role).toBe('admin');
+    const reloginCookie = cookieHeader(relogin);
+    expect((await h.app.inject({ method: 'GET', url: '/api/auth/me', headers: { host, cookie: reloginCookie } })).json().user.role).toBe('admin');
+    const logoutResponse = await h.app.inject({ method: 'POST', url: '/api/auth/logout', headers: { ...originHeaders, cookie: reloginCookie } });
+    expect(logoutResponse.statusCode).toBe(204);
+    expect(String(logoutResponse.headers['set-cookie'])).toMatch(/; Partitioned/i);
+    const loggedOut = await h.app.inject({ method: 'GET', url: '/api/auth/me', headers: { host, cookie: reloginCookie } });
+    expect(loggedOut.statusCode).toBe(401);
+    expect(loggedOut.headers['x-session-status']).toBe('session_unknown');
   });
 });
 

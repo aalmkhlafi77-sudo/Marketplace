@@ -24,12 +24,13 @@ const unitInput = z.object({
   slug,
   symbol: z.string().trim().min(1).max(24),
 });
-const attributeInput = z.object({
+const attributeFields = z.object({
   name: z.string().trim().min(1).max(100),
   slug,
   valueType: z.enum(['text', 'number', 'boolean', 'select']),
   options: z.array(z.string().trim().min(1).max(80)).max(100).default([]),
-}).superRefine((value, ctx) => {
+});
+const attributeInput = attributeFields.superRefine((value, ctx) => {
   if (value.valueType === 'select' && value.options.length === 0) {
     ctx.addIssue({ code: 'custom', path: ['options'], message: 'Select attributes need at least one option.' });
   }
@@ -40,6 +41,8 @@ const attributeInput = z.object({
     ctx.addIssue({ code: 'custom', path: ['options'], message: 'Options must be unique.' });
   }
 });
+
+const attributePatchInput = attributeFields.partial();
 
 const imageTypes: Record<string, string> = {
   'image/png': '.png',
@@ -158,7 +161,7 @@ export function registerAdminMetadataRoutes(app: FastifyInstance): void {
   app.patch('/admin/attributes/:id', async (req) => {
     const auth = requireRole(req, 'admin');
     const { id } = req.params as { id: string };
-    const input = parse(attributeInput.partial(), req.body);
+    const input = parse(attributePatchInput, req.body);
     const current = await app.db.select().from(catalogAttributes).where(eq(catalogAttributes.id, id)).limit(1);
     if (!current[0]) throw notFound('ATTRIBUTE_NOT_FOUND', 'attribute not found');
     const merged = parse(attributeInput, { ...current[0], ...input });

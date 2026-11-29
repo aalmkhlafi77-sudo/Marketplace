@@ -66,7 +66,21 @@ const productInput = productFields.superRefine((value, ctx) => {
   }
 });
 
-const patchInput = productFields.partial().extend({
+// Declare patch fields explicitly instead of partialing productFields: create-schema
+// defaults must never be applied to omitted fields in a PATCH request.
+const patchInput = z.object({
+  storeId: id.optional(),
+  title: z.string().trim().min(2).max(160).optional(),
+  slug: z.string().trim().min(3).max(60).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).optional(),
+  description: z.string().max(5000).optional(),
+  categoryId: id.nullish().optional(),
+  brandId: id.nullish().optional(),
+  unitId: id.nullish().optional(),
+  cityId: id.nullish().optional(),
+  productType: z.enum(['simple', 'variable']).optional(),
+  showPrice: z.boolean().optional(),
+  availabilityState: z.enum(['available', 'unavailable_hidden', 'coming_soon']).optional(),
+  editorialStatus: z.enum(['draft', 'published', 'archived']).optional(),
   attributeValues: z.array(attributeValueSchema).max(50).optional(),
   variants: z.array(variantSchema).min(1).max(20).optional(),
 });

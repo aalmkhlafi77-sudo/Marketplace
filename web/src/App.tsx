@@ -10,6 +10,7 @@ import Home from './pages/Home';
 import AdminHome from './pages/AdminHome';
 import AdminProducts from './pages/AdminProducts';
 import AdminCatalogResources from './pages/AdminCatalogResources';
+import AdminVendors from './pages/AdminVendors';
 import Login from './pages/Login';
 import ProductPage from './pages/ProductPage';
 import Register from './pages/Register';
@@ -48,11 +49,17 @@ function AdminPages() {
   if (pathname === '/admin/brands') return <AdminCatalogResources kind="brands" />;
   if (pathname === '/admin/attributes') return <AdminCatalogResources kind="attributes" />;
   if (pathname === '/admin/units') return <AdminCatalogResources kind="units" />;
+  if (pathname === '/admin/vendors') return <AdminVendors />;
   return <AdminHome />;
 }
 
 export default function App() {
   const { user, loading, setUser } = useMe();
+  useEffect(() => {
+    const expireSession = () => setUser(null);
+    window.addEventListener('marketplace:session-expired', expireSession);
+    return () => window.removeEventListener('marketplace:session-expired', expireSession);
+  }, [setUser]);
   const location = useLocation();
   const isAdminArea = location.pathname.startsWith('/admin');
   const routes = (

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { api } from '../api';
 import type { User } from '../App';
@@ -10,8 +10,10 @@ const CATALOG_AREAS = [
   { label: 'السمات', path: '/admin/attributes' },
   { label: 'وحدات القياس', path: '/admin/units' },
 ];
+const OPERATIONS_AREAS = [
+  { label: 'البائعون والمتاجر', path: '/admin/vendors' },
+];
 const FUTURE_AREAS = [
-  { label: 'المتاجر', stage: 'M04' },
   { label: 'الإعدادات', stage: 'M05' },
 ];
 
@@ -26,8 +28,14 @@ export function AdminGate({
   children: ReactNode;
   onLogout: () => void;
 }) {
+  const [sessionExpired, setSessionExpired] = useState(false);
+  useEffect(() => {
+    const markExpired = () => setSessionExpired(true);
+    window.addEventListener('marketplace:session-expired', markExpired);
+    return () => window.removeEventListener('marketplace:session-expired', markExpired);
+  }, []);
   if (loading) return <div className="admin-loading" role="status">جارٍ التحقق من صلاحيات الإدارة…</div>;
-  if (!user) return <div className="admin-denied"><h1>تسجيل الدخول مطلوب</h1><p>سجّل الدخول بحساب مخوّل للوصول إلى الإدارة.</p><Link className="button" to="/login?next=%2Fadmin">تسجيل الدخول</Link></div>;
+  if (!user) return <div className="admin-denied"><h1>{sessionExpired ? 'انتهت جلسة الإدارة' : 'تسجيل الدخول مطلوب'}</h1><p>{sessionExpired ? 'تعذر التحقق من الجلسة الحالية. سجّل الدخول مجدداً للمتابعة.' : 'سجّل الدخول بحساب مخوّل للوصول إلى الإدارة.'}</p><Link className="button" to="/login?next=%2Fadmin">تسجيل الدخول</Link></div>;
   if (user.role !== 'admin') return <div className="admin-denied"><h1>لا تملك صلاحية الإدارة</h1><p>هذه المساحة مخصصة لحساب مدير المنصة.</p><Link className="button button-outline" to="/">العودة إلى السوق</Link></div>;
   return <AdminShell user={user} onLogout={onLogout}>{children}</AdminShell>;
 }
@@ -46,7 +54,7 @@ export default function AdminShell({
   const [menuOpen, setMenuOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState<string | null>(null);
-  const currentTitle = location.pathname === '/admin' ? 'نظرة عامة' : CATALOG_AREAS.find((area) => area.path === location.pathname)?.label ?? 'إدارة الكتالوج';
+  const currentTitle = location.pathname === '/admin' ? 'نظرة عامة' : [...CATALOG_AREAS, ...OPERATIONS_AREAS].find((area) => area.path === location.pathname)?.label ?? 'إدارة الكتالوج';
 
   async function logout() {
     setLoggingOut(true);
@@ -70,6 +78,8 @@ export default function AdminShell({
           <Link className={`admin-nav-link${location.pathname === '/admin' ? ' is-active' : ''}`} to="/admin" onClick={() => setMenuOpen(false)}><span className="admin-nav-icon" aria-hidden="true">⌂</span>نظرة عامة</Link>
           <div className="admin-nav-heading">إدارة الكتالوج</div>
           {CATALOG_AREAS.map((area) => <Link className={`admin-nav-link${location.pathname === area.path ? ' is-active' : ''}`} key={area.path} to={area.path} onClick={() => setMenuOpen(false)}><span className="admin-nav-icon" aria-hidden="true">·</span>{area.label}</Link>)}
+          <div className="admin-nav-heading">التشغيل</div>
+          {OPERATIONS_AREAS.map((area) => <Link className={`admin-nav-link${location.pathname === area.path ? ' is-active' : ''}`} key={area.path} to={area.path} onClick={() => setMenuOpen(false)}><span className="admin-nav-icon" aria-hidden="true">·</span>{area.label}<small>M02</small></Link>)}
           <div className="admin-nav-heading">المنصة</div>
           {FUTURE_AREAS.map((area) => <span className="admin-nav-link is-disabled" key={area.label} aria-disabled="true" title={`واجهة ${area.label} ضمن ${area.stage}`}><span className="admin-nav-icon" aria-hidden="true">·</span>{area.label}<small>{area.stage}</small></span>)}
         </nav>

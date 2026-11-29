@@ -4,6 +4,13 @@ export interface ApiError {
   details?: unknown;
 }
 
+export function userFacingRequestMessage(status: number, code: string, backendMessage: string, authEndpoint: boolean): string {
+  if (status === 401 && !authEndpoint) return 'انتهت جلسة الدخول. سجّل الدخول مجدداً للمتابعة.';
+  if (status === 403 && code === 'ORIGIN_REQUIRED') return 'تعذر التحقق من مصدر الطلب. أعد تحميل الصفحة ثم حاول مرة أخرى.';
+  if (status === 403) return 'لا تملك صلاحية تنفيذ هذا الإجراء.';
+  return backendMessage;
+}
+
 export class RequestError extends Error {
   constructor(
     public readonly status: number,
@@ -43,11 +50,14 @@ export async function api<T>(
     }
   }
   if (!res.ok) {
+    const authEndpoint = /\/api\/auth\/(?:login|register|register-vendor|me)$/.test(url);
+    if (res.status === 401 && !authEndpoint) window.dispatchEvent(new CustomEvent('marketplace:session-expired'));
     const err = (data as { error?: ApiError } | null)?.error;
+    const code = err?.code ?? 'UNKNOWN';
     throw new RequestError(
       res.status,
-      err?.code ?? 'UNKNOWN',
-      err?.message ?? `request failed (${res.status})`,
+      code,
+      userFacingRequestMessage(res.status, code, err?.message ?? `request failed (${res.status})`, authEndpoint),
       err?.details,
     );
   }

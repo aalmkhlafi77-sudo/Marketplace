@@ -10,6 +10,7 @@ import { registerProfileRoutes } from '../modules/core/routes/profile.js';
 import { registerSetupRoutes } from '../modules/core/routes/setup.js';
 import { registerVendorRoutes } from '../modules/vendors/routes/vendor.js';
 import { registerAdminStoreRoutes } from '../modules/vendors/routes/admin-stores.js';
+import { registerAdminVendorRoutes } from '../modules/vendors/routes/admin-vendors.js';
 import { registerPublicStoreRoutes } from '../modules/vendors/routes/public-stores.js';
 import { registerVendorProductRoutes } from '../modules/catalog/routes/vendor-products.js';
 import { registerAdminCatalogRoutes } from '../modules/catalog/routes/admin-catalog.js';
@@ -21,7 +22,7 @@ import { registerLedgerRoutes } from '../modules/finance/routes/admin-ledger.js'
 import { registerCheckoutRoutes } from '../modules/commerce/routes/checkout.js';
 import { AppError } from '../shared/errors.js';
 import type { AppConfig } from './config.js';
-import { resolveSession } from './auth.js';
+import { resolveSession, SESSION_COOKIE } from './auth.js';
 import type { Db } from './db.js';
 
 declare module 'fastify' {
@@ -73,6 +74,12 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   app.addHook('onRequest', async (req) => {
     if (MUTATING.has(req.method)) {
       const origin = req.headers.origin;
+      // Cross-site iframe sessions require SameSite=None; in that mode every
+      // cookie-authenticated write must carry a verifiable browser Origin.
+      // This preserves CSRF protection instead of relying on SameSite=Lax.
+      if (config.sessionCookieSameSite === 'none' && req.cookies[SESSION_COOKIE] && !origin) {
+        throw new AppError(403, 'ORIGIN_REQUIRED', 'origin header required for session-authenticated writes');
+      }
       if (origin) {
         let host: string;
         try {
@@ -123,6 +130,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       registerProfileRoutes(api);
       registerVendorRoutes(api);
       registerAdminStoreRoutes(api);
+      registerAdminVendorRoutes(api);
       registerPublicStoreRoutes(api);
       registerVendorProductRoutes(api);
       registerAdminCatalogRoutes(api);

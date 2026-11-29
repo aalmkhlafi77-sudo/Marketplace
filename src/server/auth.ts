@@ -76,6 +76,7 @@ export async function createSession(
   userId: string,
   ttlDays: number,
   reply: FastifyReply,
+  cookieOptions: { sameSite: 'lax' | 'strict' | 'none'; secure: boolean },
 ): Promise<void> {
   const token = newSessionToken();
   const expiresAt = new Date(Date.now() + ttlDays * 86_400_000);
@@ -86,10 +87,10 @@ export async function createSession(
   });
   reply.setCookie(SESSION_COOKIE, token, {
     httpOnly: true,
-    sameSite: 'lax',
+    sameSite: cookieOptions.sameSite,
     path: '/',
     maxAge: ttlDays * 86_400,
-    secure: process.env.NODE_ENV === 'production',
+    secure: cookieOptions.secure,
   });
 }
 

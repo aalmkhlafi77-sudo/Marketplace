@@ -4,6 +4,8 @@ export interface AppConfig {
   databaseUrl: string;
   webDist: string;
   sessionTtlDays: number;
+  sessionCookieSameSite: 'lax' | 'strict' | 'none';
+  sessionCookieSecure: boolean;
 }
 
 /**
@@ -14,6 +16,22 @@ export interface AppConfig {
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const nodeEnv = (env.NODE_ENV ?? 'development') as AppConfig['env'];
   const databaseUrl = env.DATABASE_URL;
+  const sessionCookieSameSite = (env.SESSION_COOKIE_SAME_SITE ?? 'lax').toLowerCase();
+  if (!['lax', 'strict', 'none'].includes(sessionCookieSameSite)) {
+    throw new Error('SESSION_COOKIE_SAME_SITE must be lax, strict, or none');
+  }
+  const sessionCookieSecure = env.SESSION_COOKIE_SECURE === undefined
+    ? nodeEnv === 'production'
+    : env.SESSION_COOKIE_SECURE === 'true';
+  if (env.SESSION_COOKIE_SECURE !== undefined && !['true', 'false'].includes(env.SESSION_COOKIE_SECURE)) {
+    throw new Error('SESSION_COOKIE_SECURE must be true or false');
+  }
+  if (sessionCookieSameSite === 'none' && !sessionCookieSecure) {
+    throw new Error('SameSite=None requires SESSION_COOKIE_SECURE=true');
+  }
+  if (nodeEnv === 'production' && !sessionCookieSecure) {
+    throw new Error('production session cookies must use Secure');
+  }
 
   if (!databaseUrl) {
     if (nodeEnv === 'production') {
@@ -28,7 +46,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       databaseUrl:
         'postgres://marketplace:marketplace@127.0.0.1:54329/marketplace_dev',
       webDist: env.WEB_DIST ?? 'web/dist',
-      sessionTtlDays: 14,
+      sessionTtlDays: Number(env.SESSION_TTL_DAYS ?? 14),
+      sessionCookieSameSite: sessionCookieSameSite as AppConfig['sessionCookieSameSite'],
+      sessionCookieSecure,
     };
   }
 
@@ -47,5 +67,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     databaseUrl,
     webDist: env.WEB_DIST ?? 'web/dist',
     sessionTtlDays: Number(env.SESSION_TTL_DAYS ?? 14),
+    sessionCookieSameSite: sessionCookieSameSite as AppConfig['sessionCookieSameSite'],
+    sessionCookieSecure,
   };
 }

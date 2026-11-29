@@ -143,6 +143,7 @@ export function registerVendorRoutes(app: FastifyInstance): void {
         result.user.id,
         app.config.sessionTtlDays,
         reply,
+        { sameSite: app.config.sessionCookieSameSite, secure: app.config.sessionCookieSecure },
       );
       reply.code(201);
       return {

@@ -10,8 +10,8 @@ export interface Harness {
   close: () => Promise<void>;
 }
 
-export async function createHarness(): Promise<Harness> {
-  const config = loadConfig(process.env);
+export async function createHarness(env: NodeJS.ProcessEnv = process.env): Promise<Harness> {
+  const config = loadConfig(env);
   const pool = createPool(config.databaseUrl, 5);
   const db = createDb(pool);
   const app = await buildApp({ config, db, pool });

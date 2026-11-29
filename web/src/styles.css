@@ -1321,3 +1321,29 @@ a.admin-nav-link:hover { transform: translateX(-2px); }
   .customization-footer-link { grid-template-columns: 1fr; }
 }
 @media (max-width: 420px) { .category-popover.is-mega-menu { grid-template-columns: 1fr; } }
+
+/* Merchant-managed storefront identity */
+.brand-logo { display: block; width: auto; max-width: 170px; height: 42px; object-fit: contain; }
+.brand-header-light .brand-lockup, .brand-header-light .brand-lockup:hover,
+.brand-header-light .primary-navigation > a, .brand-header-light .category-menu > summary,
+.brand-header-light .header-actions a { color: #fff; }
+.brand-header-light .navigation-wrap { border-color: rgb(255 255 255 / 24%); }
+.brand-header-light .header-search { background: rgb(255 255 255 / 94%); }
+.brand-footer-dark, .brand-footer-dark .footer-grid h2, .brand-footer-dark .brand-lockup,
+.brand-footer-dark .footer-grid nav a, .brand-footer-dark .footer-brand p, .brand-footer-dark .footer-bottom { color: #202a25; }
+.brand-footer-dark .footer-grid nav a:hover { color: #111; }
+.brand-footer-dark .footer-bottom { border-color: rgb(32 42 37 / 18%); }
+.customization-brand-assets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-block: 12px 20px; }
+.customization-brand-asset { min-width: 0; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-soft); }
+.customization-brand-asset .form-field { margin: 0 0 8px; }
+.brand-asset-preview { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 66px; margin-top: 10px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+.brand-asset-preview img { display: block; max-width: min(100%, 190px); max-height: 48px; object-fit: contain; }
+.brand-asset-preview.is-icon img { width: 40px; height: 40px; }
+.preview-mini-header { background: var(--preview-header-bg); color: var(--preview-header-fg); }
+.preview-mini-header strong { display: flex; align-items: center; gap: 8px; color: inherit; }
+.preview-mini-header strong img { max-width: 104px; max-height: 30px; object-fit: contain; }
+.preview-mini-header strong img.preview-brand-icon { width: 28px; height: 28px; }
+.preview-mini-header span { color: inherit; opacity: .8; }
+.preview-mini-footer { display: flex; flex-direction: column; gap: 7px; margin-top: 22px; padding: 18px; background: var(--preview-footer-bg); color: var(--preview-footer-fg); font-size: .82rem; }
+.preview-mini-footer strong { font-size: .95rem; }
+@media (max-width: 520px) { .customization-brand-assets { grid-template-columns: 1fr; } }

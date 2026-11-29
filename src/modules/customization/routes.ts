@@ -55,7 +55,7 @@ async function validateReferences(db: any, document: CustomizationDocument): Pro
     const found = await db.select({ id: categories.id }).from(categories).where(inArray(categories.id, categoryIds));
     if (found.length !== categoryIds.length) throw badRequest('CUSTOMIZATION_CATEGORY_NOT_FOUND', 'one or more selected categories no longer exist');
   }
-  const imageRefs = document.sections.flatMap((section) => (section.type === 'hero' || section.type === 'promo-banner') && section.image ? [section.image] : []);
+  const imageRefs = [document.brandIdentity.logoPath, document.brandIdentity.iconPath, ...document.sections.flatMap((section) => (section.type === 'hero' || section.type === 'promo-banner') && section.image ? [section.image] : [])].filter((path): path is string => Boolean(path));
   for (const imageRef of imageRefs) {
     try { await fs.access(resolveUploadPath(imageRef.slice(1))); }
     catch { throw badRequest('CUSTOMIZATION_IMAGE_NOT_FOUND', 'one or more selected images are unavailable'); }

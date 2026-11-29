@@ -40,6 +40,15 @@ const imageRef = z.string().trim().max(300).refine(
   (value) => value.startsWith('/uploads/storefront/') && !value.includes('..') && !value.includes('\\'),
   'image must reference a managed upload',
 );
+const brandIdentitySchema = z.object({
+  businessName: z.string().trim().min(1).max(100).default('Marketplace'),
+  logoPath: imageRef.nullable().default(null),
+  iconPath: imageRef.nullable().default(null),
+  headerBackground: color.default('#ffffff'),
+  headerForeground: z.enum(['dark', 'light']).default('dark'),
+  footerBackground: color.default('#183f33'),
+  footerForeground: z.enum(['dark', 'light']).default('light'),
+}).default({ businessName: 'Marketplace', logoPath: null, iconPath: null, headerBackground: '#ffffff', headerForeground: 'dark', footerBackground: '#183f33', footerForeground: 'light' });
 const safePath = z.string().trim().max(300).refine(
   (value) => value.startsWith('/') && !value.startsWith('//') && !value.includes('\\') && !value.includes('..'),
   'link must be an internal path',
@@ -72,6 +81,7 @@ function contrastRatio(first: string, second: string): number {
 export const customizationDocumentSchema = z.object({
   schemaVersion: z.literal(1),
   tokens: tokenSchema,
+  brandIdentity: brandIdentitySchema,
   navigation: navigationSchema,
   footer: footerSchema,
   contact: contactSchema,
@@ -84,6 +94,15 @@ export const customizationDocumentSchema = z.object({
       ctx.addIssue({ code: 'custom', path: ['tokens', key], message: 'color contrast against the surface must be at least 4.5:1' });
     }
   }
+  for (const [key, background, foreground] of [
+    ['header', document.brandIdentity.headerBackground, document.brandIdentity.headerForeground],
+    ['footer', document.brandIdentity.footerBackground, document.brandIdentity.footerForeground],
+  ] as const) {
+    const textColor = foreground === 'light' ? '#ffffff' : '#202a25';
+    if (contrastRatio(background, textColor) < 4.5) {
+      ctx.addIssue({ code: 'custom', path: ['brandIdentity', `${key}Foreground`], message: `${key} text/background contrast must be at least 4.5:1` });
+    }
+  }
 });
 
 export type CustomizationDocument = z.infer<typeof customizationDocumentSchema>;
@@ -94,6 +113,7 @@ export const DEFAULT_CUSTOMIZATION: CustomizationDocument = {
     brand: '#245b48', brandDark: '#183f33', accent: '#c38b55', surface: '#ffffff',
     surfaceSoft: '#f3f5f1', ink: '#202a25', muted: '#65736b', radius: '16px', spacing: '16px', contentWidth: '1200px', font: 'system',
   },
+  brandIdentity: { businessName: 'Marketplace', logoPath: null, iconPath: null, headerBackground: '#ffffff', headerForeground: 'dark', footerBackground: '#183f33', footerForeground: 'light' },
   navigation: { showProducts: true, showStores: true, showCategories: true, megaMenu: true, rootLimit: 8 },
   footer: { tagline: 'اكتشف منتجات المتاجر وتواصل معها مباشرة.', links: [] },
   contact: { whatsappTemplate: contactTemplateDefault },

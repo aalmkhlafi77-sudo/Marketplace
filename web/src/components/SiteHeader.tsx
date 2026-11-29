@@ -11,7 +11,9 @@ interface Category {
   slug: string;
 }
 interface NavigationSettings { showProducts: boolean; showStores: boolean; showCategories: boolean; megaMenu: boolean; rootLimit: number }
+interface BrandIdentity { businessName: string; logoPath: string | null; iconPath: string | null; headerBackground: string; headerForeground: 'light' | 'dark'; footerBackground: string; footerForeground: 'light' | 'dark' }
 const defaultNavigation: NavigationSettings = { showProducts: true, showStores: true, showCategories: true, megaMenu: true, rootLimit: 8 };
+const defaultIdentity: BrandIdentity = { businessName: 'Marketplace', logoPath: null, iconPath: null, headerBackground: '#ffffff', headerForeground: 'dark', footerBackground: '#183f33', footerForeground: 'light' };
 
 function CategoryBranch({ category, all, ancestors = new Set<string>() }: { category: Category; all: Category[]; ancestors?: Set<string> }) {
   if (ancestors.has(category.id)) return null;
@@ -33,6 +35,7 @@ export default function SiteHeader({
   const location = useLocation();
   const [categories, setCategories] = useState<Category[]>([]);
   const [navigation, setNavigation] = useState<NavigationSettings>(defaultNavigation);
+  const [identity, setIdentity] = useState<BrandIdentity>(defaultIdentity);
   const [query, setQuery] = useState(() => new URLSearchParams(location.search).get('q') ?? '');
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -48,11 +51,18 @@ export default function SiteHeader({
 
   useEffect(() => {
     let active = true;
-    api<{ customization: { navigation: NavigationSettings } }>('GET', '/api/storefront/customization')
-      .then((result) => active && setNavigation(result.customization.navigation))
-      .catch(() => active && setNavigation(defaultNavigation));
+    api<{ customization: { navigation: NavigationSettings; brandIdentity?: BrandIdentity } }>('GET', '/api/storefront/customization')
+      .then((result) => { if (active) { setNavigation({ ...defaultNavigation, ...result.customization.navigation }); if (result.customization.brandIdentity) setIdentity({ ...defaultIdentity, ...result.customization.brandIdentity }); } })
+      .catch(() => { if (active) { setNavigation(defaultNavigation); setIdentity(defaultIdentity); } });
     return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    let link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+    if (!link) { link = document.createElement('link'); link.rel = 'icon'; document.head.appendChild(link); }
+    if (identity.iconPath) link.href = identity.iconPath;
+    else link.removeAttribute('href');
+  }, [identity.iconPath]);
 
   useEffect(() => {
     setMenuOpen(false);
@@ -77,7 +87,7 @@ export default function SiteHeader({
   const roots = categories.filter((category) => category.parentId === null).slice(0, navigation.rootLimit);
 
   return (
-    <header className="site-header">
+    <header className={`site-header brand-header-${identity.headerForeground}`} style={{ backgroundColor: identity.headerBackground }}>
       <div className="utility-bar">
         <div className="site-container utility-inner">
           <span>اكتشف منتجات المتاجر المحلية</span>
@@ -85,9 +95,9 @@ export default function SiteHeader({
         </div>
       </div>
       <div className="site-container header-main">
-        <Link to="/" className="brand-lockup" aria-label="Marketplace — الصفحة الرئيسية">
-          <span className="brand-mark" aria-hidden="true">M</span>
-          <span className="brand-name">Marketplace</span>
+        <Link to="/" className="brand-lockup" aria-label={`${identity.businessName} — الصفحة الرئيسية`}>
+          {identity.logoPath ? <img className="brand-logo" src={identity.logoPath} alt="" /> : <span className="brand-mark" aria-hidden="true">{identity.businessName.slice(0, 1).toUpperCase()}</span>}
+          <span className="brand-name">{identity.businessName}</span>
         </Link>
 
         <form className="header-search" role="search" onSubmit={search}>

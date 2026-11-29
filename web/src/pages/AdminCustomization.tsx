@@ -20,6 +20,7 @@ interface Document {
     brand: string; brandDark: string; accent: string; surface: string;
     surfaceSoft: string; ink: string; muted: string; radius: string; spacing: string; contentWidth: string; font: string;
   };
+  brandIdentity: { businessName: string; logoPath: string | null; iconPath: string | null; headerBackground: string; headerForeground: 'light' | 'dark'; footerBackground: string; footerForeground: 'light' | 'dark' };
   navigation: { showProducts: boolean; showStores: boolean; showCategories: boolean; megaMenu: boolean; rootLimit: number };
   footer: { tagline: string; links: Array<{ label: string; path: string }> };
   contact: { whatsappTemplate: string };
@@ -36,11 +37,20 @@ interface State {
 const fallback: Document = {
   schemaVersion: 1,
   tokens: { brand: '#245b48', brandDark: '#183f33', accent: '#c38b55', surface: '#ffffff', surfaceSoft: '#f3f5f1', ink: '#202a25', muted: '#65736b', radius: '16px', spacing: '16px', contentWidth: '1200px', font: 'system' },
+  brandIdentity: { businessName: 'Marketplace', logoPath: null, iconPath: null, headerBackground: '#ffffff', headerForeground: 'dark', footerBackground: '#183f33', footerForeground: 'light' },
   navigation: { showProducts: true, showStores: true, showCategories: true, megaMenu: true, rootLimit: 8 },
   footer: { tagline: 'اكتشف منتجات المتاجر وتواصل معها مباشرة.', links: [] },
   contact: { whatsappTemplate: 'مرحباً، أستفسر عن {{productTitle}} في متجر {{storeName}}. {{variant}} {{note}} {{productUrl}}' },
   sections: [],
 };
+async function uploadMediaFile(file: File): Promise<string> {
+  const form = new FormData(); form.append('file', file);
+  const response = await fetch('/api/admin/storefront-customization/media', { method: 'POST', credentials: 'same-origin', body: form });
+  const result = await response.json() as { imagePath?: string; error?: { message?: string } };
+  if (!response.ok || !result.imagePath) throw new Error(result.error?.message || 'upload failed');
+  return result.imagePath;
+}
+
 const tokenLabels: Array<[keyof Document['tokens'], string]> = [
   ['brand', 'اللون الرئيسي'], ['brandDark', 'اللون الرئيسي الداكن'], ['accent', 'لون الإبراز'],
   ['surface', 'لون الخلفية'], ['surfaceSoft', 'الخلفية الثانوية'], ['ink', 'لون النص'], ['muted', 'لون النص الثانوي'],
@@ -104,12 +114,18 @@ export default function AdminCustomization() {
   async function uploadImage(id: string, file: File) {
     setBusy(true); setError(''); setNotice('');
     try {
-      const form = new FormData(); form.append('file', file);
-      const response = await fetch('/api/admin/storefront-customization/media', { method: 'POST', credentials: 'same-origin', body: form });
-      const result = await response.json() as { imagePath?: string; error?: { message?: string } };
-      if (!response.ok || !result.imagePath) throw new Error(result.error?.message || 'upload failed');
-      updateSection(id, { image: result.imagePath });
+      const imagePath = await uploadMediaFile(file);
+      updateSection(id, { image: imagePath });
       setNotice('حُفظت الصورة في مساحة الوسائط الدائمة؛ احفظ المسودة لحفظ رابطها.');
+    } catch { setError('تعذر رفع الصورة. اقبل PNG أو JPEG أو WebP بحجم أقصى 5 ميغابايت.'); }
+    finally { setBusy(false); }
+  }
+  async function uploadBrandAsset(key: 'logoPath' | 'iconPath', file: File) {
+    setBusy(true); setError(''); setNotice('');
+    try {
+      const imagePath = await uploadMediaFile(file);
+      setDocument((current) => ({ ...current, brandIdentity: { ...current.brandIdentity, [key]: imagePath } }));
+      setNotice('تم رفع الأصل إلى مساحة الوسائط الدائمة؛ احفظ المسودة لتثبيت التغيير.');
     } catch { setError('تعذر رفع الصورة. اقبل PNG أو JPEG أو WebP بحجم أقصى 5 ميغابايت.'); }
     finally { setBusy(false); }
   }
@@ -149,6 +165,8 @@ export default function AdminCustomization() {
     '--preview-surface-soft': document.tokens.surfaceSoft, '--preview-ink': document.tokens.ink,
     '--preview-muted': document.tokens.muted, '--preview-radius': document.tokens.radius,
     '--preview-spacing': document.tokens.spacing, '--preview-content-width': document.tokens.contentWidth,
+    '--preview-header-bg': document.brandIdentity.headerBackground, '--preview-header-fg': document.brandIdentity.headerForeground === 'light' ? '#ffffff' : '#202a25',
+    '--preview-footer-bg': document.brandIdentity.footerBackground, '--preview-footer-fg': document.brandIdentity.footerForeground === 'light' ? '#ffffff' : '#202a25',
     fontFamily: document.tokens.font === 'noto-sans-arabic' ? '"Noto Sans Arabic", Tahoma, sans-serif' : 'Tahoma, "Segoe UI", Arial, sans-serif',
   } as CSSProperties;
 
@@ -160,7 +178,23 @@ export default function AdminCustomization() {
       {loading ? <div className="panel" role="status">جارٍ تحميل إعدادات الواجهة…</div> : (
         <div className="customization-layout">
           <section className="panel customization-controls" aria-labelledby="customization-controls-title">
-            <h2 id="customization-controls-title">ألوان الهوية</h2>
+            <h2 id="customization-controls-title">هوية المتجر</h2>
+            <p className="muted">اسم وشعار وأيقونة المتجر، مع ألوان خلفية مستقلة للهيدر والفوتر.</p>
+            <label className="form-field"><span>الاسم التجاري</span><input maxLength={100} value={document.brandIdentity.businessName} onChange={(event) => setDocument((current) => ({ ...current, brandIdentity: { ...current.brandIdentity, businessName: event.target.value } }))} /></label>
+            <div className="customization-brand-assets">
+              {([['logoPath', 'الشعار', 'يفضل صورة أفقية شفافة.'], ['iconPath', 'أيقونة المتجر', 'تظهر كأيقونة تبويب المتصفح.']] as const).map(([key, label, hint]) => <div className="customization-brand-asset" key={key}>
+                <label className="form-field"><span>{label}</span><input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadBrandAsset(key, file); event.currentTarget.value = ''; }} /></label>
+                <small className="muted">{hint} PNG أو JPEG أو WebP، حتى 5 ميغابايت.</small>
+                {document.brandIdentity[key] && <div className={`brand-asset-preview ${key === 'iconPath' ? 'is-icon' : ''}`}><img src={document.brandIdentity[key]!} alt={`معاينة ${label}`} /><button type="button" className="text-button" onClick={() => setDocument((current) => ({ ...current, brandIdentity: { ...current.brandIdentity, [key]: null } }))}>إزالة</button></div>}
+              </div>)}
+            </div>
+            <div className="customization-settings-grid">
+              <label className="customization-color-field"><span>خلفية الهيدر</span><span className="color-field-control"><input type="color" value={document.brandIdentity.headerBackground} onChange={(event) => setDocument((current) => ({ ...current, brandIdentity: { ...current.brandIdentity, headerBackground: event.target.value } }))} /><code dir="ltr">{document.brandIdentity.headerBackground}</code></span></label>
+              <label className="form-field"><span>نص الهيدر</span><select value={document.brandIdentity.headerForeground} onChange={(event) => setDocument((current) => ({ ...current, brandIdentity: { ...current.brandIdentity, headerForeground: event.target.value as 'light' | 'dark' } }))}><option value="dark">داكن لخلفية فاتحة</option><option value="light">فاتح لخلفية داكنة</option></select></label>
+              <label className="customization-color-field"><span>خلفية الفوتر</span><span className="color-field-control"><input type="color" value={document.brandIdentity.footerBackground} onChange={(event) => setDocument((current) => ({ ...current, brandIdentity: { ...current.brandIdentity, footerBackground: event.target.value } }))} /><code dir="ltr">{document.brandIdentity.footerBackground}</code></span></label>
+              <label className="form-field"><span>نص الفوتر</span><select value={document.brandIdentity.footerForeground} onChange={(event) => setDocument((current) => ({ ...current, brandIdentity: { ...current.brandIdentity, footerForeground: event.target.value as 'light' | 'dark' } }))}><option value="light">فاتح لخلفية داكنة</option><option value="dark">داكن لخلفية فاتحة</option></select></label>
+            </div>
+            <h2 className="customization-subheading">ألوان الواجهة</h2>
             <p className="muted">ألوان صريحة ومتحقق منها؛ لا تُغيّر إعدادات الكتالوج أو التشغيل.</p>
             <div className="customization-token-grid">
               {tokenLabels.map(([key, label]) => <label className="customization-color-field" key={key}><span>{label}</span><span className="color-field-control"><input type="color" value={document.tokens[key]} onChange={(event) => updateToken(key, event.target.value)} aria-label={label} /><code dir="ltr">{document.tokens[key]}</code></span></label>)}
@@ -207,7 +241,7 @@ export default function AdminCustomization() {
           <aside className="customization-preview-column">
             <section className="panel customization-preview" style={previewStyle} aria-label="معاينة المسودة">
               <div className="preview-toolbar"><span className="eyebrow">معاينة المسودة</span><span className="preview-pill">غير منشورة</span></div>
-              <div className="preview-mini-header"><strong>Marketplace</strong><span>الرئيسية{document.navigation.showProducts ? '　 المنتجات' : ''}{document.navigation.showStores ? '　 المتاجر' : ''}{document.navigation.showCategories ? '　 التصنيفات' : ''}</span></div>
+              <div className="preview-mini-header"><strong>{document.brandIdentity.logoPath && <img src={document.brandIdentity.logoPath} alt="" />}{!document.brandIdentity.logoPath && document.brandIdentity.iconPath && <img className="preview-brand-icon" src={document.brandIdentity.iconPath} alt="" />}{document.brandIdentity.businessName}</strong><span>الرئيسية{document.navigation.showProducts ? '　 المنتجات' : ''}{document.navigation.showStores ? '　 المتاجر' : ''}{document.navigation.showCategories ? '　 التصنيفات' : ''}</span></div>
               {document.sections.filter((section) => section.enabled).map((section) => <article className={`preview-section preview-${section.type}`} key={section.id}>
                 {section.image && <img className="preview-section-image" src={section.image} alt="" />}
                 {section.title && <h3>{section.title}</h3>}{'body' in section && section.body && <p>{section.body}</p>}
@@ -216,7 +250,7 @@ export default function AdminCustomization() {
                 {section.type === 'product-carousel' && <span className="preview-live-note">يعرض هذا القسم المنتجات المنشورة المطابقة من الكتالوج.</span>}
               </article>)}
               {document.sections.filter((section) => section.enabled).length === 0 && <div className="preview-empty"><span>معاينة الألوان</span><h3>لا توجد أقسام مخصصة</h3><p>ستبقى الصفحة الرئيسية الحالية كما هي حتى تضيف أقساماً وتنشرها.</p></div>}
-              <div className="preview-mini-footer">{document.footer.tagline}{document.footer.links.some((link) => link.label.trim()) && <span className="preview-footer-links">　{document.footer.links.filter((link) => link.label.trim()).map((link) => link.label).join('　')}</span>}</div>
+              <div className="preview-mini-footer"><strong>{document.brandIdentity.businessName}</strong><span>{document.footer.tagline}</span>{document.footer.links.some((link) => link.label.trim()) && <span className="preview-footer-links">{document.footer.links.filter((link) => link.label.trim()).map((link) => link.label).join('　')}</span>}</div>
             </section>
             <section className="panel customization-history"><h2>الإصدارات المنشورة</h2>{!state?.history.length ? <p className="muted">لا توجد إصدارات منشورة بعد.</p> : <ol>{state.history.map((item) => <li key={item.id}><span><strong>الإصدار {item.revision}</strong><small>{item.status === 'published' ? 'منشور حالياً' : 'إصدار سابق'}</small></span><button type="button" className="button button-outline button-compact" disabled={busy} onClick={() => void restore(item.id)}>استعادة كمسودة</button></li>)}</ol>}</section>
           </aside>

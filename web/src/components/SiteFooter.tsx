@@ -10,11 +10,14 @@ interface Category {
   slug: string;
 }
 interface FooterSettings { tagline: string; links: Array<{ label: string; path: string }> }
+interface BrandIdentity { businessName: string; logoPath: string | null; iconPath: string | null; headerBackground: string; headerForeground: 'light' | 'dark'; footerBackground: string; footerForeground: 'light' | 'dark' }
 const defaultFooter: FooterSettings = { tagline: 'اكتشف منتجات المتاجر وتواصل معها مباشرة.', links: [] };
+const defaultIdentity: BrandIdentity = { businessName: 'Marketplace', logoPath: null, iconPath: null, headerBackground: '#ffffff', headerForeground: 'dark', footerBackground: '#183f33', footerForeground: 'light' };
 
 export default function SiteFooter() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [footer, setFooter] = useState<FooterSettings>(defaultFooter);
+  const [identity, setIdentity] = useState<BrandIdentity>(defaultIdentity);
   useEffect(() => {
     let active = true;
     api<{ categories: Category[] }>('GET', '/api/categories')
@@ -26,19 +29,19 @@ export default function SiteFooter() {
   }, []);
   useEffect(() => {
     let active = true;
-    api<{ customization: { footer: FooterSettings } }>('GET', '/api/storefront/customization')
-      .then((result) => active && setFooter(result.customization.footer))
-      .catch(() => active && setFooter(defaultFooter));
+    api<{ customization: { footer: FooterSettings; brandIdentity?: BrandIdentity } }>('GET', '/api/storefront/customization')
+      .then((result) => { if (active) { setFooter(result.customization.footer); if (result.customization.brandIdentity) setIdentity({ ...defaultIdentity, ...result.customization.brandIdentity }); } })
+      .catch(() => { if (active) { setFooter(defaultFooter); setIdentity(defaultIdentity); } });
     return () => { active = false; };
   }, []);
 
   return (
-    <footer className="site-footer">
+    <footer className={`site-footer brand-footer-${identity.footerForeground}`} style={{ backgroundColor: identity.footerBackground }}>
       <div className="site-container footer-grid">
         <section className="footer-brand" aria-labelledby="footer-brand-title">
           <Link to="/" className="brand-lockup footer-lockup" id="footer-brand-title">
-            <span className="brand-mark" aria-hidden="true">M</span>
-            <span className="brand-name">Marketplace</span>
+            {identity.logoPath ? <img className="brand-logo" src={identity.logoPath} alt="" /> : <span className="brand-mark" aria-hidden="true">{identity.businessName.slice(0, 1).toUpperCase()}</span>}
+            <span className="brand-name">{identity.businessName}</span>
           </Link>
           <p>{footer.tagline}</p>
         </section>
@@ -62,7 +65,7 @@ export default function SiteFooter() {
         )}
       </div>
       <div className="site-container footer-bottom">
-        <span>Marketplace</span>
+        <span>{identity.businessName}</span>
         <span>© {new Date().getFullYear()}</span>
       </div>
     </footer>

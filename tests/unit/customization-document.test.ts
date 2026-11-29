@@ -11,6 +11,15 @@ describe('customization document contract', () => {
     expect(customizationDocumentSchema.safeParse({ ...DEFAULT_CUSTOMIZATION, sections: [{ ...hero, type: 'arbitrary-html' }] }).success).toBe(false);
   });
 
+  it('provides backwards-compatible brand defaults and validates managed brand media and contrast', () => {
+    const { brandIdentity: _legacyField, ...legacy } = DEFAULT_CUSTOMIZATION;
+    const parsed = customizationDocumentSchema.parse(legacy);
+    expect(parsed.brandIdentity.businessName).toBe('Marketplace');
+    expect(parsed.brandIdentity.logoPath).toBeNull();
+    expect(customizationDocumentSchema.safeParse({ ...DEFAULT_CUSTOMIZATION, brandIdentity: { ...DEFAULT_CUSTOMIZATION.brandIdentity, logoPath: '/uploads/../secret.png' } }).success).toBe(false);
+    expect(customizationDocumentSchema.safeParse({ ...DEFAULT_CUSTOMIZATION, brandIdentity: { ...DEFAULT_CUSTOMIZATION.brandIdentity, headerBackground: '#ffffff', headerForeground: 'light' } }).success).toBe(false);
+  });
+
   it('rejects external links, upload traversal and duplicate section identity', () => {
     expect(customizationDocumentSchema.safeParse({ ...DEFAULT_CUSTOMIZATION, sections: [{ ...hero, actionPath: '//evil.example' }] }).success).toBe(false);
     expect(customizationDocumentSchema.safeParse({ ...DEFAULT_CUSTOMIZATION, footer: { tagline: 'سوق', links: [{ label: 'خارجي', path: 'https://evil.example' }] } }).success).toBe(false);

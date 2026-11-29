@@ -1,11 +1,12 @@
 import type { FastifyInstance } from 'fastify';
 import { count, eq } from 'drizzle-orm';
 import { z } from 'zod';
-import { users } from '../../../db/schema.js';
+import { users } from '../../../db/schema.mysql.js';
 import { badRequest, conflict } from '../../../shared/errors.js';
 import { parse } from '../../../shared/validate.js';
 import { auditIp, writeAudit } from '../../../server/audit.js';
 import { hashPassword } from '../../../server/auth.js';
+import { insertAndFetch } from '../../../server/mysql-queries.js';
 import { withIdempotency } from '../../../server/idempotency.js';
 
 const adminSchema = z.object({
@@ -32,15 +33,12 @@ export function registerSetupRoutes(app: FastifyInstance): void {
         throw conflict('SETUP_DONE', 'initial administrator already created');
       }
       const email = input.email.trim().toLowerCase();
-      const [row] = await app.db
-        .insert(users)
-        .values({
-          email,
-          passwordHash: hashPassword(input.password),
-          role: 'admin',
-          displayName: input.displayName.trim(),
-        })
-        .returning({ id: users.id, email: users.email, role: users.role });
+      const [row] = await insertAndFetch(app.db, users, {
+        email,
+        passwordHash: hashPassword(input.password),
+        role: 'admin',
+        displayName: input.displayName.trim(),
+      });
       if (!row) throw badRequest('SETUP_FAILED', 'could not create administrator');
       await writeAudit(app.db, {
         actorUserId: row.id,

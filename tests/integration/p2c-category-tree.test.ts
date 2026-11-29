@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
-import { categories } from '../../src/db/schema.js';
+import { categories } from '../../src/db/schema.mysql.js';
 import { createHarness, type Harness } from '../support/harness.js';
 import {
   bootstrapCatalogWorld,

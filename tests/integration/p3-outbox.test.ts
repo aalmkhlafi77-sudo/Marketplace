@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { eq, isNull } from 'drizzle-orm';
-import { outboxEvents } from '../../src/db/schema.js';
+import { outboxEvents } from '../../src/db/schema.mysql.js';
 import {
   claimPending,
   enqueueOutbox,

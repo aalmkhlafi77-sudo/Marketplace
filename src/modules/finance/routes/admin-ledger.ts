@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { asc, desc, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
-import { accounts, journals, postings } from '../../../db/schema.js';
+import { accounts, journals, postings } from '../../../db/schema.mysql.js';
 import { requireRole } from '../../../server/auth.js';
 import { parse } from '../../../shared/validate.js';
 import { accountBalance } from '../ledger.js';

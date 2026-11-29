@@ -10,12 +10,13 @@ import {
   categories,
   measurementUnits,
   productAttributeValues,
-} from '../../../db/schema.js';
+} from '../../../db/schema.mysql.js';
 import { badRequest, conflict, notFound } from '../../../shared/errors.js';
 import { parse } from '../../../shared/validate.js';
 import { auditIp, writeAudit } from '../../../server/audit.js';
 import { requireRole } from '../../../server/auth.js';
-import { isUniqueViolation } from '../../../server/pg-errors.js';
+import { isUniqueViolation } from '../../../server/mysql-errors.js';
+import { deleteAndFetch, insertAndFetch, updateAndFetch } from '../../../server/mysql-queries.js';
 
 const slug = z.string().trim().min(2).max(60).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 const brandInput = z.object({ name: z.string().trim().min(1).max(100), slug, logoPath: z.string().max(300).nullish() });
@@ -106,7 +107,7 @@ export function registerAdminMetadataRoutes(app: FastifyInstance): void {
     const auth = requireRole(req, 'admin');
     const input = parse(brandInput, req.body);
     try {
-      const [row] = await app.db.insert(brands).values(input).returning();
+      const [row] = await insertAndFetch(app.db, brands, input);
       await writeAudit(app.db, { actorUserId: auth.user.id, action: 'brand.created', entity: 'brand', entityId: row!.id, details: { slug: row!.slug }, ip: auditIp(req) });
       reply.code(201);
       return { brand: row };
@@ -118,7 +119,7 @@ export function registerAdminMetadataRoutes(app: FastifyInstance): void {
     const { id } = req.params as { id: string };
     const input = parse(brandInput.partial(), req.body);
     try {
-      const [row] = await app.db.update(brands).set({ ...input, updatedAt: new Date() }).where(eq(brands.id, id)).returning();
+      const [row] = await updateAndFetch(app.db, brands, { ...input, updatedAt: new Date() }, eq(brands.id, id));
       if (!row) throw notFound('BRAND_NOT_FOUND', 'brand not found');
       await writeAudit(app.db, { actorUserId: auth.user.id, action: 'brand.updated', entity: 'brand', entityId: id, details: { fields: Object.keys(input) }, ip: auditIp(req) });
       return { brand: row };
@@ -132,7 +133,7 @@ export function registerAdminMetadataRoutes(app: FastifyInstance): void {
     const auth = requireRole(req, 'admin');
     const { id } = req.params as { id: string };
     const removed = await app.db.transaction(async (tx) => {
-      const [row] = await tx.delete(brands).where(eq(brands.id, id)).returning({ id: brands.id, logoPath: brands.logoPath });
+      const [row] = await deleteAndFetch(tx, brands, eq(brands.id, id));
       if (!row) throw notFound('BRAND_NOT_FOUND', 'brand not found');
       await writeAudit(tx, { actorUserId: auth.user.id, action: 'brand.deleted', entity: 'brand', entityId: id, ip: auditIp(req) });
       return row;
@@ -151,7 +152,7 @@ export function registerAdminMetadataRoutes(app: FastifyInstance): void {
     const auth = requireRole(req, 'admin');
     const input = parse(attributeInput, req.body);
     try {
-      const [row] = await app.db.insert(catalogAttributes).values(input).returning();
+      const [row] = await insertAndFetch(app.db, catalogAttributes, input);
       await writeAudit(app.db, { actorUserId: auth.user.id, action: 'attribute.created', entity: 'catalog_attribute', entityId: row!.id, details: { slug: row!.slug, valueType: row!.valueType }, ip: auditIp(req) });
       reply.code(201);
       return { attribute: row };
@@ -166,7 +167,7 @@ export function registerAdminMetadataRoutes(app: FastifyInstance): void {
     if (!current[0]) throw notFound('ATTRIBUTE_NOT_FOUND', 'attribute not found');
     const merged = parse(attributeInput, { ...current[0], ...input });
     try {
-      const [row] = await app.db.update(catalogAttributes).set({ ...merged, updatedAt: new Date() }).where(eq(catalogAttributes.id, id)).returning();
+      const [row] = await updateAndFetch(app.db, catalogAttributes, { ...merged, updatedAt: new Date() }, eq(catalogAttributes.id, id));
       await writeAudit(app.db, { actorUserId: auth.user.id, action: 'attribute.updated', entity: 'catalog_attribute', entityId: id, details: { fields: Object.keys(input) }, ip: auditIp(req) });
       return { attribute: row };
     } catch (err) { handleUnique(err, 'attribute'); }
@@ -177,7 +178,7 @@ export function registerAdminMetadataRoutes(app: FastifyInstance): void {
     const { id } = req.params as { id: string };
     const used = await app.db.select({ valueCount: count() }).from(productAttributeValues).where(eq(productAttributeValues.attributeId, id));
     if ((used[0]?.valueCount ?? 0) > 0) throw conflict('ATTRIBUTE_IN_USE', 'remove this attribute from products before deleting it');
-    const [row] = await app.db.delete(catalogAttributes).where(eq(catalogAttributes.id, id)).returning({ id: catalogAttributes.id });
+    const [row] = await deleteAndFetch(app.db, catalogAttributes, eq(catalogAttributes.id, id));
     if (!row) throw notFound('ATTRIBUTE_NOT_FOUND', 'attribute not found');
     await writeAudit(app.db, { actorUserId: auth.user.id, action: 'attribute.deleted', entity: 'catalog_attribute', entityId: id, ip: auditIp(req) });
     reply.code(204);
@@ -193,7 +194,7 @@ export function registerAdminMetadataRoutes(app: FastifyInstance): void {
     const auth = requireRole(req, 'admin');
     const input = parse(unitInput, req.body);
     try {
-      const [row] = await app.db.insert(measurementUnits).values(input).returning();
+      const [row] = await insertAndFetch(app.db, measurementUnits, input);
       await writeAudit(app.db, { actorUserId: auth.user.id, action: 'unit.created', entity: 'measurement_unit', entityId: row!.id, details: { slug: row!.slug }, ip: auditIp(req) });
       reply.code(201);
       return { unit: row };
@@ -205,7 +206,7 @@ export function registerAdminMetadataRoutes(app: FastifyInstance): void {
     const { id } = req.params as { id: string };
     const input = parse(unitInput.partial(), req.body);
     try {
-      const [row] = await app.db.update(measurementUnits).set({ ...input, updatedAt: new Date() }).where(eq(measurementUnits.id, id)).returning();
+      const [row] = await updateAndFetch(app.db, measurementUnits, { ...input, updatedAt: new Date() }, eq(measurementUnits.id, id));
       if (!row) throw notFound('UNIT_NOT_FOUND', 'unit not found');
       await writeAudit(app.db, { actorUserId: auth.user.id, action: 'unit.updated', entity: 'measurement_unit', entityId: id, details: { fields: Object.keys(input) }, ip: auditIp(req) });
       return { unit: row };
@@ -218,7 +219,7 @@ export function registerAdminMetadataRoutes(app: FastifyInstance): void {
   app.delete('/admin/units/:id', async (req, reply) => {
     const auth = requireRole(req, 'admin');
     const { id } = req.params as { id: string };
-    const [row] = await app.db.delete(measurementUnits).where(eq(measurementUnits.id, id)).returning({ id: measurementUnits.id });
+    const [row] = await deleteAndFetch(app.db, measurementUnits, eq(measurementUnits.id, id));
     if (!row) throw notFound('UNIT_NOT_FOUND', 'unit not found');
     await writeAudit(app.db, { actorUserId: auth.user.id, action: 'unit.deleted', entity: 'measurement_unit', entityId: id, ip: auditIp(req) });
     reply.code(204);
@@ -233,7 +234,7 @@ export function registerAdminMetadataRoutes(app: FastifyInstance): void {
     const image = await saveImage(req, 'categories');
     try {
       const row = await app.db.transaction(async (tx) => {
-        const [updated] = await tx.update(categories).set({ imagePath: image.path }).where(eq(categories.id, id)).returning({ imagePath: categories.imagePath });
+        const [updated] = await updateAndFetch(tx, categories, { imagePath: image.path }, eq(categories.id, id));
         if (!updated) throw notFound('CATEGORY_NOT_FOUND', 'category not found');
         await writeAudit(tx, { actorUserId: auth.user.id, action: 'category.image_uploaded', entity: 'category', entityId: id, details: { path: image.path, bytes: image.byteSize, sha256: image.sha256 }, ip: auditIp(req) });
         return updated;
@@ -268,7 +269,7 @@ export function registerAdminMetadataRoutes(app: FastifyInstance): void {
     const image = await saveImage(req, 'brands');
     try {
       const row = await app.db.transaction(async (tx) => {
-        const [updated] = await tx.update(brands).set({ logoPath: image.path, updatedAt: new Date() }).where(eq(brands.id, id)).returning({ logoPath: brands.logoPath });
+        const [updated] = await updateAndFetch(tx, brands, { logoPath: image.path, updatedAt: new Date() }, eq(brands.id, id));
         if (!updated) throw notFound('BRAND_NOT_FOUND', 'brand not found');
         await writeAudit(tx, { actorUserId: auth.user.id, action: 'brand.logo_uploaded', entity: 'brand', entityId: id, details: { path: image.path, bytes: image.byteSize, sha256: image.sha256 }, ip: auditIp(req) });
         return updated;

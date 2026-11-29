@@ -1,13 +1,13 @@
 import type { FastifyInstance } from 'fastify';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
-import { platformProfile } from '../../../db/schema.js';
+import { platformProfile } from '../../../db/schema.mysql.js';
 import { badRequest, conflict, notFound } from '../../../shared/errors.js';
 import { parse } from '../../../shared/validate.js';
 import { auditIp, writeAudit } from '../../../server/audit.js';
 import { requireRole } from '../../../server/auth.js';
 import { withIdempotency } from '../../../server/idempotency.js';
-import { isUniqueViolation } from '../../../server/pg-errors.js';
+import { isUniqueViolation } from '../../../server/mysql-errors.js';
 import {
   validateFoundingProfile,
   type FoundingProfileInput,
@@ -86,7 +86,7 @@ export function registerProfileRoutes(app: FastifyInstance): void {
         );
       }
       try {
-        const [row] = await app.db
+        await app.db
           .insert(platformProfile)
           .values({
             availabilityMode: input.availabilityMode,
@@ -100,8 +100,8 @@ export function registerProfileRoutes(app: FastifyInstance): void {
                 ? (input.commissionBps ?? null)
                 : null,
             createdBy: auth.user.id,
-          })
-          .returning();
+          });
+        const [row] = await app.db.select().from(platformProfile).where(eq(platformProfile.id, 1)).limit(1);
         if (!row) throw badRequest('PROFILE_CREATE_FAILED', 'insert failed');
         await writeAudit(app.db, {
           actorUserId: auth.user.id,

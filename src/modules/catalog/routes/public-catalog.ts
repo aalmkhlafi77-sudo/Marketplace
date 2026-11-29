@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { asc, eq } from 'drizzle-orm';
-import { brands, catalogAttributes, categories, cities } from '../../../db/schema.js';
+import { brands, catalogAttributes, categories, cities } from '../../../db/schema.mysql.js';
 
 /** Public catalog read models used by browse UI (full search lands in P2d). */
 export function registerPublicCatalogRoutes(app: FastifyInstance): void {

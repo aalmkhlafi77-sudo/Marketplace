@@ -7,14 +7,14 @@ import {
   products,
   stores,
   variants,
-} from '../../../db/schema.js';
+} from '../../../db/schema.mysql.js';
 import { badRequest, conflict, notFound } from '../../../shared/errors.js';
 import { parse } from '../../../shared/validate.js';
 import { auditIp, writeAudit } from '../../../server/audit.js';
 import { requireRole } from '../../../server/auth.js';
-import { isUniqueViolation } from '../../../server/pg-errors.js';
+import { isUniqueViolation } from '../../../server/mysql-errors.js';
 import { stableHash } from '../../../server/idempotency.js';
-import type { Db } from '../../../server/db.js';
+import { insertAndFetch, updateAndFetch } from '../../../server/mysql-queries.js';
 
 const categorySchema = z.object({
   name: z.string().min(1).max(100),
@@ -63,16 +63,13 @@ export function registerAdminCatalogRoutes(app: FastifyInstance): void {
       }
     }
     try {
-      const [row] = await app.db
-        .insert(categories)
-        .values({
-          name: input.name,
-          slug: input.slug,
-          parentId: input.parentId ?? null,
-          icon: input.icon ?? null,
-          position: input.position,
-        })
-        .returning();
+      const [row] = await insertAndFetch(app.db, categories, {
+        name: input.name,
+        slug: input.slug,
+        parentId: input.parentId ?? null,
+        icon: input.icon ?? null,
+        position: input.position,
+      });
       await writeAudit(app.db, {
         action: 'category.created',
         entity: 'category',
@@ -151,17 +148,13 @@ export function registerAdminCatalogRoutes(app: FastifyInstance): void {
       await assertNoCycle(id, input.parentId);
     }
 
-    const [updated] = await app.db
-      .update(categories)
-      .set({
-        ...(input.name !== undefined ? { name: input.name } : {}),
-        ...(input.slug !== undefined ? { slug: input.slug } : {}),
-        ...(input.parentId !== undefined ? { parentId: input.parentId } : {}),
-        ...(input.icon !== undefined ? { icon: input.icon } : {}),
-        ...(input.position !== undefined ? { position: input.position } : {}),
-      })
-      .where(eq(categories.id, id))
-      .returning();
+    const [updated] = await updateAndFetch(app.db, categories, {
+      ...(input.name !== undefined ? { name: input.name } : {}),
+      ...(input.slug !== undefined ? { slug: input.slug } : {}),
+      ...(input.parentId !== undefined ? { parentId: input.parentId } : {}),
+      ...(input.icon !== undefined ? { icon: input.icon } : {}),
+      ...(input.position !== undefined ? { position: input.position } : {}),
+    }, eq(categories.id, id));
     await writeAudit(app.db, {
       action: 'category.updated',
       entity: 'category',
@@ -312,15 +305,11 @@ export function registerAdminCatalogRoutes(app: FastifyInstance): void {
             .where(eq(products.id, variant.productId))
             .limit(1);
 
-          const [updated] = await tx
-            .update(variants)
-            .set({ stockOnHand: next })
-            .where(eq(variants.id, variant.id))
-            .returning();
+          const [updated] = await updateAndFetch(tx, variants, { stockOnHand: next }, eq(variants.id, variant.id));
           if (!updated) throw notFound('VARIANT_NOT_FOUND', 'variant not found');
 
           // Audit in the SAME transaction: if it fails, stock rolls back too.
-          await writeAudit(tx as unknown as Db, {
+          await writeAudit(tx, {
             actorUserId: auth.user.id,
             action: 'inventory.adjust',
             entity: 'variant',

@@ -1,8 +1,9 @@
 import { and, asc, eq, isNull, lt, or, sql } from 'drizzle-orm';
-import { inboxProcessed, outboxEvents } from '../../db/schema.js';
+import { inboxProcessed, outboxEvents } from '../../db/schema.mysql.js';
 import { conflict } from '../../shared/errors.js';
-import { isUniqueViolation } from '../../server/pg-errors.js';
+import { isUniqueViolation } from '../../server/mysql-errors.js';
 import type { Db } from '../../server/db.js';
+import { insertAndFetch, updateAndFetch } from '../../server/mysql-queries.js';
 
 /**
  * Transactional outbox with LEASE-based claims + consumer inbox dedupe.
@@ -40,15 +41,12 @@ export async function enqueueOutbox(
     payload: unknown;
   },
 ): Promise<{ id: string }> {
-  const [row] = await db
-    .insert(outboxEvents)
-    .values({
-      topic: input.topic,
-      aggregateType: input.aggregateType,
-      aggregateId: input.aggregateId,
-      payload: input.payload,
-    })
-    .returning({ id: outboxEvents.id });
+  const [row] = await insertAndFetch(db, outboxEvents, {
+    topic: input.topic,
+    aggregateType: input.aggregateType,
+    aggregateId: input.aggregateId,
+    payload: input.payload,
+  });
   if (!row) throw new Error('outbox insert failed');
   return { id: row.id };
 }
@@ -117,21 +115,9 @@ export async function markDispatched(
   id: string,
   token: string,
 ): Promise<DispatchResult> {
-  const updated = await db
-    .update(outboxEvents)
-    .set({
-      dispatchedAt: new Date(),
-      leaseUntil: null,
-      claimToken: null,
-    })
-    .where(
-      and(
-        eq(outboxEvents.id, id),
-        eq(outboxEvents.claimToken, token),
-        isNull(outboxEvents.dispatchedAt),
-      ),
-    )
-    .returning({ id: outboxEvents.id });
+  const updated = await updateAndFetch(db, outboxEvents, {
+    dispatchedAt: new Date(), leaseUntil: null, claimToken: null,
+  }, and(eq(outboxEvents.id, id), eq(outboxEvents.claimToken, token), isNull(outboxEvents.dispatchedAt)));
   if (updated.length > 0) return { ok: true };
   const rows = await db
     .select({ dispatchedAt: outboxEvents.dispatchedAt })
@@ -148,17 +134,10 @@ export async function markFailed(
   id: string,
   token: string,
 ): Promise<DispatchResult> {
-  const released = await db
-    .update(outboxEvents)
-    .set({ leaseUntil: null, claimToken: null })
-    .where(
-      and(
-        eq(outboxEvents.id, id),
-        eq(outboxEvents.claimToken, token),
-        isNull(outboxEvents.dispatchedAt),
-      ),
-    )
-    .returning({ id: outboxEvents.id });
+  const released = await updateAndFetch(db, outboxEvents,
+    { leaseUntil: null, claimToken: null },
+    and(eq(outboxEvents.id, id), eq(outboxEvents.claimToken, token), isNull(outboxEvents.dispatchedAt)),
+  );
   if (released.length > 0) return { ok: true };
   const rows = await db
     .select({ dispatchedAt: outboxEvents.dispatchedAt })
@@ -181,25 +160,23 @@ export async function withInbox<T>(
   eventId: string,
   topic: string,
   consumerId: string,
-  effect: (tx: Db) => Promise<T>,
+  effect: (tx: any) => Promise<T>,
 ): Promise<{ status: 'applied'; result: T } | { status: 'duplicate' }> {
   try {
     return await db.transaction(async (tx): Promise<{ status: 'applied'; result: T } | { status: 'duplicate' }> => {
-      let inserted;
+      let inserted = false;
       try {
-        inserted = await tx
-          .insert(inboxProcessed)
-          .values({ eventId, consumerId, topic })
-          .onConflictDoNothing()
-          .returning({ eventId: inboxProcessed.eventId });
+        // The inbox table has one intended duplicate surface: its composite PK.
+        // MySQL unique violations do not abort the transaction, so catch only
+        // ER_DUP_ENTRY and skip the effect; every other constraint error escapes.
+        await tx.insert(inboxProcessed).values({ eventId, consumerId, topic });
+        inserted = true;
       } catch (err) {
         if (isUniqueViolation(err)) return { status: 'duplicate' };
         throw err;
       }
-      // RETURNING distinguishes a new claim from a conflict without a
-      // second probe that could mistake another transaction's row as ours.
-      if (inserted.length === 0) return { status: 'duplicate' };
-      const result = await effect(tx as unknown as Db);
+      if (!inserted) return { status: 'duplicate' };
+      const result = await effect(tx);
       return { status: 'applied', result };
     });
   } catch (err) {

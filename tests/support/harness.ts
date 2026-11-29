@@ -10,6 +10,15 @@ export interface Harness {
   close: () => Promise<void>;
 }
 
+// Child-first deletes preserve real InnoDB FK enforcement (no FOREIGN_KEY_CHECKS bypass).
+const RESET_TABLES = [
+  'inbox_processed', 'order_items', 'reservations', 'payment_attempts',
+  'postings', 'outbox_events', 'payment_operations', 'journals', 'accounts',
+  'orders', 'product_images', 'product_attribute_values', 'variants', 'products',
+  'stores', 'sessions', 'idempotency_keys', 'platform_profile', 'audit_log',
+  'users', 'categories', 'brands', 'measurement_units', 'cities',
+] as const;
+
 export async function createHarness(env: NodeJS.ProcessEnv = process.env): Promise<Harness> {
   const config = loadConfig(env);
   const pool = createPool(config.databaseUrl, 5);
@@ -18,9 +27,8 @@ export async function createHarness(env: NodeJS.ProcessEnv = process.env): Promi
   return {
     app,
     async reset() {
-      await db.execute(
-        sql`TRUNCATE TABLE users, sessions, platform_profile, audit_log, idempotency_keys, stores, cities, categories, brands, measurement_units, catalog_attributes, products, variants, product_attribute_values, product_images, accounts, journals, payment_attempts, payment_operations, outbox_events, inbox_processed, orders, order_items, reservations RESTART IDENTITY CASCADE`,
-      );
+      for (const table of RESET_TABLES) await db.execute(sql.raw(`DELETE FROM \`${table}\``));
+      await db.execute(sql.raw('ALTER TABLE `audit_log` AUTO_INCREMENT = 1'));
     },
     async close() {
       await app.close();

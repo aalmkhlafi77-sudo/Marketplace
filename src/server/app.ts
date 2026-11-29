@@ -4,7 +4,7 @@ import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import cookie from '@fastify/cookie';
 import multipart from '@fastify/multipart';
 import fastifyStatic from '@fastify/static';
-import type pg from 'pg';
+import type { Pool } from './db.js';
 import { registerAuthRoutes } from '../modules/core/routes/auth.js';
 import { registerProfileRoutes } from '../modules/core/routes/profile.js';
 import { registerSetupRoutes } from '../modules/core/routes/setup.js';
@@ -29,14 +29,14 @@ declare module 'fastify' {
   interface FastifyInstance {
     config: AppConfig;
     db: Db;
-    pool: pg.Pool;
+    pool: Pool;
   }
 }
 
 export interface AppDeps {
   config: AppConfig;
   db: Db;
-  pool: pg.Pool;
+  pool: Pool;
 }
 
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);

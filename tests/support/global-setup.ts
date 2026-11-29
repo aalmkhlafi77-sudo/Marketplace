@@ -1,44 +1,37 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import EmbeddedPostgres from 'embedded-postgres';
-import { runMigrations } from '../../src/server/db.js';
+import { createPool, runMigrations } from '../../src/server/db.js';
 
-/**
- * Boots a dedicated PostgreSQL test cluster (port 54330, data in .pgdata-test),
- * runs migrations once, and exposes DATABASE_URL to all test workers.
- * Teardown stops the cluster after the whole run.
- */
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Integration tests are deliberately wired only to a disposable test database. */
 export default async function globalSetup(): Promise<() => Promise<void>> {
-  const dir = path.resolve('.pgdata-test');
-  const port = Number(process.env.TEST_PG_PORT ?? 54330);
-  const pg = new EmbeddedPostgres({
-    databaseDir: dir,
-    port,
-    user: 'marketplace',
-    password: 'marketplace',
-    persistent: true,
-    autoRehydrateSymlinks: true,
-    initdbFlags: ['--encoding=UTF8', '--no-locale'],
-    onLog: () => {},
-    onError: (m) => console.error('[test-pg]', m),
-  });
+  const url = process.env.MYSQL_DATABASE_URL;
+  if (!url) throw new Error('MYSQL_DATABASE_URL is required; integration tests never fall back to a development or production database');
+  const parsed = new URL(url);
+  const database = decodeURIComponent(parsed.pathname.replace(/^\//, ''));
+  if (!/(^|[_-])test($|[_-])/i.test(database)) {
+    throw new Error(`refusing integration tests against non-test database name: ${database}`);
+  }
+  process.env.NODE_ENV = 'test';
 
-  const initialised = fs.existsSync(path.join(dir, 'PG_VERSION'));
-  if (!initialised) await pg.initialise();
-  await pg.start();
+  const pool = createPool(url, 1);
+  let ready = false;
   try {
-    await pg.createDatabase('marketplace_test');
-  } catch (err) {
-    if (!String(err).includes('already exists')) throw err;
+    for (let attempt = 1; attempt <= 60; attempt++) {
+      try {
+        await pool.query('SELECT 1');
+        ready = true;
+        break;
+      } catch (error) {
+        if (attempt === 60) throw error;
+        await sleep(500);
+      }
+    }
+    if (!ready) throw new Error('MariaDB test service did not become ready');
+  } finally {
+    await pool.end();
   }
 
-  const url = `postgres://marketplace:marketplace@127.0.0.1:${port}/marketplace_test`;
-  process.env.DATABASE_URL = url;
-  process.env.NODE_ENV = 'test';
   await runMigrations(url);
-  console.log(`[test-pg] ready at ${url}`);
-
-  return async () => {
-    await pg.stop();
-  };
+  console.log(`[test-mysql] MariaDB test database ready (${database})`);
+  return async () => {};
 }

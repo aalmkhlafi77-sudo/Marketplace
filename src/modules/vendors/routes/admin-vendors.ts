@@ -1,13 +1,14 @@
 import type { FastifyInstance } from 'fastify';
 import { and, asc, count, eq } from 'drizzle-orm';
 import { z } from 'zod';
-import { cities, products, stores, users } from '../../../db/schema.js';
+import { cities, products, stores, users } from '../../../db/schema.mysql.js';
 import { badRequest, conflict, notFound } from '../../../shared/errors.js';
 import { parse } from '../../../shared/validate.js';
 import { auditIp, writeAudit } from '../../../server/audit.js';
 import { hashPassword, requireRole } from '../../../server/auth.js';
-import { isUniqueViolation } from '../../../server/pg-errors.js';
+import { isUniqueViolation } from '../../../server/mysql-errors.js';
 import { optionalPhoneValueSchema, optionalWhatsappValueSchema } from '../contact-channels.js';
+import { insertAndFetch, updateAndFetch } from '../../../server/mysql-queries.js';
 
 const slugSchema = z.string().trim().min(3).max(60).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 const createSchema = z.object({
@@ -90,11 +91,11 @@ export function registerAdminVendorRoutes(app: FastifyInstance): void {
     }
     try {
       const vendor = await app.db.transaction(async (tx) => {
-        const [user] = await tx.insert(users).values({
+        const [user] = await insertAndFetch(tx, users, {
           email, passwordHash: hashPassword(input.password), role: 'vendor', displayName: input.displayName,
-        }).returning();
+        });
         if (!user) throw conflict('VENDOR_CREATE_FAILED', 'could not create vendor account');
-        const [store] = await tx.insert(stores).values({
+        const [store] = await insertAndFetch(tx, stores, {
           ownerUserId: user.id,
           name: input.storeName,
           slug: input.storeSlug,
@@ -102,7 +103,7 @@ export function registerAdminVendorRoutes(app: FastifyInstance): void {
           cityId: input.cityId ?? null,
           contactChannels: mergeChannels([], email, input.phone, input.whatsapp),
           status: 'pending_review',
-        }).returning();
+        });
         if (!store) throw conflict('STORE_CREATE_FAILED', 'could not create vendor store');
         await writeAudit(tx, {
           actorUserId: auth.user.id, action: 'admin.vendor.created', entity: 'user', entityId: user.id,
@@ -134,11 +135,11 @@ export function registerAdminVendorRoutes(app: FastifyInstance): void {
     try {
       const updated = await app.db.transaction(async (tx) => {
         const email = patch.email?.toLowerCase() ?? existing.user.email;
-        const [user] = await tx.update(users).set({
+        const [user] = await updateAndFetch(tx, users, {
           email,
           ...(patch.displayName !== undefined ? { displayName: patch.displayName } : {}),
           ...(patch.status !== undefined ? { status: patch.status } : {}),
-        }).where(eq(users.id, id)).returning();
+        }, eq(users.id, id));
         const status = patch.status ?? existing.user.status;
         const suspendStore = status === 'disabled' && ['approved', 'selling_enabled'].includes(existing.store.status);
         const contactChannels = mergeChannels(
@@ -147,7 +148,7 @@ export function registerAdminVendorRoutes(app: FastifyInstance): void {
           patch.phone ?? existing.store.contactChannels.find((channel) => channel.type === 'phone')?.value ?? '',
           patch.whatsapp ?? existing.store.contactChannels.find((channel) => channel.type === 'whatsapp')?.value ?? '',
         );
-        const [store] = await tx.update(stores).set({
+        const [store] = await updateAndFetch(tx, stores, {
           ...(patch.storeName !== undefined ? { name: patch.storeName } : {}),
           ...(patch.storeSlug !== undefined ? { slug: patch.storeSlug } : {}),
           ...(patch.description !== undefined ? { description: patch.description } : {}),
@@ -155,7 +156,7 @@ export function registerAdminVendorRoutes(app: FastifyInstance): void {
           contactChannels,
           ...(suspendStore ? { status: 'on_hold', holdReason: 'Vendor account suspended by administrator' } : {}),
           updatedAt: new Date(),
-        }).where(eq(stores.id, existing.store.id)).returning();
+        }, eq(stores.id, existing.store.id));
         await writeAudit(tx, {
           actorUserId: auth.user.id, action: 'admin.vendor.updated', entity: 'user', entityId: id,
           details: { userFields: Object.keys(patch).filter((key) => ['email', 'displayName', 'status'].includes(key)), storeId: existing.store.id, fields: Object.keys(patch) }, ip: auditIp(req),

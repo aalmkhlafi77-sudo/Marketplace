@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { and, eq } from 'drizzle-orm';
-import { idempotencyKeys } from '../db/schema.js';
+import { idempotencyKeys } from '../db/schema.mysql.js';
 import type { Db } from './db.js';
 import { conflict } from '../shared/errors.js';
 
@@ -38,7 +38,7 @@ function getIdempotencyKey(req: FastifyRequest): string | null {
   return null;
 }
 
-import { isUniqueViolation } from './pg-errors.js';
+import { isUniqueViolation } from './mysql-errors.js';
 
 export interface IdempotentResult<T> {
   status: number;

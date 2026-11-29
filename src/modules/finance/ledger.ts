@@ -1,11 +1,12 @@
 import { and, eq, sql } from 'drizzle-orm';
-import { accounts, journals, outboxEvents, postings } from '../../db/schema.js';
+import { accounts, journals, outboxEvents, postings } from '../../db/schema.mysql.js';
 import { badRequest, conflict } from '../../shared/errors.js';
-import { isUniqueViolation } from '../../server/pg-errors.js';
+import { isUniqueViolation } from '../../server/mysql-errors.js';
 import { stableHash } from '../../server/idempotency.js';
 import type { Db } from '../../server/db.js';
 import { assertMinorInt, CURRENCIES } from '../../shared/money.js';
 import { AppError } from '../../shared/errors.js';
+import { insertAndFetch } from '../../server/mysql-queries.js';
 
 /**
  * Ledger core — Journal × Posting × Account.
@@ -180,17 +181,14 @@ export async function postJournal(
         if (existingId) return replayOf(existingId);
       }
 
-      const [journal] = await tx
-        .insert(journals)
-        .values({
-          kind: input.kind,
-          reference: input.reference ?? null,
-          currency: input.currency,
-          metadata: input.metadata ?? null,
-          idempotencyKey: key,
-          idempotencyFingerprint: fingerprint,
-        })
-        .returning({ id: journals.id });
+      const [journal] = await insertAndFetch(tx, journals, {
+        kind: input.kind,
+        reference: input.reference ?? null,
+        currency: input.currency,
+        metadata: input.metadata ?? null,
+        idempotencyKey: key,
+        idempotencyFingerprint: fingerprint,
+      });
       if (!journal) throw badRequest('JOURNAL_FAILED', 'journal insert failed');
 
       for (const line of input.lines) {

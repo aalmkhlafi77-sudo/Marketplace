@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
-import { cities, stores, users } from '../../../db/schema.js';
+import { cities, stores, users } from '../../../db/schema.mysql.js';
 import { badRequest, conflict, notFound } from '../../../shared/errors.js';
 import { parse } from '../../../shared/validate.js';
 import { auditIp, writeAudit } from '../../../server/audit.js';
@@ -11,8 +11,9 @@ import {
   requireRole,
 } from '../../../server/auth.js';
 import { canTransition } from '../store-state.js';
-import { errorChainText, isUniqueViolation } from '../../../server/pg-errors.js';
+import { errorChainText, isUniqueViolation } from '../../../server/mysql-errors.js';
 import { contactChannelsSchema } from '../contact-channels.js';
+import { insertAndFetch, updateAndFetch } from '../../../server/mysql-queries.js';
 
 const channelsSchema = contactChannelsSchema;
 
@@ -101,28 +102,22 @@ export function registerVendorRoutes(app: FastifyInstance): void {
 
     try {
       const result = await app.db.transaction(async (tx) => {
-        const [user] = await tx
-          .insert(users)
-          .values({
-            email,
-            passwordHash: hashPassword(input.password),
-            role: 'vendor',
-            displayName: input.displayName.trim(),
-          })
-          .returning({ id: users.id });
+        const [user] = await insertAndFetch(tx, users, {
+          email,
+          passwordHash: hashPassword(input.password),
+          role: 'vendor',
+          displayName: input.displayName.trim(),
+        });
         if (!user) throw badRequest('REGISTER_FAILED', 'user insert failed');
-        const [store] = await tx
-          .insert(stores)
-          .values({
-            ownerUserId: user.id,
-            name: input.storeName.trim(),
-            slug: input.slug ?? autoSlug(input.storeName),
-            description: input.description,
-            cityId: input.cityId,
-            contactChannels: input.contactChannels,
-            status: 'registered',
-          })
-          .returning();
+        const [store] = await insertAndFetch(tx, stores, {
+          ownerUserId: user.id,
+          name: input.storeName.trim(),
+          slug: input.slug ?? autoSlug(input.storeName),
+          description: input.description,
+          cityId: input.cityId,
+          contactChannels: input.contactChannels,
+          status: 'registered',
+        });
         if (!store) throw badRequest('REGISTER_FAILED', 'store insert failed');
         return { user, store };
       });
@@ -188,9 +183,7 @@ export function registerVendorRoutes(app: FastifyInstance): void {
         throw badRequest('CITY_NOT_FOUND', 'unknown city');
       }
     }
-    const [updated] = await app.db
-      .update(stores)
-      .set({
+    const [updated] = await updateAndFetch(app.db, stores, {
         ...(input.name !== undefined ? { name: input.name.trim() } : {}),
         ...(input.description !== undefined
           ? { description: input.description }
@@ -200,9 +193,7 @@ export function registerVendorRoutes(app: FastifyInstance): void {
           ? { contactChannels: input.contactChannels }
           : {}),
         updatedAt: new Date(),
-      })
-      .where(eq(stores.id, store.id))
-      .returning();
+      }, eq(stores.id, store.id));
     await writeAudit(app.db, {
       actorUserId: auth.user.id,
       action: 'store.updated',
@@ -224,11 +215,7 @@ export function registerVendorRoutes(app: FastifyInstance): void {
         `cannot submit from status ${store.status}`,
       );
     }
-    const [updated] = await app.db
-      .update(stores)
-      .set({ status: rule.to, updatedAt: new Date() })
-      .where(eq(stores.id, store.id))
-      .returning();
+    const [updated] = await updateAndFetch(app.db, stores, { status: rule.to, updatedAt: new Date() }, eq(stores.id, store.id));
     await writeAudit(app.db, {
       actorUserId: auth.user.id,
       action: 'store.submitted',

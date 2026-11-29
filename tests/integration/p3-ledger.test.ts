@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { eq, sql } from 'drizzle-orm';
-import { accounts, journals, outboxEvents, postings } from '../../src/db/schema.js';
+import { accounts, journals, outboxEvents, postings } from '../../src/db/schema.mysql.js';
 import { postJournal } from '../../src/modules/finance/ledger.js';
 import { createHarness, type Harness } from '../support/harness.js';
 import { adminCreds } from '../support/fixtures.js';

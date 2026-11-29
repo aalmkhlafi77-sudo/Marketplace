@@ -12,14 +12,15 @@ import {
   stores,
   variants,
   outboxEvents,
-} from '../../../db/schema.js';
+} from '../../../db/schema.mysql.js';
 import { AppError, badRequest, conflict, notFound } from '../../../shared/errors.js';
 import { parse } from '../../../shared/validate.js';
 import { auditIp, writeAudit } from '../../../server/audit.js';
 import { requireRole } from '../../../server/auth.js';
-import { isUniqueViolation } from '../../../server/pg-errors.js';
+import { isUniqueViolation } from '../../../server/mysql-errors.js';
 import { stableHash } from '../../../server/idempotency.js';
 import type { Db } from '../../../server/db.js';
+import { insertAndFetch, updateAndFetch } from '../../../server/mysql-queries.js';
 import { applyBps, assertMinorInt, largestRemainder } from '../../../shared/money.js';
 import { getProfile } from '../../core/profile-read.js';
 import { postJournal } from '../../finance/ledger.js';
@@ -215,10 +216,7 @@ async function ensureAccount(
     .limit(1);
   if (existing[0]) return existing[0].id;
   try {
-    const [row] = await db
-      .insert(accounts)
-      .values({ code, kind, label, currency })
-      .returning({ id: accounts.id });
+    const [row] = await insertAndFetch(db, accounts, { code, kind, label, currency });
     return row!.id;
   } catch (err) {
     if (!isUniqueViolation(err)) throw err;
@@ -368,21 +366,18 @@ export function registerCheckoutRoutes(app: FastifyInstance): void {
             throw new AppError(422, 'QUOTE_MISMATCH', 'quote hash does not match current prices');
           }
 
-          const [order] = await tx
-            .insert(orders)
-            .values({
-              storeId: quote.lines[0]!.storeId,
-              buyerUserId: auth.user.id,
-              status: 'pending_payment',
-              totalMinor: quote.totalMinor,
-              currency: quote.currency,
-              commissionBps: quote.commissionBps,
-              vendorShareMinor: quote.vendorShareMinor,
-              platformShareMinor: quote.commissionMinor,
-              quoteHash: quote.quoteHash,
-              idempotencyKey: key,
-            })
-            .returning();
+          const [order] = await insertAndFetch(tx, orders, {
+            storeId: quote.lines[0]!.storeId,
+            buyerUserId: auth.user.id,
+            status: 'pending_payment',
+            totalMinor: quote.totalMinor,
+            currency: quote.currency,
+            commissionBps: quote.commissionBps,
+            vendorShareMinor: quote.vendorShareMinor,
+            platformShareMinor: quote.commissionMinor,
+            quoteHash: quote.quoteHash,
+            idempotencyKey: key,
+          });
           if (!order) throw badRequest('ORDER_FAILED', 'order insert failed');
 
           for (const line of quote.lines) {
@@ -412,18 +407,15 @@ export function registerCheckoutRoutes(app: FastifyInstance): void {
             });
           }
 
-          const [operation] = await tx
-            .insert(paymentOperations)
-            .values({
-              intentType: 'order',
-              intentId: order.id,
-              method: 'manual',
-              status: 'pending',
-              amountMinor: quote.totalMinor,
-              currency: quote.currency,
-              metadata: { storeId: order.storeId },
-            })
-            .returning();
+          const [operation] = await insertAndFetch(tx, paymentOperations, {
+            intentType: 'order',
+            intentId: order.id,
+            method: 'manual',
+            status: 'pending',
+            amountMinor: quote.totalMinor,
+            currency: quote.currency,
+            metadata: { storeId: order.storeId },
+          });
           if (!operation) {
             throw badRequest('PAYMENT_FAILED', 'operation insert failed');
           }
@@ -435,7 +427,7 @@ export function registerCheckoutRoutes(app: FastifyInstance): void {
             currency: order.currency,
           }));
 
-          await writeAudit(tx as unknown as Db, {
+          await writeAudit(tx, {
             actorUserId: auth.user.id,
             action: 'order.created',
             entity: 'order',
@@ -640,7 +632,7 @@ export function registerCheckoutRoutes(app: FastifyInstance): void {
           idempotencyKey: `manual-late:${input.sandbox ? 'sbx' : 'live'}:${input.proofRef}`,
           metadata: { sandbox: input.sandbox, source: 'late_provider_success' },
         });
-        await writeAudit(tx as unknown as Db, {
+        await writeAudit(tx, {
           actorUserId: auth.user.id,
           action: 'payment.late_success',
           entity: 'payment_operation',
@@ -672,16 +664,10 @@ export function registerCheckoutRoutes(app: FastifyInstance): void {
         // resolution = re_reserve: atomically take the units back IF free.
         let reReserved = true;
         for (const item of items) {
-          const got = await tx
-            .update(variants)
-            .set({ stockReserved: sql`${variants.stockReserved} + ${item.qty}` })
-            .where(
-              and(
-                eq(variants.id, item.variantId),
-                sql`${variants.stockOnHand} - ${variants.stockReserved} >= ${item.qty}`,
-              ),
-            )
-            .returning({ id: variants.id });
+          const got = await updateAndFetch(tx, variants,
+            { stockReserved: sql`${variants.stockReserved} + ${item.qty}` },
+            and(eq(variants.id, item.variantId), sql`${variants.stockOnHand} - ${variants.stockReserved} >= ${item.qty}`),
+          );
           if (got.length === 0) {
             reReserved = false;
             break;
@@ -701,18 +687,15 @@ export function registerCheckoutRoutes(app: FastifyInstance): void {
             .update(orders)
             .set({ status: 'pending_payment', updatedAt: new Date() })
             .where(eq(orders.id, order.id));
-          const [newOp] = await tx
-            .insert(paymentOperations)
-            .values({
-              intentType: 'order',
-              intentId: order.id,
-              method: 'manual',
-              status: 'pending',
-              amountMinor: op.amountMinor,
-              currency: op.currency,
-              metadata: { revivedFrom: op.id },
-            })
-            .returning();
+          const [newOp] = await insertAndFetch(tx, paymentOperations, {
+            intentType: 'order',
+            intentId: order.id,
+            method: 'manual',
+            status: 'pending',
+            amountMinor: op.amountMinor,
+            currency: op.currency,
+            metadata: { revivedFrom: op.id },
+          });
           return {
             lateSuccess: true,
             path: 're_reserved',
@@ -746,20 +729,14 @@ export function registerCheckoutRoutes(app: FastifyInstance): void {
               eq(reservations.status, 'active'),
             ),
           );
-        const updated = await tx
-          .update(variants)
-          .set({
-            stockOnHand: sql`${variants.stockOnHand} - ${item.qty}`,
-            stockReserved: sql`${variants.stockReserved} - ${item.qty}`,
-          })
-          .where(
-            and(
-              eq(variants.id, item.variantId),
-              sql`${variants.stockOnHand} >= ${item.qty}`,
-              sql`${variants.stockReserved} >= ${item.qty}`,
-            ),
-          )
-          .returning({ id: variants.id });
+        const updated = await updateAndFetch(tx, variants, {
+          stockOnHand: sql`${variants.stockOnHand} - ${item.qty}`,
+          stockReserved: sql`${variants.stockReserved} - ${item.qty}`,
+        }, and(
+          eq(variants.id, item.variantId),
+          sql`${variants.stockOnHand} >= ${item.qty}`,
+          sql`${variants.stockReserved} >= ${item.qty}`,
+        ));
         if (updated.length === 0) {
           throw badRequest('STOCK_BELOW_RESERVED', 'reservation commit guard failed');
         }
@@ -845,11 +822,8 @@ export function registerCheckoutRoutes(app: FastifyInstance): void {
         throw err;
       }
 
-      const [updatedOp] = await tx
-        .update(paymentOperations)
-        .set({ status: 'succeeded', capturedAt: new Date(), updatedAt: new Date() })
-        .where(eq(paymentOperations.id, op.id))
-        .returning();
+      const [updatedOp] = await updateAndFetch(tx, paymentOperations,
+        { status: 'succeeded', capturedAt: new Date(), updatedAt: new Date() }, eq(paymentOperations.id, op.id));
       await tx
         .update(orders)
         .set({ status: 'paid', updatedAt: new Date() })
@@ -860,7 +834,7 @@ export function registerCheckoutRoutes(app: FastifyInstance): void {
         vendorShareMinor: order.vendorShareMinor,
         platformShareMinor: order.platformShareMinor,
       }));
-      await writeAudit(tx as unknown as Db, {
+      await writeAudit(tx, {
         actorUserId: auth.user.id,
         action: 'payment.confirmed',
         entity: 'payment_operation',
@@ -928,16 +902,10 @@ export function registerCheckoutRoutes(app: FastifyInstance): void {
         .from(orderItems)
         .where(eq(orderItems.orderId, order.id));
       for (const item of items) {
-        const released = await tx
-          .update(variants)
-          .set({ stockReserved: sql`${variants.stockReserved} - ${item.qty}` })
-          .where(
-            and(
-              eq(variants.id, item.variantId),
-              sql`${variants.stockReserved} >= ${item.qty}`,
-            ),
-          )
-          .returning({ id: variants.id });
+        const released = await updateAndFetch(tx, variants,
+          { stockReserved: sql`${variants.stockReserved} - ${item.qty}` },
+          and(eq(variants.id, item.variantId), sql`${variants.stockReserved} >= ${item.qty}`),
+        );
         if (released.length === 0) {
           throw badRequest('RELEASE_GUARD', 'reservation release guard failed');
         }
@@ -971,15 +939,9 @@ export function registerCheckoutRoutes(app: FastifyInstance): void {
         }
         throw err;
       }
-      const [updatedOp] = await tx
-        .update(paymentOperations)
-        .set({
-          status: 'failed',
-          failureCode: input.reason,
-          updatedAt: new Date(),
-        })
-        .where(eq(paymentOperations.id, op.id))
-        .returning();
+      const [updatedOp] = await updateAndFetch(tx, paymentOperations, {
+        status: 'failed', failureCode: input.reason, updatedAt: new Date(),
+      }, eq(paymentOperations.id, op.id));
       await tx
         .update(orders)
         .set({
@@ -993,7 +955,7 @@ export function registerCheckoutRoutes(app: FastifyInstance): void {
         operationId: op.id,
         reason: input.reason,
       }));
-      await writeAudit(tx as unknown as Db, {
+      await writeAudit(tx, {
         actorUserId: auth.user.id,
         action: 'payment.failed',
         entity: 'payment_operation',
@@ -1031,12 +993,9 @@ export function registerCheckoutRoutes(app: FastifyInstance): void {
         throw conflict('OPERATION_FAILED', 'operation already failed');
       }
       // Reservation stays held while unknown — no release on uncertainty.
-      const [updatedOp] = await tx
-        .update(paymentOperations)
-        .set({ status: 'unknown', failureCode: input.reason, updatedAt: new Date() })
-        .where(eq(paymentOperations.id, op.id))
-        .returning();
-      await writeAudit(tx as unknown as Db, {
+      const [updatedOp] = await updateAndFetch(tx, paymentOperations,
+        { status: 'unknown', failureCode: input.reason, updatedAt: new Date() }, eq(paymentOperations.id, op.id));
+      await writeAudit(tx, {
         actorUserId: auth.user.id,
         action: 'payment.unknown',
         entity: 'payment_operation',
@@ -1097,7 +1056,7 @@ export function registerCheckoutRoutes(app: FastifyInstance): void {
           updatedAt: new Date(),
         })
         .where(eq(orders.id, order.id));
-      await writeAudit(tx as unknown as Db, {
+      await writeAudit(tx, {
         actorUserId: auth.user.id,
         action: 'order.cancelled',
         entity: 'order',
@@ -1128,16 +1087,10 @@ async function releaseOrderReservations(
     .from(reservations)
     .where(and(eq(reservations.orderId, orderId), eq(reservations.status, 'active')));
   for (const r of active) {
-    const released = await db
-      .update(variants)
-      .set({ stockReserved: sql`${variants.stockReserved} - ${r.qty}` })
-      .where(
-        and(
-          eq(variants.id, r.variantId),
-          sql`${variants.stockReserved} >= ${r.qty}`,
-        ),
-      )
-      .returning({ id: variants.id });
+    const released = await updateAndFetch(db, variants,
+      { stockReserved: sql`${variants.stockReserved} - ${r.qty}` },
+      and(eq(variants.id, r.variantId), sql`${variants.stockReserved} >= ${r.qty}`),
+    );
     if (released.length === 0) {
       throw badRequest('RELEASE_GUARD', 'reservation release guard failed');
     }
@@ -1207,7 +1160,7 @@ export async function expireReservations(db: Db): Promise<number> {
           updatedAt: new Date(),
         })
         .where(eq(orders.id, orderId));
-      await writeAudit(tx as unknown as Db, {
+      await writeAudit(tx, {
         action: 'order.expired',
         entity: 'order',
         entityId: orderId,

@@ -7,7 +7,7 @@ import {
   orders,
   paymentOperations,
   variants,
-} from '../../src/db/schema.js';
+} from '../../src/db/schema.mysql.js';
 import { createHarness, cookieHeader, type Harness } from '../support/harness.js';
 import {
   bootstrapCatalogWorld,
@@ -238,8 +238,8 @@ describe('P3 — checkout journey: reserve → capture → ledger → isolated s
 
   it('confirm (PlatformAdmin): commits stock, balanced journal, isolated vendor share', async () => {
     const beforeJournals = await h.app.db
-      .select({ id: (await import('../../src/db/schema.js')).journals.id })
-      .from((await import('../../src/db/schema.js')).journals);
+      .select({ id: (await import('../../src/db/schema.mysql.js')).journals.id })
+      .from((await import('../../src/db/schema.mysql.js')).journals);
 
     const res = await h.app.inject({
       method: 'POST',
@@ -261,7 +261,7 @@ describe('P3 — checkout journey: reserve → capture → ledger → isolated s
     expect(orderRows[0]!.status).toBe('paid');
 
     // balanced journal with exact shares on ISOLATED accounts
-    const journalsMod = await import('../../src/db/schema.js');
+    const journalsMod = await import('../../src/db/schema.mysql.js');
     const sale = await h.app.db
       .select()
       .from(journalsMod.journals)
@@ -319,7 +319,7 @@ describe('P3 — checkout journey: reserve → capture → ledger → isolated s
 
     const stock = await stockOf(variantA);
     expect(stock).toEqual({ onHand: 8, reserved: 0 }); // no double decrement
-    const journalsMod = await import('../../src/db/schema.js');
+    const journalsMod = await import('../../src/db/schema.mysql.js');
     const sale = await h.app.db
       .select()
       .from(journalsMod.journals)
@@ -385,7 +385,7 @@ describe('P3 — checkout journey: reserve → capture → ledger → isolated s
       .where(eq(orders.id, order3));
     expect(orderRows[0]!.status).toBe('cancelled'); // explicit admin act
 
-    const journalsMod = await import('../../src/db/schema.js');
+    const journalsMod = await import('../../src/db/schema.mysql.js');
     const sale = await h.app.db
       .select()
       .from(journalsMod.journals)
@@ -420,7 +420,7 @@ describe('P3 — checkout journey: reserve → capture → ledger → isolated s
     });
     expect(confirm.statusCode).toBe(200);
 
-    const journalsMod = await import('../../src/db/schema.js');
+    const journalsMod = await import('../../src/db/schema.mysql.js');
     const balanceOf = async (code: string) => {
       const acc = await h.app.db
         .select()

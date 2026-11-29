@@ -1,10 +1,11 @@
 import type { FastifyInstance } from 'fastify';
-import { and, asc, count, desc, eq, ilike, inArray } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
-import { cities, stores } from '../../../db/schema.js';
+import { cities, stores } from '../../../db/schema.mysql.js';
 import { notFound } from '../../../shared/errors.js';
 import { storeVisiblePublicly } from '../store-state.js';
 import { parse } from '../../../shared/validate.js';
+import { containsLike } from '../../../server/mysql-search.js';
 
 const publicStoreListSchema = z.object({
   q: z.string().trim().min(1).max(120).optional(),
@@ -19,8 +20,7 @@ export function registerPublicStoreRoutes(app: FastifyInstance): void {
     const query = parse(publicStoreListSchema, req.query);
     const conditions = [inArray(stores.status, ['approved', 'selling_enabled', 'on_hold'])];
     if (query.q) {
-      const pattern = `%${query.q}%`;
-      conditions.push(ilike(stores.name, pattern));
+      conditions.push(containsLike(stores.name, query.q));
     }
     if (query.city) conditions.push(eq(cities.slug, query.city));
 

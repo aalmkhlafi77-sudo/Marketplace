@@ -11,12 +11,13 @@ import {
   products,
   stores,
   variants,
-} from '../../../db/schema.js';
+} from '../../../db/schema.mysql.js';
 import { badRequest, conflict, notFound } from '../../../shared/errors.js';
 import { parse } from '../../../shared/validate.js';
 import { auditIp, writeAudit } from '../../../server/audit.js';
 import { requireRole } from '../../../server/auth.js';
-import { isUniqueViolation } from '../../../server/pg-errors.js';
+import { isUniqueViolation } from '../../../server/mysql-errors.js';
+import { insertAndFetch, updateAndFetch } from '../../../server/mysql-queries.js';
 import { getProfile } from '../../core/profile-read.js';
 import {
   assertAvailabilityState,
@@ -201,21 +202,18 @@ export function registerVendorProductRoutes(app: FastifyInstance): void {
 
     try {
       const result = await app.db.transaction(async (tx) => {
-        const [product] = await tx
-          .insert(products)
-          .values({
-            storeId: store.id,
-            title: input.title.trim(),
-            slug: input.slug ?? autoProductSlug(),
-            description: input.description,
-            categoryId: input.categoryId ?? null,
-            cityId: input.cityId ?? null,
-            availabilityState: input.availabilityState,
-            editorialStatus: 'draft',
-          })
-          .returning();
+        const [product] = await insertAndFetch(tx, products, {
+          storeId: store.id,
+          title: input.title.trim(),
+          slug: input.slug ?? autoProductSlug(),
+          description: input.description,
+          categoryId: input.categoryId ?? null,
+          cityId: input.cityId ?? null,
+          availabilityState: input.availabilityState,
+          editorialStatus: 'draft',
+        });
         if (!product) throw badRequest('CREATE_FAILED', 'product insert failed');
-        const variantRows = await tx.insert(variants).values(
+        const variantRows = await insertAndFetch(tx, variants,
           input.variants.map((v, i) => ({
             productId: product.id,
             sku: v.sku,
@@ -225,8 +223,7 @@ export function registerVendorProductRoutes(app: FastifyInstance): void {
             stockOnHand: stockValues[i] ?? null,
             stockReserved: stockValues[i] === null ? null : 0,
             position: i,
-          })),
-        ).returning();
+          })));
         return { product, variants: variantRows };
       });
       await writeAudit(app.db, {
@@ -309,24 +306,14 @@ export function registerVendorProductRoutes(app: FastifyInstance): void {
       );
     }
     await assertReferences(app, input.categoryId, input.cityId);
-    const [updated] = await app.db
-      .update(products)
-      .set({
-        ...(input.title !== undefined ? { title: input.title.trim() } : {}),
-        ...(input.description !== undefined
-          ? { description: input.description }
-          : {}),
-        ...(input.categoryId !== undefined
-          ? { categoryId: input.categoryId }
-          : {}),
-        ...(input.cityId !== undefined ? { cityId: input.cityId } : {}),
-        ...(input.availabilityState !== undefined
-          ? { availabilityState: input.availabilityState }
-          : {}),
-        updatedAt: new Date(),
-      })
-      .where(eq(products.id, product.id))
-      .returning();
+    const [updated] = await updateAndFetch(app.db, products, {
+      ...(input.title !== undefined ? { title: input.title.trim() } : {}),
+      ...(input.description !== undefined ? { description: input.description } : {}),
+      ...(input.categoryId !== undefined ? { categoryId: input.categoryId } : {}),
+      ...(input.cityId !== undefined ? { cityId: input.cityId } : {}),
+      ...(input.availabilityState !== undefined ? { availabilityState: input.availabilityState } : {}),
+      updatedAt: new Date(),
+    }, eq(products.id, product.id));
     await writeAudit(app.db, {
       actorUserId: auth.user.id,
       action: 'product.updated',
@@ -347,11 +334,7 @@ export function registerVendorProductRoutes(app: FastifyInstance): void {
     if (product.editorialStatus === 'published') {
       throw conflict('ALREADY_PUBLISHED', 'product is already published');
     }
-    const [updated] = await app.db
-      .update(products)
-      .set({ editorialStatus: 'published', updatedAt: new Date() })
-      .where(eq(products.id, product.id))
-      .returning();
+    const [updated] = await updateAndFetch(app.db, products, { editorialStatus: 'published', updatedAt: new Date() }, eq(products.id, product.id));
     await writeAudit(app.db, {
       actorUserId: auth.user.id,
       action: 'product.published',
@@ -371,11 +354,7 @@ export function registerVendorProductRoutes(app: FastifyInstance): void {
     if (product.editorialStatus === 'archived') {
       throw conflict('ALREADY_ARCHIVED', 'product is already archived');
     }
-    const [updated] = await app.db
-      .update(products)
-      .set({ editorialStatus: 'archived', updatedAt: new Date() })
-      .where(eq(products.id, product.id))
-      .returning();
+    const [updated] = await updateAndFetch(app.db, products, { editorialStatus: 'archived', updatedAt: new Date() }, eq(products.id, product.id));
     await writeAudit(app.db, {
       actorUserId: auth.user.id,
       action: 'product.archived',
@@ -399,18 +378,15 @@ export function registerVendorProductRoutes(app: FastifyInstance): void {
     const input = parse(variantInput, req.body);
     const stock = assertVariantStock(profile, input.stockOnHand);
     try {
-      const [row] = await app.db
-        .insert(variants)
-        .values({
-          productId: product.id,
-          sku: input.sku,
-          color: input.color ?? null,
-          size: input.size ?? null,
-          priceMinor: input.priceMinor,
-          stockOnHand: stock,
-          stockReserved: stock === null ? null : 0,
-        })
-        .returning();
+      const [row] = await insertAndFetch(app.db, variants, {
+        productId: product.id,
+        sku: input.sku,
+        color: input.color ?? null,
+        size: input.size ?? null,
+        priceMinor: input.priceMinor,
+        stockOnHand: stock,
+        stockReserved: stock === null ? null : 0,
+      });
       await writeAudit(app.db, {
         actorUserId: auth.user.id,
         action: 'variant.created',
@@ -460,16 +436,12 @@ export function registerVendorProductRoutes(app: FastifyInstance): void {
       };
     }
 
-    const [updated] = await app.db
-      .update(variants)
-      .set({
-        ...(input.priceMinor !== undefined ? { priceMinor: input.priceMinor } : {}),
-        ...(input.color !== undefined ? { color: input.color } : {}),
-        ...(input.size !== undefined ? { size: input.size } : {}),
-        ...stockUpdate,
-      })
-      .where(eq(variants.id, row.variant.id))
-      .returning();
+    const [updated] = await updateAndFetch(app.db, variants, {
+      ...(input.priceMinor !== undefined ? { priceMinor: input.priceMinor } : {}),
+      ...(input.color !== undefined ? { color: input.color } : {}),
+      ...(input.size !== undefined ? { size: input.size } : {}),
+      ...stockUpdate,
+    }, eq(variants.id, row.variant.id));
     await writeAudit(app.db, {
       actorUserId: auth.user.id,
       action: 'variant.updated',
@@ -571,17 +543,14 @@ export function registerVendorProductRoutes(app: FastifyInstance): void {
     const absPath = path.join(UPLOADS_ROOT, filename);
     await fs.writeFile(absPath, buffer);
     const relPath = path.posix.join('uploads', 'products', filename);
-    const [row] = await app.db
-      .insert(productImages)
-      .values({
-        productId: product.id,
-        path: relPath,
-        mimeType: mime,
-        byteSize: buffer.length,
-        sha256: createHash('sha256').update(buffer).digest('hex'),
-        position: existing.length,
-      })
-      .returning();
+    const [row] = await insertAndFetch(app.db, productImages, {
+      productId: product.id,
+      path: relPath,
+      mimeType: mime,
+      byteSize: buffer.length,
+      sha256: createHash('sha256').update(buffer).digest('hex'),
+      position: existing.length,
+    });
     await writeAudit(app.db, {
       actorUserId: auth.user.id,
       action: 'image.uploaded',

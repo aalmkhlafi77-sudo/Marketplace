@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm';
-import { platformProfile } from '../../db/schema.js';
+import { platformProfile } from '../../db/schema.mysql.js';
 import type { Db } from '../../server/db.js';
 
 export type ProfileRow = typeof platformProfile.$inferSelect;

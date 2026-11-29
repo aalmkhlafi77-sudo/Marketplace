@@ -6,7 +6,8 @@ import {
 } from 'node:crypto';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { eq, lt } from 'drizzle-orm';
-import { sessions, users } from '../db/schema.js';
+import { sessions, users } from '../db/schema.mysql.js';
+import { deleteAndFetch } from './mysql-queries.js';
 import type { Db } from './db.js';
 import { forbidden, unauthorized } from '../shared/errors.js';
 
@@ -162,9 +163,6 @@ export function requireRole(
 
 /** Removes expired sessions opportunistically (cheap housekeeping). */
 export async function purgeExpiredSessions(db: Db): Promise<number> {
-  const deleted = await db
-    .delete(sessions)
-    .where(lt(sessions.expiresAt, new Date()))
-    .returning({ id: sessions.tokenHash });
+  const deleted = await deleteAndFetch(db, sessions, lt(sessions.expiresAt, new Date()));
   return deleted.length;
 }

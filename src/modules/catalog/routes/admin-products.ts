@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
-import { and, asc, count, desc, eq, ilike, inArray, or } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, or } from 'drizzle-orm';
 import { z } from 'zod';
 import {
   brands,
@@ -16,13 +16,15 @@ import {
   reservations,
   stores,
   variants,
-} from '../../../db/schema.js';
+} from '../../../db/schema.mysql.js';
 import { badRequest, conflict, notFound } from '../../../shared/errors.js';
 import { parse } from '../../../shared/validate.js';
 import { auditIp, writeAudit } from '../../../server/audit.js';
 import { requireRole } from '../../../server/auth.js';
-import { isUniqueViolation } from '../../../server/pg-errors.js';
+import { isUniqueViolation } from '../../../server/mysql-errors.js';
+import { deleteAndFetch, insertAndFetch, updateAndFetch } from '../../../server/mysql-queries.js';
 import { getProfile } from '../../core/profile-read.js';
+import { containsLike } from '../../../server/mysql-search.js';
 import { assertAvailabilityState, assertStoreCanPublish, assertVariantStock, type AvailabilityState } from '../product-rules.js';
 
 const id = z.string().uuid();
@@ -169,7 +171,7 @@ export function registerAdminProductRoutes(app: FastifyInstance): void {
     requireRole(req, 'admin');
     const query = parse(listQuery, req.query);
     const conditions = [];
-    if (query.q) conditions.push(or(ilike(products.title, `%${query.q}%`), ilike(products.slug, `%${query.q}%`))!);
+    if (query.q) conditions.push(or(containsLike(products.title, query.q), containsLike(products.slug, query.q))!);
     if (query.category) conditions.push(eq(products.categoryId, query.category));
     if (query.brand) conditions.push(eq(products.brandId, query.brand));
     if (query.productType) conditions.push(eq(products.productType, query.productType));
@@ -235,11 +237,11 @@ export function registerAdminProductRoutes(app: FastifyInstance): void {
     const slug = input.slug ?? `product-${randomUUID().slice(0, 8)}`;
     try {
       const created = await app.db.transaction(async (tx) => {
-        const [product] = await tx.insert(products).values(productValues(input, slug)).returning();
-        const variantRows = await tx.insert(variants).values(input.variants.map((variant, position) => ({
+        const [product] = await insertAndFetch(tx, products, productValues(input, slug));
+        const variantRows = await insertAndFetch(tx, variants, input.variants.map((variant, position) => ({
           productId: product!.id, sku: variant.sku, color: variant.color ?? null, size: variant.size ?? null,
           priceMinor: variant.priceMinor, stockOnHand: stocks[position] ?? null, stockReserved: stocks[position] === null ? null : 0, position,
-        }))).returning();
+        })));
         if (input.attributeValues.length) await tx.insert(productAttributeValues).values(input.attributeValues.map((value) => ({ productId: product!.id, ...value })));
         return { product: product!, variants: variantRows };
       });
@@ -283,14 +285,14 @@ export function registerAdminProductRoutes(app: FastifyInstance): void {
     }
     try {
       const updated = await app.db.transaction(async (tx) => {
-        const [product] = await tx.update(products).set(productValues(merged, merged.slug ?? current.slug)).where(eq(products.id, productId)).returning();
+        const [product] = await updateAndFetch(tx, products, productValues(merged, merged.slug ?? current.slug), eq(products.id, productId));
         let variantRows = currentVariants;
         if (patch.variants) {
           await tx.delete(variants).where(eq(variants.productId, productId));
-          variantRows = await tx.insert(variants).values(merged.variants.map((variant, position) => ({
+          variantRows = await insertAndFetch(tx, variants, merged.variants.map((variant, position) => ({
             productId, sku: variant.sku, color: variant.color ?? null, size: variant.size ?? null,
             priceMinor: variant.priceMinor, stockOnHand: stocks[position] ?? null, stockReserved: stocks[position] === null ? null : 0, position,
-          }))).returning();
+          })));
         }
         if (patch.attributeValues) {
           await tx.delete(productAttributeValues).where(eq(productAttributeValues.productId, productId));
@@ -336,7 +338,7 @@ export function registerAdminProductRoutes(app: FastifyInstance): void {
     const image = await saveProductImage(req);
     try {
       const row = await app.db.transaction(async (tx) => {
-        const [inserted] = await tx.insert(productImages).values({ productId, ...image, position: current.length }).returning();
+        const [inserted] = await insertAndFetch(tx, productImages, { productId, ...image, position: current.length });
         await writeAudit(tx, { actorUserId: auth.user.id, action: 'admin.product.image_uploaded', entity: 'product_image', entityId: inserted!.id, details: { productId, bytes: image.byteSize, sha256: image.sha256 }, ip: auditIp(req) });
         return inserted!;
       });
@@ -352,7 +354,7 @@ export function registerAdminProductRoutes(app: FastifyInstance): void {
     const auth = requireRole(req, 'admin');
     const { id: imageId } = req.params as { id: string };
     const image = await app.db.transaction(async (tx) => {
-      const [deleted] = await tx.delete(productImages).where(eq(productImages.id, imageId)).returning();
+      const [deleted] = await deleteAndFetch(tx, productImages, eq(productImages.id, imageId));
       if (!deleted) throw notFound('IMAGE_NOT_FOUND', 'image not found');
       await writeAudit(tx, { actorUserId: auth.user.id, action: 'admin.product.image_deleted', entity: 'product_image', entityId: imageId, details: { productId: deleted.productId }, ip: auditIp(req) });
       return deleted;

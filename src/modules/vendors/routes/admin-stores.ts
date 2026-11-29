@@ -1,13 +1,14 @@
 import type { FastifyInstance } from 'fastify';
 import { desc, eq } from 'drizzle-orm';
 import { z } from 'zod';
-import { cities, stores, users } from '../../../db/schema.js';
+import { cities, stores, users } from '../../../db/schema.mysql.js';
 import { badRequest, conflict, notFound } from '../../../shared/errors.js';
 import { parse } from '../../../shared/validate.js';
 import { auditIp, writeAudit } from '../../../server/audit.js';
 import { requireRole } from '../../../server/auth.js';
 import { canTransition, type StoreAction } from '../store-state.js';
-import { isUniqueViolation } from '../../../server/pg-errors.js';
+import { isUniqueViolation } from '../../../server/mysql-errors.js';
+import { insertAndFetch, updateAndFetch } from '../../../server/mysql-queries.js';
 
 const reviewSchema = z.object({
   action: z.enum(['approve', 'reject']),
@@ -72,9 +73,7 @@ async function transition(
   if (rule.noteRequired && !extra.note) {
     throw badRequest('NOTE_REQUIRED', 'a review note is required for rejection');
   }
-  const [updated] = await app.db
-    .update(stores)
-    .set({
+  const [updated] = await updateAndFetch(app.db, stores, {
       status: rule.to,
       ...(extra.reason !== undefined ? { holdReason: extra.reason } : {}),
       ...(extra.note !== undefined ? { reviewNote: extra.note } : {}),
@@ -82,9 +81,7 @@ async function transition(
         ? { reviewedBy: auth.user.id, reviewedAt: new Date() }
         : {}),
       updatedAt: new Date(),
-    })
-    .where(eq(stores.id, store.id))
-    .returning();
+    }, eq(stores.id, store.id));
   await writeAudit(app.db, {
     actorUserId: auth.user.id,
     action: `store.${action}`,
@@ -150,10 +147,7 @@ export function registerAdminStoreRoutes(app: FastifyInstance): void {
     requireRole(req, 'admin');
     const input = parse(citySchema, req.body);
     try {
-      const [row] = await app.db
-        .insert(cities)
-        .values({ name: input.name, slug: input.slug, position: input.position })
-        .returning();
+      const [row] = await insertAndFetch(app.db, cities, { name: input.name, slug: input.slug, position: input.position });
       await writeAudit(app.db, {
         action: 'city.created',
         entity: 'city',

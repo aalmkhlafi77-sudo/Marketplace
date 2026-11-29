@@ -12,7 +12,7 @@ import { eq, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { createHarness, cookieHeader, type Harness } from '../support/harness.js';
 import { bootstrapCatalogWorld, enableVendor, type World } from '../support/fixtures.js';
-import { auditLog, orders, stores, variants } from '../../src/db/schema.js';
+import { auditLog, orders, stores, variants } from '../../src/db/schema.mysql.js';
 import { expireReservations } from '../../src/modules/commerce/routes/checkout.js';
 
 let h: Harness;

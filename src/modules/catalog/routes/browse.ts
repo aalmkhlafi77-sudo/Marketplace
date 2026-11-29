@@ -6,7 +6,6 @@ import {
   desc,
   eq,
   exists,
-  ilike,
   inArray,
   lte,
   or,
@@ -25,11 +24,12 @@ import {
   products,
   stores,
   variants,
-} from '../../../db/schema.js';
+} from '../../../db/schema.mysql.js';
 import { notFound } from '../../../shared/errors.js';
 import { parse } from '../../../shared/validate.js';
 import { getProfile } from '../../core/profile-read.js';
 import { storeVisiblePublicly } from '../../vendors/store-state.js';
+import { containsLike } from '../../../server/mysql-search.js';
 
 const listQuerySchema = z.object({
   q: z.string().min(1).max(120).optional(),
@@ -64,10 +64,7 @@ async function buildFilters(app: FastifyInstance, query: ListQuery) {
   const conds = baseConditions();
 
   if (query.q) {
-    const like = `%${query.q}%`;
-    conds.push(
-      or(ilike(products.title, like), ilike(products.description, like))!,
-    );
+    conds.push(or(containsLike(products.title, query.q), containsLike(products.description, query.q))!);
   }
   if (query.category) {
     const rows = await app.db
@@ -80,7 +77,7 @@ async function buildFilters(app: FastifyInstance, query: ListQuery) {
       // UNION (not UNION ALL) also prevents malformed legacy cycles from looping.
       const descendants = await app.db.execute(sql`
         WITH RECURSIVE descendant_ids(id) AS (
-          SELECT ${rows[0].id}::uuid
+          SELECT CAST(${rows[0].id} AS CHAR(36))
           UNION
           SELECT child.id
           FROM categories AS child
@@ -88,7 +85,8 @@ async function buildFilters(app: FastifyInstance, query: ListQuery) {
         )
         SELECT id FROM descendant_ids
       `);
-      const descendantIds = (descendants as unknown as { rows: Array<{ id: string }> }).rows.map((row) => row.id);
+      const [descendantRows] = descendants as unknown as [Array<{ id: string }>, unknown];
+      const descendantIds = descendantRows.map((row) => row.id);
       conds.push(descendantIds.length ? inArray(products.categoryId, descendantIds) : sql`FALSE`);
     } else {
       conds.push(sql`FALSE`); // unknown category slug → honest empty result

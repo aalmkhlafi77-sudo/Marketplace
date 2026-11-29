@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { asc, eq } from 'drizzle-orm';
-import { auditLog } from '../../src/db/schema.js';
+import { auditLog } from '../../src/db/schema.mysql.js';
 import { cookieHeader, createHarness, type Harness } from '../support/harness.js';
 
 let h: Harness;

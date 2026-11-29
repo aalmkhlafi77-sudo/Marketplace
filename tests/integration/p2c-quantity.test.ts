@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { asc, eq } from 'drizzle-orm';
-import { auditLog } from '../../src/db/schema.js';
+import { auditLog } from '../../src/db/schema.mysql.js';
 import { createHarness, cookieHeader, type Harness } from '../support/harness.js';
 import {
   bootstrapCatalogWorld,

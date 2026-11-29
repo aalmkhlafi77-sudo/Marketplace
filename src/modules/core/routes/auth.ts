@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
-import { users } from '../../../db/schema.js';
+import { users } from '../../../db/schema.mysql.js';
 import { conflict, unauthorized } from '../../../shared/errors.js';
 import { parse } from '../../../shared/validate.js';
 import { auditIp, writeAudit } from '../../../server/audit.js';
@@ -14,7 +14,8 @@ import {
   verifyPassword,
 } from '../../../server/auth.js';
 import { SESSION_COOKIE } from '../../../server/auth.js';
-import { isUniqueViolation } from '../../../server/pg-errors.js';
+import { isUniqueViolation } from '../../../server/mysql-errors.js';
+import { insertAndFetch } from '../../../server/mysql-queries.js';
 
 const credentialsSchema = z.object({
   email: z.string().min(3).max(254),
@@ -45,20 +46,12 @@ export function registerAuthRoutes(app: FastifyInstance): void {
     const input = parse(registerSchema, req.body);
     const email = input.email.trim().toLowerCase();
     try {
-      const [row] = await app.db
-        .insert(users)
-        .values({
-          email,
-          passwordHash: hashPassword(input.password),
-          role: 'customer', // public self-registration is customer-only
-          displayName: input.displayName.trim(),
-        })
-        .returning({
-          id: users.id,
-          email: users.email,
-          role: users.role,
-          displayName: users.displayName,
-        });
+      const [row] = await insertAndFetch(app.db, users, {
+        email,
+        passwordHash: hashPassword(input.password),
+        role: 'customer', // public self-registration is customer-only
+        displayName: input.displayName.trim(),
+      });
       if (!row) throw unauthorized();
       await writeAudit(app.db, {
         actorUserId: row.id,

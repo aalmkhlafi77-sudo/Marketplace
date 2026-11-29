@@ -17,7 +17,7 @@ export interface AppConfig {
  */
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const nodeEnv = (env.NODE_ENV ?? 'development') as AppConfig['env'];
-  const databaseUrl = env.DATABASE_URL;
+  const databaseUrl = env.MYSQL_DATABASE_URL;
   const sessionCookieSameSite = (env.SESSION_COOKIE_SAME_SITE ?? 'lax').toLowerCase();
   if (!['lax', 'strict', 'none'].includes(sessionCookieSameSite)) {
     throw new Error('SESSION_COOKIE_SAME_SITE must be lax, strict, or none');
@@ -55,15 +55,15 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   if (!databaseUrl) {
     if (nodeEnv === 'production') {
       throw new Error(
-        'DATABASE_URL must be set explicitly in production (no implicit defaults)',
+        'MYSQL_DATABASE_URL must be set explicitly in production (no implicit defaults)',
       );
     }
-    // Development/test default points at the local embedded cluster (scripts/pg.mjs).
+    // Development convenience only. Production never inherits this local URL.
     return {
       env: nodeEnv,
       port: Number(env.PORT ?? 4000),
       databaseUrl:
-        'postgres://marketplace:marketplace@127.0.0.1:54329/marketplace_dev',
+        'mysql://marketplace:marketplace@127.0.0.1:3306/marketplace_dev',
       webDist: env.WEB_DIST ?? 'web/dist',
       sessionTtlDays,
       sessionCookieSameSite: sessionCookieSameSite as AppConfig['sessionCookieSameSite'],

@@ -41,10 +41,7 @@ jobs:
           npm run db:mysql:migrate
           npm run db:mysql:check
       - run: npm run typecheck
-      - name: Run integration tests against MariaDB
-        env:
-          TEST_DB_DEBUG: 'true'
-        run: npm test
+      - run: npm test
       - run: npm run build
       - name: Verify compiled explicit MySQL migration command
         run: timeout 45s npm run db:mysql:migrate:built

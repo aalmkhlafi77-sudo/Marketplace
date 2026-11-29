@@ -26,7 +26,6 @@ import type { AppConfig } from './config.js';
 import { resolveSession, SESSION_COOKIE } from './auth.js';
 import type { Db } from './db.js';
 import { getUploadRoot } from './uploads.js';
-import { errorChainText } from './mysql-errors.js';
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -163,12 +162,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     }
     req.log.error(err);
     reply.code(500).send({
-      error: {
-        code: 'INTERNAL',
-        message: config.env === 'test' && process.env.TEST_DB_DEBUG === 'true'
-          ? errorChainText(err) || fastifyErr.message || 'unknown error'
-          : 'internal server error',
-      },
+      error: { code: 'INTERNAL', message: 'internal server error' },
     });
   });
 

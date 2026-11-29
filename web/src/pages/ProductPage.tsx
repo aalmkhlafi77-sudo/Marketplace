@@ -197,15 +197,20 @@ export default function ProductPage() {
       ) : (
         <fieldset className="variant-choice-grid">
           <legend className="sr-only">اختر خيار المنتج</legend>
-          {variants.map((v, i) => (
+          {variants.map((v, i) => {
+            const colorAttributeValue = v.attributeValues.find((item) => item.slug === 'color');
+            const sizeAttributeValue = v.attributeValues.find((item) => item.slug === 'size');
+            const colorValue = v.color ?? colorAttributeValue?.value;
+            const sizeValue = v.size ?? sizeAttributeValue?.value;
+            return (
             <label key={v.sku} className={`variant-choice${i === selected ? ' is-selected' : ''}`}>
               <input type="radio" name="variant" checked={i === selected} onChange={() => { setSelected(i); const color = v.color ?? v.attributeValues.find((item) => item.slug === 'color')?.value; const size = v.size ?? v.attributeValues.find((item) => item.slug === 'size')?.value; if (color) setSelectedColor(color); if (size) setSelectedSize(size); setSelectedImage(0); }} aria-label={`اختيار ${v.sku}`} />
               <span className="variant-choice-check" aria-hidden="true">✓</span>
               <span className="variant-choice-main">
                 <strong className="variant-sku" dir="ltr">{v.sku}</strong>
                 <span className="variant-choice-details">
-                  {v.color ? <span className="variant-color">{namedColorSwatch(v.color) && <span className="color-swatch" aria-hidden="true" style={{ backgroundColor: namedColorSwatch(v.color)! }} />}{v.color}</span> : null}
-                  {v.size ? <span>{v.size}</span> : null}
+                  {colorValue ? <span className="variant-color"><span className="color-swatch" aria-hidden="true" style={{ backgroundColor: colorAttributeValue?.optionMetadata[colorValue]?.colorHex ?? namedColorSwatch(colorValue) ?? '#ddd' }} />{colorValue}</span> : null}
+                  {sizeValue ? <span>{sizeValue}</span> : null}
                   {v.attributeValues.filter((item) => item.slug !== 'color' && item.slug !== 'size').map((item) => <span key={item.attributeId}>{item.displayType === 'color' && item.optionMetadata[item.value]?.colorHex && <i className="attribute-color-swatch" style={{ backgroundColor: item.optionMetadata[item.value]!.colorHex }} />} {item.displayType === 'image' && item.optionMetadata[item.value]?.imagePath && <img className="variant-option-image" src={`/${item.optionMetadata[item.value]!.imagePath}`} alt="" />} {item.name}: {item.value}</span>)}
                   {!v.color && !v.size && v.attributeValues.length === 0 && <span>الخيار الأساسي</span>}
                 </span>
@@ -215,7 +220,8 @@ export default function ProductPage() {
                 {v.inStock === null ? <span className="badge">التوفر عند الاستفسار</span> : v.inStock ? <span className="badge ok">متوفر</span> : <span className="badge warn">نفدت الكمية</span>}
               </span>
             </label>
-          ))}
+            );
+          })}
         </fieldset>
       )}
 

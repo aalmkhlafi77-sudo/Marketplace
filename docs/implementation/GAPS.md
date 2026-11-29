@@ -16,7 +16,7 @@
 ## Completed DB conversion evidence
 
 - DB02–DB06 implementation status and limitations: [`DB-MIGRATION-STATUS.md`](DB-MIGRATION-STATUS.md).
-- Last verified pre-cleanup CI: [46266925952](https://github.com/aalmkhlafi77-sudo/Marketplace/actions/runs/46266925952) on SHA `42f6e7e`; final post-cleanup CI is recorded after it completes.
+- Final implementation CI [46267417914](https://github.com/aalmkhlafi77-sudo/Marketplace/actions/runs/46267417914) passed on SHA `0be795a61563add5afddef603891b3d212f2c06c`, including the full MariaDB 10.11 suite and configured media-root smoke. DB02–DB08 repository/CI work is recorded complete in `DB-MIGRATION-STATUS.md`.
 - No MySQL/MariaDB service is available inside the local Arena shell; this is not a reason to skip DB tests. The full suite runs against MariaDB in GitHub Actions.
 - No Hostinger or existing production DB was contacted. No data transfer from PostgreSQL was requested/performed.
 

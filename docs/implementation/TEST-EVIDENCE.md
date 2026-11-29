@@ -1,5 +1,7 @@
 # TEST-EVIDENCE — أدلة الاختبار والفحص
 
+> أحدث دليل لتحويل DB02–DB08: final source SHA `0be795a61563add5afddef603891b3d212f2c06c`; GitHub Actions [46267417914](https://github.com/aalmkhlafi77-sudo/Marketplace/actions/runs/46267417914) نجح على MariaDB 10.11 في migrations المتكررة وفحص المخطط وtypecheck ومجموعة الاختبار كاملة والبناء وsmoke للخادم المبني و`UPLOAD_ROOT`. السجلات أدناه التي تتناول PostgreSQL هي أدلة تاريخية فقط؛ التفصيل في `DB-MIGRATION-STATUS.md`.
+
 **القاعدة:** كل سطر = أمر + بيئة + نتيجة + وقت/Commit. بلا أسرار ولا بيانات مستخدمين (وثيقة 25 §11). تسميات النتائج: `implemented_verified` · `implemented_unverified` · `blocked_environment` · `blocked_external` · `not_implemented` · `deferred_out_of_scope` (§10).
 
 ## E01 — Package 01 baseline on merged M00 (2026-11-29 UTC, base `d1d85490261af2ab6a98bc08a6f4812a915b6218`)

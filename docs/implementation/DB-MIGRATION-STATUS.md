@@ -12,13 +12,13 @@
 | DB05 — auth, roles, sessions | Complete for covered tests | DB-backed sessions, expiration, role gates, cookie policy, setup and auth paths run in the full MariaDB integration suite. Production target values are documented; independent browser acceptance remains separate. |
 | DB06 — durable configurable media | Implemented and exercised in CI | `UPLOAD_ROOT` controls local filesystem root; public upload keys remain stable; built-server smoke test writes a generated media fixture under the configured root and reads identical bytes through `/uploads/...`. This proves configured path handling in the CI process/container, not Hostinger persistence across their redeploy. |
 | DB07 — Hostinger test-deploy preparation | Prepared, hosting compatibility unverified | Compiled Node server, `PORT`, `0.0.0.0`, health endpoint, explicit migration command, production env template, no demo seed/default admin and staged rollback checklist. No Hostinger login, DB or deployment was used. The exact Business plan runtime/DB/media capabilities still require owner confirmation. |
-| DB08 — final suite and handover | In progress until final post-cleanup CI | Full test, typecheck, frontend+server build, compiled migrations, and built HTTP smoke pass on MariaDB 10.11 at the cited baseline. Final dependency/entrypoint/documentation cleanup is being revalidated on the latest SHA before handover. |
+| DB08 — final suite and handover | Complete for repository/CI scope | Final post-cleanup GitHub Actions run passed on the final code SHA: fresh/repeat MariaDB migrations/schema check, typecheck, full test suite, frontend+server build, compiled migrations, built server health/SPA and `UPLOAD_ROOT` media bytes smoke. Hostinger-specific unknowns remain external and are not called verified. |
 
 ## Verified CI baseline
 
-- GitHub Actions run [46266925952](https://github.com/aalmkhlafi77-sudo/Marketplace/actions/runs/46266925952) on SHA `42f6e7e4021313900c55a1d26c374873ec307e02`: successful complete test workflow, including MariaDB service, repeated migrations/schema check, typecheck, full suite, build, built migration, compiled Node server smoke.
-- GitHub Actions run [46266764417](https://github.com/aalmkhlafi77-sudo/Marketplace/actions/runs/46266764417) on SHA `a0e21da0e61e4f6d1c41d9723063e95d5258bc90`: passed full MariaDB integration suite and built-runtime smoke. It included temporary test-only SQL-error diagnostics that were removed in the next commit; that removal and current package/config cleanup require the final workflow run.
-- Local Node 22 typecheck and build passed on `42f6e7e`; local full integration tests were not run because Arena has no local MariaDB service. No missing DB service was used to skip/mark tests as passed; CI is the DB test authority.
+- Final GitHub Actions run [46267417914](https://github.com/aalmkhlafi77-sudo/Marketplace/actions/runs/46267417914) on SHA `0be795a61563add5afddef603891b3d212f2c06c`: success after dependency/entrypoint cleanup. It completed MariaDB migrations and schema checks, typecheck, full suite, build, compiled migration, built server health/SPA and configured `UPLOAD_ROOT` media-byte smoke.
+- Prior complete run [46266925952](https://github.com/aalmkhlafi77-sudo/Marketplace/actions/runs/46266925952) on SHA `42f6e7e4021313900c55a1d26c374873ec307e02` also passed the full suite and built server smoke before final cleanup.
+- Local Node 22 `npm ci`, `npm run typecheck`, `npm run build`, `npx drizzle-kit check --config=drizzle.config.ts`, `npm audit` (0 vulnerabilities), and `git diff --check` passed on final cleanup source. Local full integration tests were not run because Arena has no local MariaDB service; GitHub Actions is the actual DB test authority.
 
 ## Compatibility contract / explicit non-claims
 
@@ -31,4 +31,4 @@
 
 ## Current branch / handover
 
-Work remains on `arena/c0d47223-marketplace`. Do not merge PR #2 or modify its title/description before final conversion completion. Do not edit the backup branch. Finish cleanup and one final full CI run, then report exact SHA/run, files, commands, and host-specific limitations. Do not start M04.
+Final code SHA is `0be795a61563add5afddef603891b3d212f2c06c` on `arena/c0d47223-marketplace`; final full CI run [46267417914](https://github.com/aalmkhlafi77-sudo/Marketplace/actions/runs/46267417914) passed. Worktree was clean after pushing the implementation; this document update records the same verified evidence. Draft PR #2 remains open and unmodified. The backup branch was not touched. Do not merge, deploy to Hostinger, or start M04.

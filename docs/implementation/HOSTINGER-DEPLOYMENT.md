@@ -44,7 +44,7 @@ SESSION_DIAGNOSTICS=false
 
 1. راجع commit/hash و`package-lock.json`، أنشئ backup لقاعدة الاختبار الفارغة قبل أي DDL؛ لا تستخدم قاعدة production أو نسخة موقع قائم.
 2. ثبّت Node 22، ثم `npm ci` و`npm run typecheck` و`npm test` و`npm run build` في pipeline/بيئة التجربة.
-3. اربط `MYSQL_DATABASE_URL` بقاعدة التجربة الجديدة، ثم نفّذ **مرة وبشكل صريح** `npm run db:mysql:migrate:built` من artifact البناء. لا تستخدم أي SQL من `drizzle/0000...`؛ المجلد الوحيد النشط هو `drizzle/mysql/`.
+3. تأكد أن artifact يتضمن `dist/` و`package.json` و`package-lock.json` ومجلد `drizzle/mysql/` كاملاً (migration SQL وmeta). اربط `MYSQL_DATABASE_URL` بقاعدة التجربة الجديدة، ثم نفّذ **مرة وبشكل صريح** `npm run db:mysql:migrate:built` من جذر الإصدار. لا تستخدم أي SQL من `drizzle/0000...`؛ المجلد الوحيد النشط هو `drizzle/mysql/`.
 4. شغّل `node dist/src/server/main.js` مع `PORT` الخاص بالمضيف. تحقق من `/health`، الصفحة `/`، ملفات Vite، deep links، تسجيل الدخول، الصلاحيات، HTTPS cookie، وحفظ/عرض/حذف صورة اختبار.
 5. ارفع صورة اختبار ثم أوقف وأعد تشغيل التطبيق/أعد نشر artifact دون حذف مسار الوسائط. تحقق من استمرار الصورة ورابطها. كرر نفس تحقق DB بعد restart. سجّل engine/version ونتيجة الاختبار خارج الأسرار.
 6. لا تنقل بيانات PostgreSQL ولا توجه هذا الإصدار إلى قاعدة قائمة. أوقف التجربة واحذف قاعدة/ملفات الاختبار وفق سياسة المالك إذا لم تعتمد.

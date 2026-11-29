@@ -1,28 +1,33 @@
 # EXECUTION STATE — MySQL/MariaDB conversion
 
-**Active work:** DB02–DB08 conversion and staging preparation. **Scope guard:** preserve M01–M03, do not start M04, do not merge or deploy to Hostinger. The complete current status is [`DB-MIGRATION-STATUS.md`](DB-MIGRATION-STATUS.md).
+**Status:** DB02–DB08 repository and CI scope complete; Hostinger-specific environment checks remain external/unverified. Current evidence is in [`DB-MIGRATION-STATUS.md`](DB-MIGRATION-STATUS.md).
 
 - Repository: `aalmkhlafi77-sudo/Marketplace`
 - Active Arena branch: `arena/c0d47223-marketplace` (fixed; do not switch or create a branch)
-- Previous pushed baseline before final runtime packaging/documentation pass: `42f6e7e4021313900c55a1d26c374873ec307e02`
-- Baseline CI: [46266925952](https://github.com/aalmkhlafi77-sudo/Marketplace/actions/runs/46266925952) passed full MariaDB 10.11 suite, typecheck, build, built migrations and compiled-server HTTP smoke. Final CI on current code must be recorded before declaring DB08 complete.
-- Current backend: Drizzle MySQL + `mysql2`; explicit `drizzle/mysql` migrations. PostgreSQL SQL under `drizzle/` is historical only.
-- Hostinger: no access/deployment/database connection. Actual plan runtime, exact database engine/version, TLS, connection cap and durable media location remain external unknowns.
+- Verified implementation SHA: `0be795a61563add5afddef603891b3d212f2c06c`
+- Final implementation CI: [46267417914](https://github.com/aalmkhlafi77-sudo/Marketplace/actions/runs/46267417914) — success; MariaDB migration + repeat/schema check, typecheck, full suite, client/server build, built migrations, built Node server `/health`, SPA and configured media-root smoke.
+- Runtime stack: Node.js 22, TypeScript, Fastify, React/Vite, Drizzle MySQL, `mysql2`; actual CI engine MariaDB 10.11.
+- PostgreSQL migrations under `drizzle/` are retained as historical records, not runtime input. Default Drizzle config and migration scripts now target MySQL.
+- Worktree was clean after pushing the implementation SHA. Subsequent evidence-document edits do not change runtime behavior.
 
-## Implementation rules
+## Delivered DB stages
 
-- Keep application/API/business behavior from M01–M03; preserve seller isolation, role checks, session semantics, money in integer minor units, transactions, idempotency, audit and inventory guarantees.
-- Use `npm run db:mysql:migrate`/`db:mysql:migrate:built`; never automatically migrate during app boot, never use a production default URL, and never run PostgreSQL migrations on MySQL/MariaDB.
-- Upload media only to configurable `UPLOAD_ROOT`; do not claim Hostinger durability until tested there.
-- Do not seed demo data automatically or create a fixed administrator. Keep secrets out of Git and logs.
-- Test actual MariaDB in GitHub Actions. Local absence of MariaDB is not permission to skip tests.
+- **DB02:** MySQL schema/connection/pool, explicit reviewed migration directory, schema check and no migration-at-startup.
+- **DB03:** application query and transaction conversions, MariaDB raw-result handling, `RETURNING`/upsert compatibility helpers and concurrency locking/idempotency fixes.
+- **DB04:** financial/commercial invariants tested on MariaDB: integer minor units, overflow-safe BigInt/JSON, audit/ledger/outbox, stock/reservation, rollback, replay, race, seller isolation.
+- **DB05:** DB-backed auth/session/role behavior and production cookie configuration covered by the integration suite.
+- **DB06:** `UPLOAD_ROOT` configurable; CI smoke verifies the compiled server reads identical media bytes from the configured filesystem root.
+- **DB07:** Node 22 build/run and explicit migration setup plus a safe Hostinger staging checklist. No Hostinger access, deployment or existing DB/site modification was performed.
+- **DB08:** clean dependency/entrypoint/docs pass and final full MariaDB CI pass. See explicit non-claims in DB status doc.
 
-## Current checkpoint
+## Required operational safeguards
 
-The previously intermittent built-server CI smoke exposed an invalid mysql2 pool `connection` event API. The runtime now sets UTC with the core connection callback query; MariaDB smoke succeeded. The full suite also exposed and corrected PostgreSQL-only raw result expectations, PostgreSQL trigger tests/casts, and InnoDB gap-lock deadlocks in absent-key idempotency lookups. A full CI run passed on `a0e21da`; diagnostic response changes were removed and a second full run passed on `42f6e7e`.
+- Use `MYSQL_DATABASE_URL` only from private environment settings; production rejects an implicit DB URL. Never log secrets or ship them in client assets.
+- Production cookies: `SESSION_TTL_DAYS=14`, `SESSION_COOKIE_SAME_SITE=lax`, `SESSION_COOKIE_SECURE=true`, `SESSION_COOKIE_PARTITIONED=false`, `SESSION_DIAGNOSTICS=false`.
+- Migrations are explicit and only from `drizzle/mysql/`. No automatic demo seed or fixed administrator; first owner setup uses a protected setup flow and privately chosen credentials.
+- `UPLOAD_ROOT` must be a durable host directory; CI does not establish Hostinger persistence.
+- MariaDB 10.11 is the tested engine. MySQL and Hostinger's exact variant/features are not claimed verified.
 
-A final cleanup batch is underway: remove unused PostgreSQL runtime/dev dependencies and launcher scripts (while preserving historical SQL migrations), make default Drizzle configuration MySQL, add built media-root smoke coverage, update runbooks/evidence. Do not mark DB08 complete until CI passes on the final pushed SHA and the worktree is clean.
+## Handover boundary
 
-## Final handover boundary
-
-Open Draft PR #2 remains unchanged. Do not merge to `main`, modify backup branch, or deploy. Hostinger test deployment is prepared by code/runbook only; external owner checks must be completed before actual staging.
+Remain on `arena/c0d47223-marketplace`. Draft PR #2 stays open and unmodified; don't touch backup branch. Do not merge to `main`, deploy to Hostinger, or start M04. Hostinger plan capabilities and isolated staging acceptance are later owner-side checks.

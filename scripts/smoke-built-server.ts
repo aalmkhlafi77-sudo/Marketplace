@@ -22,10 +22,10 @@ function waitForExit(): Promise<void> {
 
 try {
   let ready = false;
-  for (let attempt = 0; attempt < 25; attempt += 1) {
+  for (let attempt = 0; attempt < 12; attempt += 1) {
     if (child.exitCode !== null || child.signalCode !== null) break;
     try {
-      const response = await fetch(`${origin}/health`, { signal: AbortSignal.timeout(1_500) });
+      const response = await fetch(`${origin}/health`, { signal: AbortSignal.timeout(800) });
       const health = await response.json() as { status?: string; database?: string };
       if (response.ok && health.status === 'ok' && health.database === 'ok') {
         ready = true;
@@ -34,7 +34,7 @@ try {
     } catch {
       // The process may still be starting; include its logs if it exits below.
     }
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    await new Promise((resolve) => setTimeout(resolve, 250));
   }
   if (!ready) throw new Error(`compiled server did not become healthy. Output:\n${logs}`);
 

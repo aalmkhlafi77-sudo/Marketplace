@@ -87,7 +87,7 @@
 
 > **بقي ضمن P3 (غير مُعلن كمكتمل):** checkout في وضع CatalogAvailability · الاسترداد (refund يعكس الحصص في الدفتر) · السحب · الاشتراكات · واجهة سلة/طلب · وحدة العامل المجدولة (dispatch runtime) — لا يُصنَّف إكمال P3 قبلها.
 
-## M00 — consolidation and clean local preview (2026-11-28 UTC)
+## M00 — consolidation and clean local preview (2026-11-29 UTC)
 
 | # | الأمر | البيئة | النتيجة |
 |---|---|---|---|

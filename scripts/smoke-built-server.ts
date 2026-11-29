@@ -1,34 +1,58 @@
-import { buildApp } from '../src/server/app.js';
-import { loadConfig } from '../src/server/config.js';
-import { createDb, createPool } from '../src/server/db.js';
+import { spawn, type ChildProcess } from 'node:child_process';
 
-async function smoke(): Promise<void> {
-  const config = loadConfig();
-  const pool = createPool(config.databaseUrl, 2);
-  const app = await buildApp({ config, db: createDb(pool), pool });
-  try {
-    console.log('[compiled-server] checking MariaDB-backed health endpoint');
-    const health = await app.inject({ method: 'GET', url: '/health' });
-    if (health.statusCode !== 200 || health.json().status !== 'ok' || health.json().database !== 'ok') {
-      throw new Error(`health check failed: ${health.statusCode} ${health.body}`);
-    }
-    console.log('[compiled-server] checking built SPA response');
-    const home = await app.inject({ method: 'GET', url: '/' });
-    if (home.statusCode !== 200 || !home.body.toLowerCase().includes('<!doctype html>')) {
-      throw new Error(`SPA check failed: ${home.statusCode}`);
-    }
-    console.log('[compiled-server] MariaDB health and SPA checks passed');
-  } finally {
-    await app.close();
-    await pool.end();
-  }
+const port = Number(process.env.PORT ?? 4011);
+const origin = `http://127.0.0.1:${port}`;
+const child: ChildProcess = spawn(process.execPath, ['dist/src/server/main.js'], {
+  env: process.env,
+  stdio: ['ignore', 'pipe', 'pipe'],
+});
+let logs = '';
+const capture = (chunk: Buffer) => {
+  logs = (logs + chunk.toString()).slice(-12_000);
+};
+child.stdout?.on('data', capture);
+child.stderr?.on('data', capture);
+
+function waitForExit(): Promise<void> {
+  return new Promise((resolve) => {
+    if (child.exitCode !== null || child.signalCode !== null) return resolve();
+    child.once('exit', () => resolve());
+  });
 }
 
 try {
-  await smoke();
+  let ready = false;
+  for (let attempt = 0; attempt < 25; attempt += 1) {
+    if (child.exitCode !== null || child.signalCode !== null) break;
+    try {
+      const response = await fetch(`${origin}/health`, { signal: AbortSignal.timeout(1_500) });
+      const health = await response.json() as { status?: string; database?: string };
+      if (response.ok && health.status === 'ok' && health.database === 'ok') {
+        ready = true;
+        break;
+      }
+    } catch {
+      // The process may still be starting; include its logs if it exits below.
+    }
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  if (!ready) throw new Error(`compiled server did not become healthy. Output:\n${logs}`);
+
+  const home = await fetch(`${origin}/`, { signal: AbortSignal.timeout(3_000) });
+  const html = await home.text();
+  if (!home.ok || !html.toLowerCase().includes('<!doctype html>')) {
+    throw new Error(`compiled server SPA check failed: ${home.status}. Output:\n${logs}`);
+  }
+  console.log('[compiled-server] MariaDB-backed /health and built SPA checks passed');
 } catch (error) {
   console.error(error);
   const message = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
   console.log(`::error title=compiled-server-smoke::${message.replace(/[\r\n]/g, ' ')}`);
   process.exitCode = 1;
+} finally {
+  if (child.exitCode === null && child.signalCode === null) {
+    child.kill('SIGTERM');
+    await Promise.race([waitForExit(), new Promise((resolve) => setTimeout(resolve, 3_000))]);
+    if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
+  }
 }

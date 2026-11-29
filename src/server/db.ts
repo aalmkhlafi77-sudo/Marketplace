@@ -1,4 +1,5 @@
 import mysql, { type RowDataPacket } from 'mysql2/promise';
+import type { Connection as CoreConnection } from 'mysql2';
 import { drizzle } from 'drizzle-orm/mysql2';
 import { migrate } from 'drizzle-orm/mysql2/migrator';
 import * as schema from '../db/schema.mysql.js';
@@ -35,9 +36,13 @@ export function createPool(databaseUrl: string, connectionLimit = 5): Pool {
     multipleStatements: false,
   });
   pool.on('connection', (connection) => {
-    void connection.query("SET SESSION time_zone = '+00:00'").catch(() => {
-      console.error('[mysql] could not set UTC session timezone');
-      connection.destroy();
+    // mysql2's promise Pool emits the underlying core connection at runtime;
+    // use its callback API here (a Promise query's .catch() is invalid).
+    (connection as unknown as CoreConnection).query("SET SESSION time_zone = '+00:00'", (error) => {
+      if (error) {
+        console.error('[mysql] could not set UTC session timezone');
+        connection.destroy();
+      }
     });
   });
   return pool;

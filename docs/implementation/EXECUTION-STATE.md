@@ -121,6 +121,6 @@
 
 ### Current handoff point
 
-- Latest pushed branch HEAD: `16496b3fb35d203ca8580b81a281053bef1b2c05`; CI workflow run `46240613428` passed on this exact SHA.
+- Functional source checkpoint: `a5e3ef1b4ec8b77d78e252754d3481b688604636`; CI run `46240522191` passed. Subsequent E01/M01 handoff documentation checkpoint `5e3b6f3679119083bed01f73851ee773696a15f4` also passed CI run `46240699255`. This state refresh is documentation-only on top of that checkpoint; on resume, read `git rev-parse HEAD` and the latest Actions run for the exact tip.
 - A live built-SPA preview is running on Arena port 4002 against the ignored isolated `.pgdata-m00` PostgreSQL on 54331. HTTP smoke confirms public SPA routes `/`, `/products`, `/stores`, `/stores/demo-showcase-store`, `/register/vendor`, `/admin` return 200; catalog/store directory APIs return 200; anonymous `/api/admin/stores` returns 401. The SPA delivery/API smoke does not count as browser, visual, or interaction evidence.
 - Resume with M01 only. Try a browser runtime on an approved local/Codex environment with Chromium OS libraries; inspect desktop 1440/1280, tablet 1024/768, mobile 390/360; exercise home/search/category/product gallery/variant/store/login/customer+vendor registration/admin login/logout and capture screenshots/console/network findings. Correct issues and commit/push. If that gate cannot run, stop before M02 and state the blocker rather than infer M01 acceptance.

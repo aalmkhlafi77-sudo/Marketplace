@@ -150,6 +150,6 @@
 
 ### Latest pushed checkpoint — `16496b3fb35d203ca8580b81a281053bef1b2c05`
 
-- GitHub Actions run `46240613428` (push, exact SHA): typecheck/test/build all successful.
+- GitHub Actions run `46240613428` (push, exact SHA `16496b3fb35d203ca8580b81a281053bef1b2c05`): typecheck/test/build all successful. The subsequent docs-only checkpoint `5e3b6f3679119083bed01f73851ee773696a15f4` also passed CI run `46240699255`; see latest branch tip/Actions on resume.
 - Arena preview API/SPA route smoke: homepage, browse, stores index, a real seeded store path, vendor registration and admin shell path each return SPA HTTP 200; public store directory API HTTP 200; anonymous admin stores API HTTP 401.
 - The preview route/API checks run from shell, not through a browser. They provide no screenshot, rendered DOM inspection, interaction, viewport overflow, console, or accessibility evidence. G-02 remains open and M01 is not accepted.

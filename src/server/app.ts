@@ -21,6 +21,7 @@ import { registerPublicCatalogRoutes } from '../modules/catalog/routes/public-ca
 import { registerBrowseRoutes } from '../modules/catalog/routes/browse.js';
 import { registerLedgerRoutes } from '../modules/finance/routes/admin-ledger.js';
 import { registerCheckoutRoutes } from '../modules/commerce/routes/checkout.js';
+import { registerCustomizationRoutes } from '../modules/customization/routes.js';
 import { AppError } from '../shared/errors.js';
 import type { AppConfig } from './config.js';
 import { resolveSession, SESSION_COOKIE } from './auth.js';
@@ -183,6 +184,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       registerBrowseRoutes(api);
       registerLedgerRoutes(api);
       registerCheckoutRoutes(api);
+      registerCustomizationRoutes(api);
     },
     { prefix: '/api' },
   );

@@ -34,3 +34,7 @@
 ## Current branch / handover
 
 Implementation SHA `f18b350500d85f77ca2ea0065c6e664aca5cb638` on `arena/c0d47223-marketplace`; matrix run [46281628356](https://github.com/aalmkhlafi77-sudo/Marketplace/actions/runs/46281628356) passed both versions. The backup branch was not touched. Draft PR #2 remains open and unmodified. Do not merge to `main`, deploy to Hostinger, or start M04.
+
+## Subsequent customization schema extension (active branch work)
+
+The current customization implementation adds forward-only migration `drizzle/mysql/0001_storefront_customization.sql` for revision history and a draft/published pointer, with the matching Drizzle schema in `src/db/schema.mysql.ts`. This migration belongs to the feature branch and is **not** part of the historical DB02–DB08 evidence above. Do not infer it has been applied to any user, staging, or production database. The new 10.5/10.11 migration and integration checks must pass in CI before claiming compatibility. No Hostinger database was touched.

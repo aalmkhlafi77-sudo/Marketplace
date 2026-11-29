@@ -9,6 +9,14 @@ interface Profile {
   commerceMode: string;
 }
 
+interface CustomSection {
+  id: string; enabled: boolean; title: string;
+  type: 'hero' | 'promo-banner' | 'category-grid' | 'product-carousel' | 'text';
+  body?: string; image?: string | null; actionLabel?: string; actionPath?: string | null;
+  categoryIds?: string[]; categoryId?: string | null; limit?: number;
+}
+interface Customization { schemaVersion: 1; tokens: Record<string, string>; sections: CustomSection[] }
+
 interface Category {
   id: string;
   parentId: string | null;
@@ -24,6 +32,9 @@ export default function Home() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<ProductListItem[]>([]);
+  const [customization, setCustomization] = useState<Customization | null>(null);
+  const [carouselProducts, setCarouselProducts] = useState<Record<string, ProductListItem[]>>({});
+  const [carouselErrors, setCarouselErrors] = useState<Record<string, boolean>>({});
   const [query, setQuery] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -41,7 +52,7 @@ export default function Home() {
         if (!active) return;
         setFounded(profileResult.founded);
         setProfile(profileResult.profile ?? null);
-        setCategories(categoryResult.categories.filter((category) => category.parentId === null));
+        setCategories(categoryResult.categories);
         setProducts(productResult.items);
         setError(null);
       })
@@ -52,6 +63,35 @@ export default function Home() {
     };
   }, [reload]);
 
+  useEffect(() => {
+    let active = true;
+    api<{ customization: Customization }>('GET', '/api/storefront/customization')
+      .then((result) => active && setCustomization(result.customization))
+      .catch(() => active && setCustomization(null));
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const sections = customization?.sections.filter((section) => section.enabled && section.type === 'product-carousel') ?? [];
+    if (!sections.length || !categories.length) { setCarouselProducts({}); setCarouselErrors({}); return () => { active = false; }; }
+    void Promise.all(sections.map(async (section) => {
+      const categorySlug = section.categoryId ? categories.find((category) => category.id === section.categoryId)?.slug : undefined;
+      if (section.categoryId && !categorySlug) return { id: section.id, items: [] as ProductListItem[], failed: false };
+      const params = new URLSearchParams({ limit: String(section.limit ?? 8), offset: '0' });
+      if (categorySlug) params.set('category', categorySlug);
+      try {
+        const result = await api<{ items: ProductListItem[] }>('GET', `/api/products?${params.toString()}`);
+        return { id: section.id, items: result.items, failed: false };
+      } catch { return { id: section.id, items: [] as ProductListItem[], failed: true }; }
+    })).then((results) => {
+      if (!active) return;
+      setCarouselProducts(Object.fromEntries(results.map((result) => [result.id, result.items])));
+      setCarouselErrors(Object.fromEntries(results.map((result) => [result.id, result.failed])));
+    });
+    return () => { active = false; };
+  }, [customization, categories]);
+
   if (founded === false) return <Navigate to="/setup" replace />;
 
   function search(event: FormEvent<HTMLFormElement>) {
@@ -60,10 +100,12 @@ export default function Home() {
   }
 
   const stores = [...new Map(products.map((item) => [item.store.slug, item.store])).values()];
+  const rootCategories = categories.filter((category) => category.parentId === null);
+  const customSections = customization?.sections.filter((section) => section.enabled) ?? [];
 
   return (
     <div className="home-page">
-      <section className="hero-section">
+      {customSections.length === 0 && <section className="hero-section">
         <div className="site-container hero-layout">
           <div className="hero-copy">
             <span className="eyebrow"><span className="eyebrow-dot" /> سوق محلي، اختيارات أوسع</span>
@@ -88,7 +130,7 @@ export default function Home() {
               <span>تصفّح سريع:</span>
               <Link to="/products">كل المنتجات</Link>
               <Link to="/stores">المتاجر</Link>
-              {categories[0] && <Link to={categoryBrowseHref(categories[0].slug)}>{categories[0].name}</Link>}
+              {rootCategories[0] && <Link to={categoryBrowseHref(rootCategories[0].slug)}>{rootCategories[0].name}</Link>}
             </div>
           </div>
           {products[0] ? (
@@ -112,9 +154,34 @@ export default function Home() {
             </div>
           )}
         </div>
-      </section>
+      </section>}
 
-      <div className="site-container home-content">
+      {customSections.length > 0 ? <div className="site-container home-content custom-home-content">
+        {error && <div className="state-panel state-error" role="alert"><div><strong>تعذر تحميل محتوى السوق</strong><p className="muted">{error}</p></div><button className="button button-outline" onClick={() => setReload((value) => value + 1)}>إعادة المحاولة</button></div>}
+        {customSections.map((section) => {
+          if (section.type === 'hero') return <section className="custom-home-section custom-home-hero" key={section.id}>
+            {section.image && <img className="custom-home-image" src={section.image} alt="" />}
+            <div className="custom-home-copy">{section.title && <h1>{section.title}</h1>}{section.body && <p>{section.body}</p>}{section.actionLabel && section.actionPath && <Link className="button" to={section.actionPath}>{section.actionLabel}</Link>}</div>
+          </section>;
+          if (section.type === 'promo-banner') return <section className="custom-home-section custom-home-promo" key={section.id}>
+            {section.image && <img className="custom-home-image" src={section.image} alt="" />}
+            <div className="custom-home-copy">{section.title && <h2>{section.title}</h2>}{section.body && <p>{section.body}</p>}{section.actionLabel && section.actionPath && <Link className="button button-outline" to={section.actionPath}>{section.actionLabel}</Link>}</div>
+          </section>;
+          if (section.type === 'category-grid') {
+            const selected = categories.filter((category) => section.categoryIds?.includes(category.id));
+            return <section className="content-section" key={section.id}><div className="section-heading"><div><span className="eyebrow">استكشف السوق</span><h2>{section.title || 'تصفح حسب التصنيف'}</h2></div></div>
+              {loading ? <div className="category-skeletons" role="status" aria-label="جارٍ تحميل التصنيفات"><span /><span /><span /><span /></div> : selected.length ? <div className={`category-chips count-${Math.min(selected.length, 4)}`}>{selected.map((category, index) => <Link className={`category-chip chip-tone-${index % 4}`} key={category.id} to={categoryBrowseHref(category.slug)}>{category.imagePath ? <img className="category-chip-image" src={`/${category.imagePath}`} alt="" loading="lazy" /> : <span className="category-chip-icon" aria-hidden="true">{category.icon || '◇'}</span>}<span className="category-chip-name">{category.name}</span><span className="chip-arrow" aria-hidden="true">↗</span></Link>)}</div> : <div className="empty-state compact-empty"><strong>لا توجد تصنيفات متاحة في هذا القسم</strong><p>اختر تصنيفات منشورة في إعدادات القسم.</p></div>}
+            </section>;
+          }
+          if (section.type === 'product-carousel') {
+            const items = carouselProducts[section.id];
+            return <section className="content-section" key={section.id}><div className="section-heading"><div><span className="eyebrow">من الكتالوج</span><h2>{section.title || 'منتجات مختارة'}</h2></div><Link to="/products">عرض الكل <span aria-hidden="true">←</span></Link></div>
+              {carouselErrors[section.id] ? <div className="state-panel state-error" role="alert"><p>تعذر تحميل منتجات هذا القسم.</p><button className="button button-outline" onClick={() => setReload((value) => value + 1)}>إعادة المحاولة</button></div> : !items ? <div className="product-skeleton-grid" role="status" aria-label="جارٍ تحميل المنتجات"><span /><span /><span /><span /></div> : items.length ? <div className="product-grid">{items.map((product) => <ProductCard key={product.slug} item={product} />)}</div> : <div className="empty-state compact-empty"><strong>لا توجد منتجات متاحة في هذا القسم حالياً</strong><p>ستظهر المنتجات المنشورة المطابقة هنا.</p></div>}
+            </section>;
+          }
+          return <section className="custom-home-section custom-home-text" key={section.id}>{section.title && <h2>{section.title}</h2>}{section.body && <p>{section.body}</p>}</section>;
+        })}
+      </div> : <div className="site-container home-content">
         {error && (
           <div className="state-panel state-error" role="alert">
             <div><strong>تعذر تحميل محتوى السوق</strong><p className="muted">{error}</p></div>
@@ -129,9 +196,9 @@ export default function Home() {
           </div>
           {loading ? (
             <div className="category-skeletons" aria-label="جارٍ تحميل التصنيفات"><span /><span /><span /><span /></div>
-          ) : categories.length ? (
-            <div className={`category-chips count-${Math.min(categories.length, 4)}`}>
-              {categories.slice(0, 8).map((category, index) => (
+          ) : rootCategories.length ? (
+            <div className={`category-chips count-${Math.min(rootCategories.length, 4)}`}>
+              {rootCategories.slice(0, 8).map((category, index) => (
                 <Link className={`category-chip chip-tone-${index % 4}`} key={category.id} to={categoryBrowseHref(category.slug)}>
                   <span className="chip-index">{formatNumber(index + 1, { minimumIntegerDigits: 2, useGrouping: false })}</span>
                   {category.imagePath ? <img className="category-chip-image" src={`/${category.imagePath}`} alt="" loading="lazy" /> : <span className="category-chip-icon" aria-hidden="true">{category.icon || '◇'}</span>}
@@ -189,7 +256,7 @@ export default function Home() {
           <div><span className="eyebrow">للمتسوقين</span><h2>ابدأ باستكشاف الكتالوج</h2><p>ابحث عن المنتجات وتواصل مع المتاجر عبر القنوات التي يعلنونها.</p></div>
           <Link className="button button-light" to="/products">تصفح المنتجات</Link>
         </section>
-      </div>
+      </div>}
     </div>
   );
 }

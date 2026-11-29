@@ -1,0 +1,36 @@
+# Storefront customization — initial implementation slice
+
+**Status:** persisted versioned customization foundation and initial home-page rendering are implemented on the active Arena branch. MariaDB migration/integration and browser acceptance are pending CI and the visual QA pass. This is not a claim that all requested A–F storefront work is complete.
+
+## Scope delivered in this slice
+
+- Forward-only MySQL migration `drizzle/mysql/0001_storefront_customization.sql` adds immutable revision rows and one state-pointer row. The schema lives in `src/db/schema.mysql.ts`; the migration is explicit and is never applied automatically at application startup.
+- A version-1 Zod document contract in `src/modules/customization/document.ts` permits only known presentation tokens and section variants (`hero`, `promo-banner`, `category-grid`, `product-carousel`, `text`). Content is plain text; image references are managed `/uploads/storefront/...` paths; actions accept same-origin internal paths only. There is no user-authored CSS, HTML, JavaScript, template, or extension code.
+- Admin endpoints require the existing admin role. Draft save, publish, and restore are transactional and appended to the existing `audit_log`. Revisions stay in history; restore creates a new draft instead of editing a prior publication. The public read endpoint exposes only the published document (or the safe built-in defaults).
+- Media upload validates MIME and file signature, randomizes filenames, and writes bytes under configured `UPLOAD_ROOT`; the JSON document stores only the managed path, never base64 or local browser state.
+- The admin screen edits tokens and known homepage components, reorders/toggles sections, selects real category records, uploads imagery, previews the draft, saves, publishes, and restores a published revision. Published tokens apply through validated CSS values; the homepage renders configured section types from actual catalog/category reads.
+
+## API contract
+
+- `GET /api/storefront/customization` — public published document only.
+- `GET /api/admin/storefront-customization` — admin draft, live document, and the latest published revisions.
+- `PUT /api/admin/storefront-customization/draft` — full validated document replacement, creating a new monotonically numbered revision.
+- `POST /api/admin/storefront-customization/publish` — promotes the saved draft atomically; old publications remain history.
+- `POST /api/admin/storefront-customization/restore/:revisionId` — copies a published/previously published document to a new draft.
+- `POST /api/admin/storefront-customization/media` — authenticated image upload; returns a managed path under `UPLOAD_ROOT`.
+
+Drafts are never returned by the public endpoint. A restore is not a publish. Existing commerce profile, prices, roles, catalog ownership, product state, and other domain rules are not represented in the document and cannot be changed by it.
+
+## Operational note
+
+Before using this code against an isolated database, review and explicitly apply only `drizzle/mysql/` migrations with the repository migration command. **No Hostinger database, production data, or live settings were accessed or modified.**
+
+## Remaining A–F work / acceptance caveats
+
+This is an initial slice, not full acceptance of the broad market-design request. The admin editor currently covers token controls and homepage section composition; the broader multi-level header/Mega Menu and category tree UX, complete ad/banner and carousel controls, all page templates, product variant/attribute modeling and filtering enhancements, unified contact/WhatsApp template configuration, and configurable commercial footer remain subsequent implementation work. The current draft preview accurately shows copy/tokens and category names; product carousels are labeled as live catalog content rather than populated with fabricated preview records. No browser screenshot/device acceptance is claimed yet.
+
+## Verification status
+
+- `npm run typecheck`, `npm run build`, and eight selected unit tests pass locally.
+- The full MariaDB integration test for draft isolation, publish/history/restore, authorization, audit and persistent upload is `tests/integration/customization.test.ts`; local DB tests are not run because this workspace has no `MYSQL_DATABASE_URL`. Run them in the existing MariaDB 10.5/10.11 GitHub Actions matrix.
+- Required responsive screenshot checks at 360, 390, 768, 1024, 1440 and 1920 remain pending for this new admin page and customized storefront.

@@ -31,3 +31,7 @@ No app startup seed or static administrator is present. First owner setup is exp
 ## Scope and git
 
 Remain on `arena/c0d47223-marketplace`. Preserve all M01–M03 behavior and the backup branch. Do not start M04, merge the Draft PR to `main`, deploy, or modify existing production data/site.
+
+## Storefront customization work (subsequent owner task)
+
+An initial M05 slice is now being implemented on the same active branch: safe typed design tokens and homepage sections, MariaDB draft/publish/history/restore persistence, authenticated permanent media upload, audit, and initial admin editing/preview. See [`CUSTOMIZATION-ENGINE.md`](CUSTOMIZATION-ENGINE.md). It is not the whole A–F request; database/browser/multisize acceptance and remaining page/header/product/contact/footer work are still outstanding. The new migration is forward-only and has not been applied to Hostinger or any existing database.

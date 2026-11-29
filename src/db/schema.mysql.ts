@@ -250,6 +250,34 @@ export const variants = mysqlTable(
   }),
 );
 
+/** Storefront presentation revisions are isolated from catalog and operating rules. */
+export const storefrontCustomizationRevisions = mysqlTable(
+  'storefront_customization_revisions',
+  {
+    id: varchar('id', { length: 36 }).primaryKey().$defaultFn(() => randomUUID()),
+    revision: int('revision').notNull().unique(),
+    status: text('status').notNull(),
+    document: json('document').$type<Record<string, unknown>>().notNull(),
+    createdBy: varchar('created_by', { length: 36 }).notNull().references(() => users.id, { onDelete: 'restrict' }),
+    createdAt: datetime('created_at', { mode: 'date', fsp: 3 }).notNull().default(sql`CURRENT_TIMESTAMP(3)`),
+    publishedAt: datetime('published_at', { mode: 'date', fsp: 3 }),
+  },
+  (t) => ({
+    statusChk: check('storefront_customization_revisions_status_chk', sql`${t.status} in ('draft', 'published', 'previous')`),
+    statusIdx: index('storefront_customization_revisions_status_idx').on(t.status, t.revision),
+  }),
+);
+
+export const storefrontCustomizationState = mysqlTable(
+  'storefront_customization_state',
+  {
+    id: int('id').primaryKey(),
+    draftRevisionId: varchar('draft_revision_id', { length: 36 }).references(() => storefrontCustomizationRevisions.id, { onDelete: 'set null' }),
+    publishedRevisionId: varchar('published_revision_id', { length: 36 }).references(() => storefrontCustomizationRevisions.id, { onDelete: 'set null' }),
+    updatedAt: datetime('updated_at', { mode: 'date', fsp: 3 }).notNull().default(sql`CURRENT_TIMESTAMP(3)`),
+  },
+);
+
 export const productAttributeValues = mysqlTable(
   'product_attribute_values',
   {

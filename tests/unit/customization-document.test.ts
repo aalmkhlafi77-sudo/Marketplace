@@ -1,0 +1,18 @@
+import { describe, expect, it } from 'vitest';
+import { customizationDocumentSchema, DEFAULT_CUSTOMIZATION } from '../../src/modules/customization/document.js';
+
+const hero = { id: '2c63701d-1e29-49b4-bd4e-485b3d31a0d7', enabled: true, title: 'الرئيسية', type: 'hero', body: 'رسالة قصيرة', image: null, actionLabel: 'تصفح', actionPath: '/products' };
+
+describe('customization document contract', () => {
+  it('accepts only typed color tokens and known components', () => {
+    expect(customizationDocumentSchema.safeParse({ ...DEFAULT_CUSTOMIZATION, sections: [hero] }).success).toBe(true);
+    expect(customizationDocumentSchema.safeParse({ ...DEFAULT_CUSTOMIZATION, tokens: { ...DEFAULT_CUSTOMIZATION.tokens, brand: 'red' } }).success).toBe(false);
+    expect(customizationDocumentSchema.safeParse({ ...DEFAULT_CUSTOMIZATION, sections: [{ ...hero, type: 'arbitrary-html' }] }).success).toBe(false);
+  });
+
+  it('rejects external links, upload traversal and duplicate section identity', () => {
+    expect(customizationDocumentSchema.safeParse({ ...DEFAULT_CUSTOMIZATION, sections: [{ ...hero, actionPath: '//evil.example' }] }).success).toBe(false);
+    expect(customizationDocumentSchema.safeParse({ ...DEFAULT_CUSTOMIZATION, sections: [{ ...hero, image: '/uploads/../secret.png' }] }).success).toBe(false);
+    expect(customizationDocumentSchema.safeParse({ ...DEFAULT_CUSTOMIZATION, sections: [hero, hero] }).success).toBe(false);
+  });
+});

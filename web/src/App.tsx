@@ -11,6 +11,7 @@ import AdminHome from './pages/AdminHome';
 import AdminProducts from './pages/AdminProducts';
 import AdminCatalogResources from './pages/AdminCatalogResources';
 import AdminVendors from './pages/AdminVendors';
+import AdminCustomization from './pages/AdminCustomization';
 import Login from './pages/Login';
 import ProductPage from './pages/ProductPage';
 import Register from './pages/Register';
@@ -58,6 +59,7 @@ function AdminPages() {
   if (pathname === '/admin/attributes') return <AdminCatalogResources key={pathname} kind="attributes" />;
   if (pathname === '/admin/units') return <AdminCatalogResources key={pathname} kind="units" />;
   if (pathname === '/admin/vendors') return <AdminVendors />;
+  if (pathname === '/admin/customization') return <AdminCustomization />;
   return <AdminHome />;
 }
 
@@ -70,6 +72,29 @@ export default function App() {
   }, [setUser]);
   const location = useLocation();
   const isAdminArea = location.pathname.startsWith('/admin');
+
+  useEffect(() => {
+    let active = true;
+    api<{ customization: { tokens: { brand: string; brandDark: string; accent: string; surface: string; surfaceSoft: string; ink: string; muted: string; radius: string; font: string } } }>('GET', '/api/storefront/customization')
+      .then(({ customization }) => {
+        if (!active) return;
+        const root = document.documentElement;
+        const tokens = customization.tokens;
+        root.style.setProperty('--brand', tokens.brand);
+        root.style.setProperty('--brand-dark', tokens.brandDark);
+        root.style.setProperty('--accent', tokens.accent);
+        root.style.setProperty('--surface', tokens.surface);
+        root.style.setProperty('--surface-soft', tokens.surfaceSoft);
+        root.style.setProperty('--ink', tokens.ink);
+        root.style.setProperty('--muted', tokens.muted);
+        root.style.setProperty('--radius-md', tokens.radius);
+        root.style.setProperty('--brand-soft', `color-mix(in srgb, ${tokens.brand} 10%, white)`);
+        root.style.setProperty('--accent-soft', `color-mix(in srgb, ${tokens.accent} 12%, white)`);
+        root.style.fontFamily = tokens.font === 'noto-sans-arabic' ? '"Noto Sans Arabic", Tahoma, sans-serif' : 'Tahoma, "Segoe UI", Arial, sans-serif';
+      })
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, []);
   const routes = (
     <Routes>
       <Route path="/" element={<Home />} />

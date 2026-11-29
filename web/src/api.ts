@@ -48,7 +48,7 @@ export async function verifyCurrentSession(): Promise<boolean | null> {
 
 /** Minimal JSON client — cookies are sent same-origin automatically. */
 export async function api<T>(
-  method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   url: string,
   body?: unknown,
   idempotencyKey?: string,

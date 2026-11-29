@@ -129,7 +129,7 @@ describe('MariaDB-backed storefront admin acceptance', () => {
 
     await page.getByRole('button', { name: 'كروسيل بنرات', exact: true }).click();
     const bannerCarousel = page.locator('.customization-section-item').last();
-    await bannerCarousel.locator('label').filter({ hasText: 'العنوان' }).locator('input').fill('حملات المتجر');
+    await bannerCarousel.locator('label').filter({ hasText: 'العنوان' }).locator('input').first().fill('حملات المتجر');
     await bannerCarousel.locator('input[type="file"]').setInputFiles({ name: 'banner-proof.png', mimeType: 'image/png', buffer: PNG_BYTES });
     await expect(bannerCarousel.locator('.preview-section-image')).toBeVisible();
     await bannerCarousel.locator('label').filter({ hasText: 'العنوان' }).last().locator('input').fill('عرض حقيقي');
@@ -217,7 +217,7 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     expect((await fs.stat(resolveUploadPath(fabric.optionMetadata['قطن'].imagePath))).size).toBeGreaterThan(0);
 
     await page.goto(`${baseUrl}/admin/products`, { waitUntil: 'networkidle' });
-    await page.getByRole('heading', { name: 'المنتجات' }).waitFor();
+    await page.getByRole('heading', { level: 1, name: 'المنتجات', exact: true }).waitFor();
     await page.getByRole('button', { name: 'منتج جديد' }).click();
     await page.getByLabel('اسم المنتج').fill('قميص واجهة متصفح');
     await page.getByLabel('الرابط اللاتيني (اختياري)').fill('browser-ui-simple-shirt');
@@ -263,7 +263,7 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     expect(decodeURIComponent(simpleWhatsApp!.split('text=')[1]!)).toContain('M');
 
     await page.goto(`${baseUrl}/admin/products`, { waitUntil: 'networkidle' });
-    await page.getByRole('heading', { name: 'المنتجات' }).waitFor();
+    await page.getByRole('heading', { level: 1, name: 'المنتجات', exact: true }).waitFor();
     await page.getByRole('button', { name: 'منتج جديد' }).click();
     await page.getByLabel('اسم المنتج').fill('Browser UI Variable Coat');
     await page.getByLabel('الرابط اللاتيني (اختياري)').fill('browser-ui-variable-coat');

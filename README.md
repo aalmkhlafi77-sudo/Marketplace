@@ -1,6 +1,6 @@
 # Marketplace — منصة سوق متعدد التجار
 
-المستودع يحتوي تطبيقاً أصلياً مبنياً على Node.js/TypeScript، Fastify، PostgreSQL/Drizzle، وReact/Vite؛ مستقل عن WordPress وWooCommerce. نقطة التسليم الحالية **M00** تعيد تنظيم الأولويات ولا تعني اكتمال منصة v1.
+المستودع يحتوي تطبيقاً أصلياً مبنياً على Node.js/TypeScript، Fastify، PostgreSQL/Drizzle، وReact/Vite؛ مستقل عن WordPress وWooCommerce. نقطة التسليم الحالية: **M00 مدمجة في main**، وبدأت الحزمة التنفيذية 01 (M01–M03) على فرع Arena الحالي. لا يعني ذلك اكتمال منصة v1.
 
 ## المرجع التنفيذي ونقطة الاستئناف
 
@@ -11,7 +11,7 @@
 - [جاهزية الدمج ومخاطره](docs/implementation/MERGE-READINESS.md)
 - [سجل القرارات](docs/implementation/DECISIONS.md) · [أدلة الاختبار](docs/implementation/TEST-EVIDENCE.md) · [التتبع لـ52 متطلباً](docs/implementation/REQUIREMENTS-TRACEABILITY.csv)
 
-`Marketplace-Research/25-ARENA-CONTINUOUS-IMPLEMENTATION-WORKORDER.md` ووثائق P0–P6 تحفظ كسجل تاريخي للقرارات والعقود والاختبارات. **ترتيب P0–P6 لم يعد مسار التنفيذ النشط**؛ M00–M09 يحكم الأولويات، ولا انتقال تلقائي بين المراحل. المرحلة التالية بعد اعتماد M00 وتكليف تنفيذي جديد هي M01.
+`Marketplace-Research/25-ARENA-CONTINUOUS-IMPLEMENTATION-WORKORDER.md` ووثائق P0–P6 تحفظ كسجل تاريخي للقرارات والعقود والاختبارات. **ترتيب P0–P6 لم يعد مسار التنفيذ النشط**؛ M00–M09 يحكم الأولويات. M00 مكتملة ومندمجة. التكليف التنفيذي الحالي هو الحزمة 01: M01 ثم M02 ثم M03 بالتتابع، والانتقال تلقائي داخل الحزمة فقط بعد اجتياز بوابة كل مرحلة؛ التوقف بعد M03 وقبل M04.
 
 ## تشغيل محلي قابل للمعاينة
 

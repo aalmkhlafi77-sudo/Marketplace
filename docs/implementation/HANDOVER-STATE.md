@@ -1,15 +1,15 @@
 # HANDOVER STATE — نقطة استئناف المشروع
 
-**تاريخ الحالة:** 2026-11-29 (UTC) · **حالة M00:** Draft PR مفتوح للمراجعة؛ ينتظر اعتماد المالك قبل الدمج ولا يبدأ M01 تلقائياً.
+**تاريخ الحالة:** 2026-11-29 (UTC) · **M00:** مدمجة في `main` عبر PR #1. **الحزمة النشطة:** 01 (M01–M03) على فرع Arena الحالي؛ سجل الدفعات في `EXECUTION-STATE.md`.
 
 ## Git ومصدر الحقيقة
 
 - المستودع: `aalmkhlafi77-sudo/Marketplace`.
 - فرع التسليم: `arena/c0d47223-marketplace`.
 - مرجع بداية المهمة الذي تحققنا منه: `f2bd9ec445f2a18f1f5f77c51b77f71263f62981` (تأكد عند الدخول).
-- `origin/main` وقت الفحص: `a3e2643`; merge-base branch/main يساوي `a3e2643`; الفرع يحمل 20 commit بعده، ولا توجد تغييرات محلية حين الجرد.
+- تحقّق الحزمة 01: `origin/main` وHEAD المحلي كانا `d1d85490261af2ab6a98bc08a6f4812a915b6218`؛ M00 merge commit، والفرع التنفيذي الحالي مُقدّم Fast-forward إلى هذا الأساس.
 - commits آخر P3: `febec43` fixes، `da17b92` exact idempotency recovery، `e3c1a52`/`f2bd9ec` evidence. CI نجاح على `da17b92` run `46192503606`، وعلى commit التوثيق `f2bd9ec` run `46192569308`.
-- لم يكن هناك PR مفتوح لهذا الفرع عند الجرد. ينشأ Draft PR موجهاً إلى `main` بعد اكتمال M00 validation. لا force push ولا merge إلى main قبل اعتماد المالك.
+- PR #1 مدمج، CI ناجح. ستُرفع دفعات الحزمة 01 على فرع Arena الحالي؛ يُجهّز PR نهائي جديد إلى `main` بعد M03 فقط. ممنوع force push أو الدمج دون موافقة.
 - لا توجد فروع تنفيذ أخرى ظاهرة محلياً سوى `main` والفرع الحالي؛ لا حذف/إعادة كتابة لأي فرع.
 
 ## صورة الوحدات الحالية
@@ -65,8 +65,8 @@ For a single-origin built preview: `npm run build && npm start` (API serves `web
 ## Tests and constraints
 
 - Most recent verified full local gate at inherited HEAD: typecheck 0; 127/127 tests / 15 files; Vite build passed. CI on exact tip successful. Detailed commands and labels in `TEST-EVIDENCE.md`.
-- PostgreSQL test teardown prints benign `Connection terminated unexpectedly` after clean shutdown; vitest exit code is 0. No browser was exercised; G-02 still blocks visual evidence. Carpet Bazar live reference was not fetched due sandbox host allowlist.
-- No real payment/refund/subscription/withdrawal, production deployment or main merge.
+- PostgreSQL test teardown يطبع قطع اتصال متوقعاً عند الإغلاق. لم تُجرَ معاينة بصرية في M00. في E01 حاولنا Playwright + Chromium، لكن التشغيل فشل بسبب غياب `libnspr4.so` و`libnss3.so`؛ تثبيت النظام غير متاح (مصادر apt خارج allowlist). G-02 يمنع حالياً اعتماد بوابة M01 البصرية. لم يُفحص carpetbazar.org مباشرة بسبب allowlist.
+- لا معاملات مالية حقيقية ولا نشر إنتاجي. M00 merged to main; لا دمج لحزمة 01 بعد.
 
 ## M00 isolated demo run actually performed
 
@@ -74,6 +74,6 @@ For a single-origin built preview: `npm run build && npm start` (API serves `web
 
 ## Next handoff
 
-1. Complete M00-only audit/docs, optionally ensure isolated runnable preview/seed, rerun one final full gate on candidate.
-2. Commit/push only to this branch; create Draft PR to main. Do not merge. Record exact latest commit/CI and clean status.
-3. Stop at M00 approval gate. **Next stage after explicit new engineering task:** M01 visual identity/storefront. No automatic M01 start.
+1. الحزمة 01 E01 اكتملت جزئياً/أساس التشغيل أكد الاتصال والترحيلات وبيانات العرض؛ سجلها في `EXECUTION-STATE.md`.
+2. M01 نشطة: ابدأ دفعة تصميم مركزية وهيدر/فوتر/تنقل وصفحة عامة، ثم أضف اختبارات واجهة/تفاعل مناسبة.
+3. جهّز متصفح محلياً مع libs المطلوبة واختبر M01 بصرياً قبل قبولها والانتقال إلى M02. لا تبدأ M02 قبل اجتياز بوابة M01. بعد M03 توقف قبل M04.

@@ -2,6 +2,16 @@
 
 **القاعدة:** كل سطر = أمر + بيئة + نتيجة + وقت/Commit. بلا أسرار ولا بيانات مستخدمين (وثيقة 25 §11). تسميات النتائج: `implemented_verified` · `implemented_unverified` · `blocked_environment` · `blocked_external` · `not_implemented` · `deferred_out_of_scope` (§10).
 
+## E01 — Package 01 baseline on merged M00 (2026-11-29 UTC, base `d1d85490261af2ab6a98bc08a6f4812a915b6218`)
+
+- Branch verified: `arena/c0d47223-marketplace`; worktree clean before package edits. `origin/main` HEAD equals the instructed base. Local branch fast-forwarded (no history rewrite) to the merged M00 SHA.
+- Runtime: Node `v22.22.3`, npm `10.9.8`; `npm ci` restored 178 lockfile packages.
+- Existing isolated loopback PostgreSQL 17.12 on port 54331: Drizzle migration ledger contains 10 applied migrations; synthetic `demo-rug` is published and has two variants. Existing API's configured DB endpoint is `127.0.0.1:54331/marketplace_dev`.
+- Admin + vendor synthetic credentials: login endpoints each HTTP 200; `/api/products/demo-rug`, `/products/demo-rug`, and `/` each HTTP 200. Existing run was reused; this E01 smoke did not restart services. M00 has separate documented restart persistence evidence.
+- `npm run typecheck` PASS; `npm run build` PASS. Full suite not repeated because no source changed from M00's passing SHA; 127/127 previous M00 result remains separately identified.
+- `npm audit --json`: 4 moderate, all on dev-only `drizzle-kit@0.31.11 → @esbuild-kit/esm-loader@2.6.5 → @esbuild-kit/core-utils@3.3.2 → esbuild@0.18.20`; npm's suggested fix downgrades drizzle-kit to 0.18.1 (major and incompatible with the approved current toolchain). No forced upgrade. Production-only audit recorded in M00 is 0.
+- Visual attempt: installed Playwright + `@sparticuz/chromium` temporarily from npm registry without changing package manifests/lockfile. Browser did not start: system is missing `libnspr4.so` and `libnss3.so`. No screenshot/browser evidence was created. OS package repositories/browser CDNs are unavailable under this environment's network restrictions. G-02 remains `blocked_environment`; M01 visual gate not passed.
+
 ## P0 — استلام واختيار (2026-11-28، على HEAD `f79538f`)
 
 | # | الأمر | البيئة | النتيجة |

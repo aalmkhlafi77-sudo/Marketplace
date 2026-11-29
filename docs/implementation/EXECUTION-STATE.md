@@ -1,13 +1,13 @@
 # EXECUTION STATE — الحالة التنفيذية الحالية
 
-**آخر تحديث:** 2026-11-28 UTC · **المسار النشط:** M00 — Project Consolidation & Roadmap Transition · **الحالة:** تنفيذ الانتقال/الإغلاق قيد الإنهاء؛ لا يبدأ M01 قبل اعتماد M00 وتكليف جديد.
+**آخر تحديث:** 2026-11-29 UTC · **الحزمة النشطة:** Execution Package 01 (E01 → M01 → M02 → M03) · **الحالة:** E01 baseline passed جزئياً؛ M01 بدأت. لا انتقال إلى M02 حتى اجتياز بوابة M01 البصرية.
 
 | الحقل | القيمة |
 |---|---|
 | المستودع | `aalmkhlafi77-sudo/Marketplace` |
 | فرع التسليم | `arena/c0d47223-marketplace` (الفرع الحالي فقط) |
 | مرجع الدخول في M00 | `f2bd9ec445f2a18f1f5f77c51b77f71263f62981` |
-| مرجع main عند الفحص | `origin/main` = `a3e2643e6797c13834fb39f96020c04e13784d40`؛ merge-base مطابق؛ الفرع يحمل 20 commit لاحقاً عند الدخول |
+| مرجع main/أساس الحزمة 01 | `d1d85490261af2ab6a98bc08a6f4812a915b6218` (دمج M00، تحققنا من origin/main وHEAD) |
 | دليل الجولة P3 الأخيرة | fix `da17b92`, GitHub Actions `46192503606` success؛ التوثيق `f2bd9ec`, run `46192569308` success |
 | P0–P6 | خطة تاريخية لا انتقال تلقائي. المتبقي ينقل إلى M01–M09 في `TRANSITION-MAP.md` |
 | P3 | تنفيذ backend متين لنطاق محدد واختباراته؛ **غير مكتملة كمرحلة/منتج**. Checkout UI وCatalog checkout وrefund/withdrawal/subscriptions والworker غير مكتملة؛ محفوظة/مؤجلة إلى M09 أو M08 |
@@ -45,4 +45,28 @@
 
 ## الإجراء التالي
 
-استكمال M00 فقط: final fresh-isolated startup/seed/restart proof، final gate على المرشح، تحديث handover/evidence، push وDraft PR إلى `main` ثم التوقف عند اعتماد M00. لا يبدأ M01 تلقائياً.
+انظر سجل الحزمة 01 أدناه: الخطوة النشطة تنفيذ M01 Design System + storefront shell دفعة صغيرة، اختبارها، commit/push، ثم تكرار الدفعات. لا تبدأ M02 قبل إثبات M01 بصرياً في متصفح حقيقي.
+
+## Execution Package 01 — E01 baseline (2026-11-29 UTC)
+
+**Scope assigned:** M01 → M02 → M03 in order, with automatic progression only after each stage gate. Stop after M03; no M04. Work remains on the Arena-provided active branch `arena/c0d47223-marketplace` (branch identity is fixed by the environment). M00 PR #1 is merged; `main` HEAD at entry is `d1d85490261af2ab6a98bc08a6f4812a915b6218`. Local branch fast-forwarded to that exact base before work; no force push/rebase.
+
+### E01 verified
+
+- Clean worktree at package entry; Node `v22.22.3`, npm `10.9.8`; `npm ci` restored 178 locked packages.
+- Reused the existing isolated `.pgdata-m00` PostgreSQL 17.12 process on loopback port 54331 (did not start a duplicate; first start attempt correctly detected an existing postmaster). `marketplace_dev` has 10 applied Drizzle migrations; `demo-rug` is persisted/published with two variants.
+- The existing API on port 4001 uses `marketplace_dev`; admin and vendor synthetic demo credentials both returned HTTP 200 from `/api/auth/login`. `/api/products/demo-rug`, `/products/demo-rug`, and `/` each returned HTTP 200. Earlier M00 evidence records restart persistence; this E01 smoke did not restart inherited processes.
+- Baseline `npm run typecheck` and `npm run build` pass on the merged main SHA. Full tests were not repeated at E01 because source is unchanged from the just-passing M00 SHA; run focused tests after the first code batch and the full suite at the M01 gate.
+- `npm audit --json`: four moderate advisories are in the development-only chain `drizzle-kit@0.31.11 → @esbuild-kit/esm-loader@2.6.5 → @esbuild-kit/core-utils@3.3.2 → esbuild@0.18.20`; affected code is schema/dev tooling, not production dependency tree. `drizzle-kit` is current latest and npm suggests a major downgrade for remediation. No safe compatible fix identified without changing/breaking the approved toolchain, so no forced dependency change; production audit remains at 0 as recorded in M00.
+
+### Browser preparation evidence / blocker
+
+- No system Chromium/Firefox and no Playwright browser cache existed. Allowed npm registry was used for a temporary, unsaved Playwright + `@sparticuz/chromium` attempt; `npm ci` then restored the exact lockfile tree.
+- Real launch attempt failed before page creation: `/tmp/chromium` cannot load `libnspr4.so` and `libnss3.so`. These OS libraries are absent; apt repositories/CDN downloads are outside the execution network allowlist. Therefore there are no screenshots, visual assertions, or browser interaction evidence. This is `blocked_environment`, not a pass. See G-02.
+- Local Codex/browser resumption: provision a Linux browser environment with Chromium plus its runtime libraries (at minimum `libnspr4` and `libnss3`), run `npm ci`, install a compatible Playwright browser in that environment, then run the package's browser checks and inspect the screenshots. Do not mark M01 accepted until the specified desktop/tablet/mobile checks actually run. Existing app preview is reachable via `http://localhost:4001`; dev Vite proxy is configurable with `API_TARGET`.
+
+### Current stable point and next action
+
+- **Stable base:** M00 merge `d1d85490261af2ab6a98bc08a6f4812a915b6218`; E01 smoke/typecheck/build passed. No package-01 code has been committed yet.
+- **Active stage:** M01. Next batch: add the centralized neutral design tokens and reusable public Header/Footer/navigation/page shell without inventing store data; route sections to live APIs; add the first component/unit checks. Commit and push that stable batch on this branch, update this log, then continue M01 batches.
+- **Gate blocker:** do not transition to M02 until a real browser is available and M01 responsive/RTL/accessibility and key flow are visually inspected. Independent M01 code work may proceed while the blocker is addressed.

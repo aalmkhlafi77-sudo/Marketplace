@@ -31,6 +31,7 @@ export default function Browse() {
   const [attributes, setAttributes] = useState<AttributeOption[]>([]);
   const [variantColors, setVariantColors] = useState<string[]>([]);
   const [variantSizes, setVariantSizes] = useState<string[]>([]);
+  const [attributeFacetValues, setAttributeFacetValues] = useState<Record<string, string[]>>({});
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [retryCount, setRetryCount] = useState(0);
@@ -71,7 +72,7 @@ export default function Browse() {
   useEffect(() => {
     let alive = true;
     const query = category ? `?category=${encodeURIComponent(category)}` : '';
-    Promise.all([api<{ attributes: AttributeOption[] }>('GET', `/api/attributes${query}`), api<{ colors: string[]; sizes: string[] }>('GET', `/api/facets${query}`)]).then(([result, facets]) => { if (alive) { setAttributes(result.attributes); setVariantColors(facets.colors); setVariantSizes(facets.sizes); } }).catch(() => alive && (setAttributes([]), setVariantColors([]), setVariantSizes([])));
+    Promise.all([api<{ attributes: AttributeOption[] }>('GET', `/api/attributes${query}`), api<{ colors: string[]; sizes: string[]; attributes: Record<string, string[]> }>('GET', `/api/facets${query}`)]).then(([result, facets]) => { if (alive) { setAttributes(result.attributes); setVariantColors(facets.colors); setVariantSizes(facets.sizes); setAttributeFacetValues(facets.attributes); } }).catch(() => alive && (setAttributes([]), setVariantColors([]), setVariantSizes([]), setAttributeFacetValues({})));
     return () => { alive = false; };
   }, [category]);
 
@@ -175,7 +176,7 @@ export default function Browse() {
         <input
           name="q"
           defaultValue={q}
-          placeholder="بحث بالعنوان أو الوصف"
+          placeholder="بحث بالاسم أو الوصف أو اللون أو الاستخدام"
           aria-label="بحث"
         />
         <select name="category" defaultValue={category} aria-label="التصنيف">
@@ -191,7 +192,7 @@ export default function Browse() {
           <option value="">كل العلامات التجارية</option>
           {brands.map((item) => <option key={item.id} value={item.slug}>{item.name}</option>)}
         </select>
-        {attributes.filter((item) => item.valueType === 'select' && item.useInFilters).map((item) => <fieldset className="browse-attribute-filter" key={item.id}><legend>{item.name}</legend><div className={`browse-attribute-options swatch-${item.swatchSize}`}>{item.options.map((value) => { const filterValue = `${item.slug}:${value}`; const metadata = item.optionMetadata[value]; return <label className={`browse-attribute-option${attributeValues.includes(filterValue) ? ' is-active' : ''}`} key={value}><input type="checkbox" name="attribute" value={filterValue} checked={attributeValues.includes(filterValue)} onChange={(event) => toggleFilter('attribute', filterValue, event.target.checked)} />{item.displayType === 'color' && <i className="attribute-color-swatch" style={{ backgroundColor: metadata?.colorHex ?? '#ddd' }} />}{item.displayType === 'image' && metadata?.imagePath && <img src={`/${metadata.imagePath}`} alt="" />}{value}</label>; })}</div></fieldset>)}
+        {attributes.filter((item) => item.useInFilters && item.slug !== 'color' && item.slug !== 'size' && (attributeFacetValues[item.slug]?.length ?? 0) > 0).map((item) => <fieldset className="browse-attribute-filter" key={item.id}><legend>{item.slug === 'usage' ? 'التسوق حسب الاستخدام' : item.name}</legend><div className={`browse-attribute-options swatch-${item.swatchSize}`}>{attributeFacetValues[item.slug]!.map((value) => { const filterValue = `${item.slug}:${value}`; const metadata = item.optionMetadata[value]; return <label className={`browse-attribute-option${attributeValues.includes(filterValue) ? ' is-active' : ''}`} key={value}><input type="checkbox" name="attribute" value={filterValue} checked={attributeValues.includes(filterValue)} onChange={(event) => toggleFilter('attribute', filterValue, event.target.checked)} />{item.displayType === 'color' && <i className="attribute-color-swatch" style={{ backgroundColor: metadata?.colorHex ?? '#ddd' }} />}{item.displayType === 'image' && metadata?.imagePath && <img src={`/${metadata.imagePath}`} alt="" />}{value}</label>; })}</div></fieldset>)}
         <select name="city" defaultValue={city} aria-label="المدينة">
           <option value="">كل المدن</option>
           {cities.map((c) => (
@@ -202,7 +203,6 @@ export default function Browse() {
         </select>
         {variantColors.length > 0 && <fieldset className="browse-attribute-filter"><legend>اللون</legend><div className="browse-attribute-options">{variantColors.map((value) => <label className="browse-attribute-option" key={value}><input type="checkbox" name="color" value={value} checked={colorValues.includes(value)} onChange={(event) => toggleFilter('color', value, event.target.checked)} />{value}</label>)}</div></fieldset>}
         {variantSizes.length > 0 && <fieldset className="browse-attribute-filter"><legend>المقاس</legend><div className="browse-attribute-options">{variantSizes.map((value) => <label className="browse-attribute-option" key={value}><input type="checkbox" name="size" value={value} checked={sizeValues.includes(value)} onChange={(event) => toggleFilter('size', value, event.target.checked)} />{value}</label>)}</div></fieldset>}
-        {attributes.filter((item) => item.valueType === 'select' && item.slug === 'usage' && item.useInFilters).map((item) => <fieldset className="browse-attribute-filter" key={item.id}><legend>التسوق حسب الاستخدام</legend><div className="browse-attribute-options">{item.options.map((value) => { const filterValue = `${item.slug}:${value}`; return <label className="browse-attribute-option" key={value}><input type="checkbox" name="attribute" value={filterValue} checked={attributeValues.includes(filterValue)} onChange={(event) => toggleFilter('attribute', filterValue, event.target.checked)} />{value}</label>; })}</div></fieldset>)}
         <input
           name="min"
           defaultValue={min}

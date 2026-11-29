@@ -11,6 +11,7 @@ let categoryId: string;
 let brandId: string;
 let unitId: string;
 let attributeId: string;
+let originAttributeId: string;
 let productId: string;
 
 const catalogProfile = {
@@ -118,6 +119,9 @@ describe('M02 admin catalog management', () => {
     expect(attribute.statusCode).toBe(201);
     expect(attribute.json().attribute).toMatchObject({ displayType: 'color', useInVariants: true, categoryIds: [categoryId], optionMetadata: { 'يدوي': { colorHex: '#AA2211' } } });
     attributeId = attribute.json().attribute.id;
+    const originAttribute = await h.app.inject({ method: 'POST', url: '/api/admin/attributes', headers: { cookie: world.adminCookie }, payload: { name: 'المنشأ', slug: 'origin', valueType: 'select', options: ['محلي', 'مستورد'], useInFilters: true, useInVariants: true, categoryIds: [categoryId] } });
+    expect(originAttribute.statusCode).toBe(201);
+    originAttributeId = originAttribute.json().attribute.id;
     const optionImageUpload = multipartFile('file', 'texture.png', 'image/png', PNG_BYTES);
     const optionImageResponse = await h.app.inject({ method: 'POST', url: `/api/admin/attributes/${attributeId}/option-image?value=${encodeURIComponent('يدوي')}`, headers: { ...optionImageUpload.headers, cookie: world.adminCookie }, payload: optionImageUpload.payload });
     expect(optionImageResponse.statusCode).toBe(200);
@@ -126,6 +130,8 @@ describe('M02 admin catalog management', () => {
     expect(refreshedAttribute.json().attributes.find((item: { id: string }) => item.id === attributeId).optionMetadata['يدوي'].imagePath).toBe(optionImageResponse.json().imagePath);
     const scopedAttributes = await h.app.inject({ method: 'GET', url: `/api/attributes?category=admin-textiles` });
     expect(scopedAttributes.json().attributes.map((item: { id: string }) => item.id)).toContain(attributeId);
+    const unscopedAttributes = await h.app.inject({ method: 'GET', url: '/api/attributes' });
+    expect(unscopedAttributes.json().attributes.map((item: { id: string }) => item.id)).not.toContain(attributeId);
     const invalid = await h.app.inject({
       method: 'POST', url: '/api/admin/attributes', headers: { cookie: world.adminCookie },
       payload: { name: 'اختيار ناقص', slug: 'invalid-select', valueType: 'select', options: [] },
@@ -140,8 +146,8 @@ describe('M02 admin catalog management', () => {
         storeId, title: 'سجادة متغيرة', slug: 'admin-variable-rug', categoryId, brandId, unitId,
         productType: 'variable', showPrice: false, availabilityState: 'coming_soon', editorialStatus: 'published',
         variants: [
-          { sku: 'VAR-RUG-1', color: 'أحمر', size: 'صغير', priceMinor: 1000, attributeValues: [{ attributeId, value: 'يدوي' }] },
-          { sku: 'VAR-RUG-2', color: 'أزرق', size: 'كبير', priceMinor: 2000, attributeValues: [{ attributeId, value: 'آلي' }] },
+          { sku: 'VAR-RUG-1', color: 'أحمر', size: 'صغير', priceMinor: 1000, attributeValues: [{ attributeId, value: 'يدوي' }, { attributeId: originAttributeId, value: 'محلي' }] },
+          { sku: 'VAR-RUG-2', color: 'أزرق', size: 'كبير', priceMinor: 2000, attributeValues: [{ attributeId, value: 'آلي' }, { attributeId: originAttributeId, value: 'مستورد' }] },
         ],
         attributeValues: [],
       },
@@ -154,7 +160,7 @@ describe('M02 admin catalog management', () => {
     expect(detail.json().product.productType).toBe('variable');
     expect(detail.json().product.showPrice).toBe(false);
     expect(detail.json().product.attributeValues).toEqual([]);
-    expect(detail.json().product.variants.map((item: { attributeValues: Array<{ value: string }> }) => item.attributeValues[0]?.value).sort()).toEqual(['آلي', 'يدوي']);
+    expect(detail.json().product.variants.flatMap((item: { attributeValues: Array<{ value: string }> }) => item.attributeValues.map((attribute) => attribute.value)).sort()).toEqual(['آلي', 'يدوي', 'مستورد', 'محلي']);
     const variantImage = multipartFile('file', 'variant-rug.png', 'image/png', PNG_BYTES);
     const variantImageResponse = await h.app.inject({ method: 'POST', url: `/api/admin/products/${productId}/images?variantId=${detail.json().product.variants[0].id}`, headers: { ...variantImage.headers, cookie: world.adminCookie }, payload: variantImage.payload });
     expect(variantImageResponse.statusCode).toBe(201);
@@ -169,8 +175,12 @@ describe('M02 admin catalog management', () => {
     expect(usageSearch.json().items.map((item: { slug: string }) => item.slug)).toContain('admin-variable-rug');
     const hiddenBrowse = await h.app.inject({ method: 'GET', url: '/api/products?brand=demo-brand' });
     expect(hiddenBrowse.json().items.find((item: { slug: string }) => item.slug === 'admin-variable-rug')).toMatchObject({ showPrice: false, priceMin: null, priceMax: null });
-    const attributeFilter = await h.app.inject({ method: 'GET', url: `/api/products?attribute=${encodeURIComponent('weave:يدوي')}&attribute=${encodeURIComponent('weave:آلي')}` });
+    const attributeFilter = await h.app.inject({ method: 'GET', url: `/api/products?category=admin-textiles&attribute=${encodeURIComponent('weave:يدوي')}&attribute=${encodeURIComponent('weave:آلي')}` });
     expect(attributeFilter.json().items.map((item: { slug: string }) => item.slug)).toContain('admin-variable-rug');
+    const sameVariantAttributeFilter = await h.app.inject({ method: 'GET', url: `/api/products?category=admin-textiles&attribute=${encodeURIComponent('weave:يدوي')}&attribute=${encodeURIComponent('origin:محلي')}` });
+    expect(sameVariantAttributeFilter.json().items.map((item: { slug: string }) => item.slug)).toContain('admin-variable-rug');
+    const splitVariantAttributeFilter = await h.app.inject({ method: 'GET', url: `/api/products?category=admin-textiles&attribute=${encodeURIComponent('weave:يدوي')}&attribute=${encodeURIComponent('origin:مستورد')}` });
+    expect(splitVariantAttributeFilter.json().items.map((item: { slug: string }) => item.slug)).not.toContain('admin-variable-rug');
 
     const badValue = await h.app.inject({
       method: 'PATCH', url: `/api/admin/products/${productId}`, headers: { cookie: world.adminCookie },
@@ -207,6 +217,13 @@ describe('M02 admin catalog management', () => {
     expect(color.statusCode).toBe(201); expect(size.statusCode).toBe(201);
     const simple = await h.app.inject({ method: 'POST', url: '/api/admin/products', headers: { cookie: world.adminCookie }, payload: { storeId, title: 'قميص لون ومقاس مشترك', slug: 'shared-option-shirt', productType: 'simple', categoryId, editorialStatus: 'published', variants: [{ sku: 'SHARED-SHIRT-1', priceMinor: 4900 }], attributeValues: [{ attributeId: color.json().attribute.id, value: 'أحمر' }, { attributeId: color.json().attribute.id, value: 'أزرق' }, { attributeId: size.json().attribute.id, value: 'S' }, { attributeId: size.json().attribute.id, value: 'M' }] } });
     expect(simple.statusCode).toBe(201);
+    const facets = await h.app.inject({ method: 'GET', url: '/api/facets?category=admin-textiles' });
+    expect(facets.statusCode).toBe(200);
+    expect(facets.json().colors).toEqual(expect.arrayContaining(['أحمر', 'أزرق']));
+    expect(facets.json().sizes).toEqual(expect.arrayContaining(['S', 'M']));
+    expect(facets.json().attributes.weave).toEqual(expect.arrayContaining(['يدوي', 'آلي']));
+    expect(facets.json().attributes.origin).toEqual(expect.arrayContaining(['محلي', 'مستورد']));
+    expect(facets.json().attributes.color).toEqual(expect.arrayContaining(['أحمر', 'أزرق']));
     const image1 = multipartFile('file', 'red.png', 'image/png', PNG_BYTES);
     const redImage = await h.app.inject({ method: 'POST', url: `/api/admin/products/${simple.json().product.id}/images?colorValue=${encodeURIComponent('أحمر')}`, headers: { ...image1.headers, cookie: world.adminCookie }, payload: image1.payload });
     expect(redImage.statusCode).toBe(201); expect(redImage.json().image.colorValue).toBe('أحمر');

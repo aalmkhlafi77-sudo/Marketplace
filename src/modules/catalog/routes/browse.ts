@@ -122,22 +122,43 @@ async function buildFilters(app: FastifyInstance, query: ListQuery) {
     if (!values.includes(attributeValue)) values.push(attributeValue);
     attributeGroups.set(attributeSlug, values);
   }
+  let filterCategoryScopeIds: string[] = [];
+  if (query.category) {
+    const selectedCategory = await app.db.select({ id: categories.id }).from(categories).where(eq(categories.slug, query.category)).limit(1);
+    if (selectedCategory[0]) {
+      const ancestry = await app.db.execute(sql`WITH RECURSIVE category_ancestry(id, parent_id) AS (SELECT id, parent_id FROM categories WHERE id = ${selectedCategory[0].id} UNION ALL SELECT parent.id, parent.parent_id FROM categories AS parent INNER JOIN category_ancestry AS child ON parent.id = child.parent_id) SELECT id FROM category_ancestry`);
+      const [ancestryRows] = ancestry as unknown as [Array<{ id: string }>, unknown];
+      filterCategoryScopeIds = ancestryRows.map((row) => row.id);
+    }
+  }
+  const productAttributeMatches = [];
+  const variantAttributePresence = [];
+  const sameVariantAttributeMatches = [];
   for (const [attributeSlug, values] of attributeGroups) {
-    const applicableAttribute = and(
-      eq(catalogAttributes.slug, attributeSlug),
-      eq(catalogAttributes.useInFilters, true),
-      or(
-        not(exists(app.db.select({ one: sql`1` }).from(categoryAttributes).where(eq(categoryAttributes.attributeId, catalogAttributes.id)))),
-        exists(app.db.select({ one: sql`1` }).from(categoryAttributes).where(and(eq(categoryAttributes.attributeId, catalogAttributes.id), eq(categoryAttributes.categoryId, products.categoryId)))),
-      ),
-    );
+    const categoryEligibility = filterCategoryScopeIds.length
+      ? exists(app.db.select({ one: sql`1` }).from(categoryAttributes).where(and(eq(categoryAttributes.attributeId, catalogAttributes.id), inArray(categoryAttributes.categoryId, filterCategoryScopeIds))))
+      : not(exists(app.db.select({ one: sql`1` }).from(categoryAttributes).where(eq(categoryAttributes.attributeId, catalogAttributes.id))));
+    const applicableAttribute = and(eq(catalogAttributes.slug, attributeSlug), eq(catalogAttributes.useInFilters, true), categoryEligibility);
+    productAttributeMatches.push(exists(app.db.select({ one: sql`1` }).from(productAttributeValues).innerJoin(catalogAttributes, eq(productAttributeValues.attributeId, catalogAttributes.id)).where(and(
+      eq(productAttributeValues.productId, products.id), applicableAttribute, inArray(productAttributeValues.value, values),
+    ))));
+    variantAttributePresence.push(exists(app.db.select({ one: sql`1` }).from(variantAttributeValues).innerJoin(variants, eq(variantAttributeValues.variantId, variants.id)).innerJoin(catalogAttributes, eq(variantAttributeValues.attributeId, catalogAttributes.id)).where(and(
+      eq(variants.productId, products.id), applicableAttribute,
+    ))));
+    sameVariantAttributeMatches.push(exists(app.db.select({ one: sql`1` }).from(variantAttributeValues).innerJoin(catalogAttributes, eq(variantAttributeValues.attributeId, catalogAttributes.id)).where(and(
+      eq(variantAttributeValues.variantId, variants.id), applicableAttribute, inArray(variantAttributeValues.value, values),
+    ))));
+  }
+  if (attributeGroups.size) {
+    const allProductAttributesMatch = and(...productAttributeMatches)!;
+    const allVariantAttributesExist = and(...variantAttributePresence)!;
+    const sameVariantMatchesAllAttributes = exists(app.db.select({ one: sql`1` }).from(variants).where(and(eq(variants.productId, products.id), ...sameVariantAttributeMatches)));
     conds.push(or(
-      exists(app.db.select({ one: sql`1` }).from(productAttributeValues).innerJoin(catalogAttributes, eq(productAttributeValues.attributeId, catalogAttributes.id)).where(and(
-        eq(productAttributeValues.productId, products.id), applicableAttribute, inArray(productAttributeValues.value, values),
-      ))),
-      exists(app.db.select({ one: sql`1` }).from(variantAttributeValues).innerJoin(variants, eq(variantAttributeValues.variantId, variants.id)).innerJoin(catalogAttributes, eq(variantAttributeValues.attributeId, catalogAttributes.id)).where(and(
-        eq(variants.productId, products.id), applicableAttribute, inArray(variantAttributeValues.value, values),
-      ))),
+      and(eq(products.productType, 'simple'), allProductAttributesMatch),
+      and(eq(products.productType, 'variable'), or(
+        sameVariantMatchesAllAttributes,
+        and(not(allVariantAttributesExist), allProductAttributesMatch),
+      )),
     )!);
   }
   if (query.city) {
@@ -242,6 +263,7 @@ export function registerBrowseRoutes(app: FastifyInstance): void {
     const variantRows = ids.length
       ? await app.db.select().from(variants).where(inArray(variants.productId, ids))
       : [];
+    const variantAttributeRows = variantRows.length ? await app.db.select({ variantId: variantAttributeValues.variantId, value: variantAttributeValues.value, attribute: catalogAttributes }).from(variantAttributeValues).innerJoin(catalogAttributes, eq(variantAttributeValues.attributeId, catalogAttributes.id)).where(inArray(variantAttributeValues.variantId, variantRows.map((variant) => variant.id))) : [];
     const imageRows = ids.length
       ? await app.db
           .select()
@@ -268,6 +290,13 @@ export function registerBrowseRoutes(app: FastifyInstance): void {
       const prices = vs.map((v) => v.priceMinor);
       const firstImage = imageRows.find((i) => i.productId === r.product.id);
       const effectiveCity = r.product.cityId ?? r.storeCityId;
+      const productVariantValues = variantAttributeRows.filter((item) => vs.some((variant) => variant.id === item.variantId));
+      const variantColorById = new Map(vs.map((variant) => [variant.id, variant.color ?? productVariantValues.find((item) => item.variantId === variant.id && item.attribute.slug === 'color')?.value ?? null]));
+      const colorOptions = new Map<string, { value: string; colorHex: string | null }>();
+      for (const item of attributeRows.filter((item) => item.productId === r.product.id && item.attribute.slug === 'color' && item.attribute.useInVariants)) colorOptions.set(item.value, { value: item.value, colorHex: item.attribute.optionMetadata[item.value]?.colorHex ?? null });
+      for (const item of productVariantValues.filter((item) => item.attribute.slug === 'color' && item.attribute.useInVariants)) colorOptions.set(item.value, { value: item.value, colorHex: item.attribute.optionMetadata[item.value]?.colorHex ?? null });
+      for (const variant of vs) if (variant.color) colorOptions.set(variant.color, { value: variant.color, colorHex: colorOptions.get(variant.color)?.colorHex ?? null });
+      const sizeOptions = new Set([...vs.map((variant) => variant.size).filter((value): value is string => Boolean(value)), ...attributeRows.filter((item) => item.productId === r.product.id && item.attribute.slug === 'size' && item.attribute.useInVariants).map((item) => item.value), ...productVariantValues.filter((item) => item.attribute.slug === 'size' && item.attribute.useInVariants).map((item) => item.value)]);
       return {
         slug: r.product.slug,
         title: r.product.title,
@@ -280,9 +309,9 @@ export function registerBrowseRoutes(app: FastifyInstance): void {
         store: { slug: r.storeSlug, name: r.storeName, status: r.storeStatus },
         cityName: effectiveCity ? (cityNameById.get(effectiveCity) ?? null) : null,
         imagePath: firstImage?.path ?? null,
-        colorOptions: [...new Map([...attributeRows.filter((item) => item.productId === r.product.id && item.attribute.slug === 'color' && item.attribute.useInVariants).map((item) => [item.value, { value: item.value, colorHex: item.attribute.optionMetadata[item.value]?.colorHex ?? null }] as const), ...variantRows.filter((variant) => variant.productId === r.product.id && variant.color).map((variant) => [variant.color!, { value: variant.color!, colorHex: null }] as const)]).values()],
-        sizeOptions: [...new Set([...variantRows.filter((variant) => variant.productId === r.product.id).map((variant) => variant.size).filter((value): value is string => Boolean(value)), ...attributeRows.filter((item) => item.productId === r.product.id && item.attribute.slug === 'size' && item.attribute.useInVariants).map((item) => item.value)])],
-        images: imageRows.filter((image) => image.productId === r.product.id).map((image) => ({ path: image.path, colorValue: image.colorValue })),
+        colorOptions: [...colorOptions.values()],
+        sizeOptions: [...sizeOptions],
+        images: imageRows.filter((image) => image.productId === r.product.id).map((image) => ({ path: image.path, colorValue: image.colorValue ?? (image.variantId ? variantColorById.get(image.variantId) ?? null : null) })),
         inStock:
           profile?.availabilityMode === 'quantity'
             ? vs.some(

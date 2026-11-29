@@ -1,6 +1,8 @@
-# M02/M03 current batch evidence — 2026-11-28 UTC
+# M02/M03 historical product evidence — 2026-11-28 UTC
 
-This supplements `TEST-EVIDENCE.md` and the traceability matrix for the current uncommitted batch; it does not supersede historical records for earlier SHAs.
+> This file records the earlier PostgreSQL-era product checkpoint; it is not current DB migration status. The active MySQL/MariaDB runtime and MariaDB evidence are tracked in [`DB-MIGRATION-STATUS.md`](DB-MIGRATION-STATUS.md). Preserve M01–M03 behavior/contracts during conversion.
+
+This supplements the historical `TEST-EVIDENCE.md` and traceability matrix for that batch; it does not supersede records for earlier SHAs.
 
 ## Implementation completed in this batch
 

@@ -11,7 +11,7 @@ import { insertAndFetch } from '../../server/mysql-queries.js';
 /**
  * Ledger core — Journal × Posting × Account.
  *
- * Invariants (one PostgreSQL transaction each):
+ * Invariants (one MySQL/InnoDB transaction each):
  *  - integer minor units only, amounts > 0, every SUM computed in BigInt
  *    and bounded by MAX_SAFE_INTEGER — no silent Number narrowing;
  *  - sum(debits) === sum(credits) — always balanced;

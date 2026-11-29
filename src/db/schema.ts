@@ -1,3 +1,6 @@
+/** Historical PostgreSQL schema retained for migration/rollback comparison only.
+ * Active runtime and Drizzle configuration use schema.mysql.ts.
+ */
 import { sql } from 'drizzle-orm';
 import {
   type AnyPgColumn,

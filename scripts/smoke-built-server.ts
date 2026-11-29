@@ -1,7 +1,17 @@
+import { randomUUID } from 'node:crypto';
+import { mkdir, unlink, writeFile } from 'node:fs/promises';
+import path from 'node:path';
 import { spawn, type ChildProcess } from 'node:child_process';
+import { resolveUploadPath, uploadKey } from '../src/server/uploads.js';
 
 const port = Number(process.env.PORT ?? 4011);
 const origin = `http://127.0.0.1:${port}`;
+const mediaKey = uploadKey('products', `${randomUUID()}.png`);
+const diskPath = resolveUploadPath(mediaKey);
+const mediaBytes = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 77, 65, 82, 73, 65, 68, 66]);
+await mkdir(path.dirname(diskPath), { recursive: true });
+await writeFile(diskPath, mediaBytes, { flag: 'wx' });
+
 const child: ChildProcess = spawn(process.execPath, ['dist/src/server/main.js'], {
   env: process.env,
   stdio: ['ignore', 'pipe', 'pipe'],
@@ -43,7 +53,12 @@ try {
   if (!home.ok || !html.toLowerCase().includes('<!doctype html>')) {
     throw new Error(`compiled server SPA check failed: ${home.status}. Output:\n${logs}`);
   }
-  console.log('[compiled-server] MariaDB-backed /health and built SPA checks passed');
+  const media = await fetch(`${origin}/${mediaKey}`, { signal: AbortSignal.timeout(3_000) });
+  const servedBytes = Buffer.from(await media.arrayBuffer());
+  if (!media.ok || !servedBytes.equals(mediaBytes)) {
+    throw new Error(`compiled server UPLOAD_ROOT check failed: ${media.status}`);
+  }
+  console.log('[compiled-server] MariaDB /health, built SPA, and persistent UPLOAD_ROOT checks passed');
 } catch (error) {
   console.error(error);
   const message = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
@@ -55,4 +70,5 @@ try {
     await Promise.race([waitForExit(), new Promise((resolve) => setTimeout(resolve, 3_000))]);
     if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
   }
+  await unlink(diskPath).catch(() => undefined);
 }

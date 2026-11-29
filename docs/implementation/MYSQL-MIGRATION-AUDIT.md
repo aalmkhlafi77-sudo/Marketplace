@@ -1,6 +1,6 @@
 # PostgreSQL dependency audit for MySQL/MariaDB migration
 
-**Status:** DB01 inventory only; conversion has not started. The application currently runs PostgreSQL. Do not deploy this revision as a MySQL build.
+**Historical document:** DB01 pre-conversion inventory. Its statements that the application still runs PostgreSQL and conversion has not started describe the baseline only and are superseded by [`DB-MIGRATION-STATUS.md`](DB-MIGRATION-STATUS.md). Keep the inventory as historical rationale; active migration instructions are in `README.md`.
 
 ## Baseline and rollback reference
 

@@ -207,8 +207,8 @@ async function ensureAccount(
   label: string,
   currency: string,
 ): Promise<string> {
-  // SELECT first: a unique violation inside an open PostgreSQL transaction
-  // aborts it (25P02), so we must not probe-by-insert mid-txn.
+  // Reuse an existing account before inserting. MySQL/MariaDB error handling
+  // and transactional behavior differ from PostgreSQL; do not rely on 25P02.
   const existing = await db
     .select({ id: accounts.id })
     .from(accounts)

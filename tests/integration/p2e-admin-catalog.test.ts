@@ -40,7 +40,7 @@ describe('M02 admin catalog management', () => {
     expect((await h.app.inject({ method: 'POST', url: '/api/admin/brands', payload: { name: 'No', slug: 'no-brand' } })).statusCode).toBe(401);
   });
 
-  it('manages category tree, brand, unit, and typed attributes in PostgreSQL', async () => {
+  it('manages category tree, brand, unit, and typed attributes in MariaDB', async () => {
     const root = await h.app.inject({
       method: 'PATCH', url: `/api/admin/categories/${world.categoryId}`,
       headers: { cookie: world.adminCookie }, payload: { icon: '✦' },

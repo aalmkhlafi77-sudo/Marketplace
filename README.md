@@ -1,74 +1,54 @@
-# Marketplace — منصة سوق متعدد التجار
+# Marketplace
 
-المستودع يحتوي تطبيقاً أصلياً مبنياً على Node.js/TypeScript، Fastify، PostgreSQL/Drizzle، وReact/Vite؛ مستقل عن WordPress وWooCommerce. نقطة التسليم الحالية: **M00 مدمجة في main**، وبدأت الحزمة التنفيذية 01 (M01–M03) على فرع Arena الحالي. لا يعني ذلك اكتمال منصة v1.
+سوق متعدد البائعين بواجهة عربية RTL، مبني على Node.js 22 وTypeScript وFastify وReact/Vite وDrizzle ORM. محرك التطبيق الحالي MySQL/MariaDB عبر `mysql2`؛ PostgreSQL migrations تحت `drizzle/` سجل تاريخي فقط ولا تستخدمها للتشغيل.
 
-## المرجع التنفيذي ونقطة الاستئناف
+## المتطلبات
 
-- **المخطط النشط M00–M09:** [MASTER-ROADMAP](docs/implementation/MASTER-ROADMAP.md)
-- **نقطة استئناف التنفيذ:** [HANDOVER-STATE](docs/implementation/HANDOVER-STATE.md)
-- [خريطة نقل P0–P6 إلى M00–M09](docs/implementation/TRANSITION-MAP.md)
-- [الجاهزية التقنية والتعارضات](docs/implementation/TECHNICAL-READINESS.md)
-- [جاهزية الدمج ومخاطره](docs/implementation/MERGE-READINESS.md)
-- [سجل القرارات](docs/implementation/DECISIONS.md) · [أدلة الاختبار](docs/implementation/TEST-EVIDENCE.md) · [التتبع لـ52 متطلباً](docs/implementation/REQUIREMENTS-TRACEABILITY.csv)
+- Node.js 22.x وnpm.
+- خادم MySQL أو MariaDB متوافق ومخصص للتطوير؛ الاختبار المستمر يستخدم MariaDB 10.11.
+- قاعدة بيانات اختبار منفصلة تماماً عن التطوير والبيانات الحقيقية. الاختبارات تمسح جداولها.
 
-`Marketplace-Research/25-ARENA-CONTINUOUS-IMPLEMENTATION-WORKORDER.md` ووثائق P0–P6 تحفظ كسجل تاريخي للقرارات والعقود والاختبارات. **ترتيب P0–P6 لم يعد مسار التنفيذ النشط**؛ M00–M09 يحكم الأولويات. M00 مكتملة ومندمجة. التكليف التنفيذي الحالي هو الحزمة 01: M01 ثم M02 ثم M03 بالتتابع، والانتقال تلقائي داخل الحزمة فقط بعد اجتياز بوابة كل مرحلة؛ التوقف بعد M03 وقبل M04.
+## التشغيل المحلي
 
-## تشغيل محلي قابل للمعاينة
-
-المتطلبات: Node.js 22 وnpm، ومنافذ محلية 54329 و4000 و5173 متاحة. `embedded-postgres` يجلب PostgreSQL المثبت من حزمة npm؛ لا يتطلب تثبيت PostgreSQL من مدير النظام.
-
-```bash
+```sh
 npm ci
-npm run pg                  # terminal 1 — PostgreSQL محلي دائم
-npm run migrate             # terminal 2 — migrations إلى marketplace_dev
-npm run dev                  # API :4000 وVite :5173
+cp .env.example .env
+# عدّل MYSQL_DATABASE_URL إلى قاعدة MySQL/MariaDB محلية مخصصة
+npm run db:mysql:migrate
+npm run dev
 ```
 
-افتح `http://localhost:5173`. يستمر حفظ البيانات في قاعدة التطوير بعد إعادة تشغيل التطبيق. أول تشغيل فارغ يعرض إعداد المدير. **أنشئ كلمة مرورك أنت؛ لا يوجد حساب مدير افتراضي.** تسجيل العميل من `/register` والتاجر من `/register/vendor` ينشئان بيانات حقيقية؛ تسجيل التاجر لا يعني الموافقة أو تمكين البيع. أوقف PostgreSQL بـ`Ctrl+C` أو `npm run pg:stop`.
+لا يطبق التطبيق migrations تلقائياً عند الإقلاع، ولا ينشئ بيانات demo أو مديراً افتراضياً. `npm run seed:demo` اختياري للتطوير فقط، ويتطلب إعداداً صريحاً؛ لا تشغله على بيانات حقيقية. أنشئ مالك المنصة عبر إعداد المالك المحمي في `/setup`، واحفظ بيانات الدخول خارج المستودع.
 
-لمعاينة SPA المبنية عبر مصدر واحد:
+## أوامر DB والبناء
 
-```bash
-npm run build
-npm start                    # API + web/dist على :4000
+- `npm run db:mysql:generate` — توليد SQL على مخطط MySQL؛ راجع التغييرات قبل اعتمادها.
+- `npm run db:mysql:migrate` أو `npm run migrate` — تطبيق migrations من `drizzle/mysql/` على `MYSQL_DATABASE_URL` الصريح.
+- `npm run db:mysql:check` — فحص محرك InnoDB وUTF-8 والعلاقات.
+- `npm test` — مجموعة وحدات وتكامل على MariaDB حقيقية؛ تتطلب `MYSQL_DATABASE_URL` لقاعدة اختبار معزولة.
+- `npm run typecheck`، `npm run build`، `npm start` — فحص TypeScript، بناء الواجهة وخادم JavaScript، وتشغيل الخادم المبني.
+
+GitHub Actions يشغل MariaDB 10.11، يطبق migrations على قاعدة فارغة ويعيد تطبيقها، ثم يشغل الاختبارات الكاملة، البناء، migrations المبنية، وsmoke test للخادم المبني و`/health` وSPA والوسائط من `UPLOAD_ROOT`.
+
+## إعداد الإنتاج (قالب؛ لا يحتوي أسراراً)
+
+```dotenv
+NODE_ENV=production
+MYSQL_DATABASE_URL=<secret supplied privately by the database host>
+PORT=<port supplied by the host>
+UPLOAD_ROOT=<durable writable directory outside the release directory>
+SESSION_TTL_DAYS=14
+SESSION_COOKIE_SAME_SITE=lax
+SESSION_COOKIE_SECURE=true
+SESSION_COOKIE_PARTITIONED=false
+SESSION_DIAGNOSTICS=false
 ```
 
-### إعداد عرض اصطناعي محفوظ في DB (اختياري، local-only)
+لا تحفظ عنوان القاعدة أو كلمة مرورها في Git أو سجلات CI أو ملفات build عامة. طبّق migration بأمر منفصل بعد مراجعة نسخة احتياطية، ثم شغّل الخادم المبني. مجلد `UPLOAD_ROOT` يجب أن يبقى موجوداً وقابلاً للكتابة بعد إعادة إصدار التطبيق؛ storage داخل مجلد release المؤقت غير مقبول.
 
-لا تضع بيانات دخول في repository أو ملفات commit. ابدأ قاعدة جديدة ومعزولة كما أعلاه، شغّل API، ثم في terminal محلي ثانٍ عيّن كلمات مرور قوية خاصة بالعرض:
+## حدود التحقق والنشر التجريبي
 
-```bash
-export DEMO_ADMIN_EMAIL='admin@example.test'
-export DEMO_ADMIN_PASSWORD='ضع-كلمة-مرور-محلية-قوية-هنا'
-export DEMO_VENDOR_EMAIL='seller@example.test'
-export DEMO_VENDOR_PASSWORD='ضع-كلمة-مرور-محلية-مختلفة-هنا'
-npm run seed:demo
-```
-
-تتطلب كل كلمة مرور 12 حرفاً على الأقل. `seed:demo` يرفض DB سبق تأسيسها ولا يمسح أو يعيد تهيئة أي بيانات. ينشئ مديراً وبائعاً تجريبياً وملف تأسيس **جديداً محلياً فقط** بنمط DirectContact + Catalog + Subscription، مدينة/تصنيفاً ومنتجاً بمتغيرين، ويطبع المسارات والبريد فقط (لا يطبع كلمات المرور). هذه بيانات اصطناعية ثابتة في PostgreSQL وليست mock داخل الواجهة؛ تستطيع تسجيل الدخول بما اخترته، وتبقى بعد إعادة تشغيل التطبيق. لا تشغله على قاعدة مشتركة أو إنتاجية، ولا تغيّر ملف Profile قائماً.
-
-> لا توجد حالياً لوحة إدارة شاملة أو seller console كاملة؛ استخدام API لا يثبت اكتمال الواجهة. لا يوجد حساب عرض جاهز/مشفّر في المشروع. التحقق البصري الفعلي يجب أن يكون عبر متصفح متاح؛ قيود البيئة موثقة في GAPS وMERGE-READINESS.
-
-## حالة المنتج بصدق
-
-الهوية والجلسات والصلاحيات، متاجر/مدن، API منتجات ومتغيرات/تصنيفات/وسائط، تصفح وبحث أساسي، وصفحات React أولية، وfinancial/commerce backend مؤجل محفوظ في المستودع. لا توجد هوية بصرية نهائية، لوحة Admin لإدارة المنتج مكتملة، مخطط كامل للعلامات والسمات والوحدات، messaging/customization/subscription engines مكتملة، ولا payment provider أو جاهزية إنتاج مالية. راجع roadmap/handover قبل افتراض توفر أي رحلة.
-
-**DirectContact** هو المسار التشغيلي المخطط أولاً: استعراض وقنوات تواصل دون طلب/حجز/دفع/عمولة بسبب الاستفسار. محاور `PlatformOperatingProfile` الحالية مقفلة عند التأسيس؛ لا تحوّل منصة قائمة لتجربة هذا المسار. محركات P3 المالية والتجارية تبقى محفوظة وممنوعة من الظهور للمستخدم العام حتى تكليفها واستكمال بواباتها.
-
-## الاختبارات
-
-```bash
-npm run typecheck
-npm test
-npm run build
-```
-
-اختبارات التكامل تستخدم PostgreSQL حقيقياً محلياً بمعزل عن قاعدة التطوير. CI يقوم بـ`npm ci` ثم typecheck/test/build. نتائج آخر نقطة مستقرة وقيود الفحص البصري موجودة في `docs/implementation/TEST-EVIDENCE.md`.
-
-## وثائق أخرى
-
-- [دليل المساهمة/البدء لأرينا](START-HERE-ARENA.md)
-- [ADR-001 Stack](docs/implementation/ADR-001-STACK.md)
-- [EXECUTION-STATE الحالي](docs/implementation/EXECUTION-STATE.md)
-- [GAPS](docs/implementation/GAPS.md)
-- البحث التاريخي ومواصفات المالك 17 و20–25 في `Marketplace-Research/`، دون إعادة دراسة المصادر أو نسخ أصول/شفرة تجارية.
+- تم التحقق فعلياً في CI على MariaDB 10.11. هذا لا يثبت تكافؤه مع جميع إصدارات MySQL، ولا يثبت إصدار/حدود قواعد البيانات المتاحة على حساب Hostinger؛ تحقق منها قبل توصيل أي بيئة.
+- لم يتم الاتصال بـHostinger أو بقاعدة إنتاج، ولم ينشر هذا المستودع. دليل الإعداد التجريبي الآمن في [`docs/implementation/HOSTINGER-DEPLOYMENT.md`](docs/implementation/HOSTINGER-DEPLOYMENT.md).
+- يوجد smoke test محلي في CI لخادم JavaScript المبني. اختبار التشغيل على استضافة Hostinger الحقيقية وفحص استمرار مجلد الوسائط بعد إعادة تشغيل/إصدار هناك يظلان خطوة قبول منفصلة.
+- لا تبدأ M04 ضمن هذا التحويل. حالة DB02–DB08 والأدلة وحدود الجاهزية في [`docs/implementation/DB-MIGRATION-STATUS.md`](docs/implementation/DB-MIGRATION-STATUS.md).

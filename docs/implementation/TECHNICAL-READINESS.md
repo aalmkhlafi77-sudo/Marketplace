@@ -1,6 +1,8 @@
-# TECHNICAL READINESS — تقييم الاستعداد لـM01–M09
+# TECHNICAL READINESS — historical product checkpoint
 
-**هذه مذكرة استعداد لا تنفيذ.** تصف الواقع المقروء في HEAD `f2bd9ec` وقت M00. عدم وجود schema أو UI مذكور صراحة ولا يعالج بإنشاء مجلدات/جداول مستقبلية الآن.
+> هذا snapshot تاريخي قبل تحويل DB02–DB08، وليس وصف runtime الحالي. للـstack والأدلة الحالية راجع [`ADR-001-STACK.md`](ADR-001-STACK.md) و[`DB-MIGRATION-STATUS.md`](DB-MIGRATION-STATUS.md).
+
+**هذا المستند يصف HEAD `f2bd9ec` وقت M00 فقط.** لا تستخدم ملاحظات PostgreSQL القديمة كتعليمات تشغيل حالية.
 
 ## تقييم حسب المرحلة
 

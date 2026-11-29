@@ -1,6 +1,8 @@
-# MERGE READINESS — M00 candidate to `main`
+# MERGE READINESS — historical M00 record
 
-**Status:** M00 docs and isolated preview checks complete locally; final M00 gate/CI and draft PR are the remaining delivery actions. Not authorization to merge. Never merge to `main` before owner approval.
+> This is a historical M00 checklist only. Current DB02–DB08 status is [`DB-MIGRATION-STATUS.md`](DB-MIGRATION-STATUS.md). Draft PR #2 remains open; this conversion does not authorize a merge or deployment.
+
+**Status at the historical M00 checkpoint:** docs and isolated preview checks complete locally; final M00 gate/CI and draft PR were the remaining delivery actions.
 
 ## Scope in M00
 

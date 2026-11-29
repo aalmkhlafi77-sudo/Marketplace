@@ -1,37 +1,25 @@
-# GAPS — عوائق ومؤجلات وقرارات مطلوبة
+# GAPS — remaining external checks and non-claims
 
-**آخر تحديث:** 2026-11-29 (E01). القاعدة: بلا نسب اكتمال تخمينية (وثيقة 25 §11).
+**Last updated:** 2026-11-29 UTC. Active DB task status/evidence is in [`DB-MIGRATION-STATUS.md`](DB-MIGRATION-STATUS.md). Do not mistake unverified host requirements for CI failures or claim external acceptance without evidence.
 
-## عوائق بيئية/خارجية
+## Blocking external/owner checks before Hostinger staging
 
-| # | العائق | الأثر | الحالة/المعالجة |
-|---|---|---|---|
-| G-01 | `apt-get` محجوب (deb.debian.org خارج allowlist) | لا حزم نظامية (postgres، chromium) | **مُعالج جزئياً:** PostgreSQL عبر `embedded-postgres` (npm)؛ chromium: محاولة Playwright لاحقاً وإلا `blocked_environment` لفحص المتصفح |
-| G-02 | لا متصفح system ولا Playwright cache/libs (`libnspr4.so`, `libnss3.so`) | E2E بصري وDesktop/Mobile/RTL غير مثبت | E01: ثبتت مؤقتاً Playwright وChromium من npm registry؛ Chromium لم يبدأ بسبب المكتبات المفقودة. `apt`/مصادر OS غير متاحة في البيئة الحالية. الحالة `blocked_environment`; أعد المحاولة من جهاز Codex/محلي يدعم Chromium. |
-| G-03 | `carpetbazar.org` خارج allowlist الشبكة | لا فحص بصري مباشر للمرجع | التكليف الحالي يعتمد البساطة/التدفق كمرجع تشغيلي؛ لم تتم معاينة الموقع ولا ننسب إليه تفاصيل مرئية. لا نسخ أصول أو تصميم. |
-| G-04 | لا مزود دفع ولا مفاتيح Sandbox | تأهيل الدفع الإلكتروني | `blocked_external` عند الوصول لهذا البند؛ بناء الباقي مستمر (§10 من وثيقة 25)؛ لا اختيار مزود مدفوع نيابة عن المالك |
-
-## مصادر غائبة
-
-| # | الملف | الحالة |
+| Gap | Why it matters | Current status / required action |
 |---|---|---|
-| G-05 | `24-SIMPLE-MARKETPLACE-UI-DIRECTION.md` | **غير مرفق ولا في main** — يعمل بتوجيه البساطة المعلن في وثيقة 25 §6 |
+| Hostinger Business Node process model | Fastify requires a supported long-running Node.js 22 process, port binding and restart model | Unknown; owner must confirm plan capabilities before attempting deployment. |
+| Hostinger database product/version | MariaDB 10.11 is CI-tested; MySQL or Hostinger variant may differ | Unknown; obtain exact engine/version, TLS, remote host, connection cap and supported SQL feature details. Never infer parity. |
+| Durable media path on Hostinger | Configured `UPLOAD_ROOT` is CI-smoke-tested only | Unknown; confirm writable persistent path/quota and verify after a controlled staging restart/redeploy. |
+| Proxy/HTTPS behavior | Secure session cookies depend on host TLS/proxy path | Not tested on Hostinger; confirm `PORT`, `Host`, `Origin`, forwarded protocol and same-origin browser flow in isolated staging. |
+| Standalone/embedded browser acceptance | Arena has prior browser/runtime limitations; CI uses Fastify HTTP integration, not visual browser automation | Separate acceptance item; do not weaken auth/cookie policy or claim browser-tested sessions. |
+| Production values | tax jurisdiction, currency, payments, subscription price, etc. are owner choices | Must be explicitly configured before real operation; outside DB conversion and no real payment integration. |
 
-## قرارات/قيم مطلوبة من المالك (لا يختارها الوكيل)
+## Completed DB conversion evidence
 
-| # | القرار | متى يلزم |
-|---|---|---|
-| G-06 | قيم إنتاج: بلد/ضريبة/عملة/أسعار/بوابة دفع | قبل أي تشغيل حقيقي — الآن: تهيئة + Fixtures فقط |
-| G-07 | (اختياري) موافقة على أي توسيع نطاق صريح (RMA، مبيعات خارجية…) | لا يُبنى ضمنياً أبداً |
+- DB02–DB06 implementation status and limitations: [`DB-MIGRATION-STATUS.md`](DB-MIGRATION-STATUS.md).
+- Last verified pre-cleanup CI: [46266925952](https://github.com/aalmkhlafi77-sudo/Marketplace/actions/runs/46266925952) on SHA `42f6e7e`; final post-cleanup CI is recorded after it completes.
+- No MySQL/MariaDB service is available inside the local Arena shell; this is not a reason to skip DB tests. The full suite runs against MariaDB in GitHub Actions.
+- No Hostinger or existing production DB was contacted. No data transfer from PostgreSQL was requested/performed.
 
-## مؤجل خارج نطاق v1 (وثيقة 25 §5.3 — لا يُنفَّذ ولا يُحوَّل لواجهات وهمية)
+## Deferred product scope
 
-SPMV · حجوزات/مزادات/جملة/RFQ · RMA ونزاعات وchargebacks · محاسبة وفواتير قانونية · مستودعات متعددة/Preorder/بيع بالسالب · شحن متقدم · WhatsApp Business API · محرر مرئي كامل · إشعارات مزود خارجي غير معتمد · تتبع مبيعات خارجية.
-
-## انتقال الأولويات M00 (2026-11-28)
-
-- المرجع النشط M00–M09 في `MASTER-ROADMAP.md`؛ P0–P6 في work order 25 تاريخي وترتيبه/الانتقال التلقائي مستبدل. العقود الفنية ذات الصلة مستمرة.
-- G-02 (المتصفح) يمنع إثبات M01 بصرياً حالياً؛ لا يُسجل API smoke كنجاح بصري.
-- حاجة المالك M06: الفصل بين founding profile immutable وبين availability/stop-new-operations وكيفية حماية الالتزامات المفتوحة. لا يغير M00 المحاور القائمة.
-- كتالوج Admin والهوية المرئية والمراسلة والتخصيص والاشتراك الإداري ليست مكتملة؛ مواضعها الجديدة موثقة في `TRANSITION-MAP.md` و`TECHNICAL-READINESS.md`.
-- لا payment integration/production readiness؛ M09 مؤجل، وكل migrations والتغطية الحالية محفوظة.
+Preserve current M01–M03 behavior/contracts while converting persistence. Do not start M04, add unapproved financial features, claim external provider integration or expose incomplete commercial functionality. Existing non-DB browser acceptance gaps remain distinct from DB conversion.

@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
-import { buildInquiryUrl, formatMinor, type InquiryChannel } from '../lib/catalog';
+import InquiryAction from './InquiryAction';
+import { formatMinor, type InquiryChannel } from '../lib/catalog';
 
 export interface ProductListItem {
   slug: string;
@@ -30,7 +31,6 @@ export function PriceRange({ item }: { item: ProductListItem }) {
 }
 
 export default function ProductCard({ item }: { item: ProductListItem }) {
-  const inquiryUrl = buildInquiryUrl(item.inquiry.channels, item.inquiry.context);
   return (
     <article className="card product-card">
       {item.imagePath ? (
@@ -64,11 +64,7 @@ export default function ProductCard({ item }: { item: ProductListItem }) {
           <Link className="btn" to={`/products/${item.slug}`}>
             التفاصيل
           </Link>
-          {inquiryUrl && (
-            <a className="btn ghost" href={inquiryUrl} target="_blank" rel="noreferrer">
-              استفسار
-            </a>
-          )}
+          <InquiryAction channels={item.inquiry.channels} context={item.inquiry.context} />
         </div>
       </div>
     </article>

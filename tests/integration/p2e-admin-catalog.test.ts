@@ -53,6 +53,18 @@ describe('M02 admin catalog management', () => {
     expect(child.statusCode).toBe(201);
     expect(child.json().category.parentId).toBe(world.categoryId);
     categoryId = child.json().category.id;
+    const selfCycle = await h.app.inject({
+      method: 'PATCH', url: `/api/admin/categories/${categoryId}`,
+      headers: { cookie: world.adminCookie }, payload: { parentId: categoryId },
+    });
+    expect(selfCycle.statusCode).toBe(400);
+    expect(selfCycle.json().error.code).toBe('CATEGORY_CYCLE');
+    const parentCycle = await h.app.inject({
+      method: 'PATCH', url: `/api/admin/categories/${world.categoryId}`,
+      headers: { cookie: world.adminCookie }, payload: { parentId: categoryId },
+    });
+    expect(parentCycle.statusCode).toBe(400);
+    expect(parentCycle.json().error.code).toBe('CATEGORY_CYCLE');
     const categoryImage = multipartFile('file', 'category.png', 'image/png', PNG_BYTES);
     const categoryUpload = await h.app.inject({ method: 'POST', url: `/api/admin/categories/${categoryId}/image`, headers: { ...categoryImage.headers, cookie: world.adminCookie }, payload: categoryImage.payload });
     expect(categoryUpload.statusCode).toBe(200);

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { api } from '../api';
 import ProductCard, { type ProductListItem } from '../components/ProductCard';
+import { flattenCategoryTree, type CategoryTreeItem } from '../lib/category-tree';
 
 interface Option {
   id: string;
@@ -19,7 +20,7 @@ export default function Browse() {
   const [params, setParams] = useSearchParams();
   const [items, setItems] = useState<ProductListItem[]>([]);
   const [total, setTotal] = useState(0);
-  const [categories, setCategories] = useState<Option[]>([]);
+  const [categories, setCategories] = useState<CategoryTreeItem[]>([]);
   const [cities, setCities] = useState<Option[]>([]);
   const [brands, setBrands] = useState<Option[]>([]);
   const [attributes, setAttributes] = useState<AttributeOption[]>([]);
@@ -40,7 +41,7 @@ export default function Browse() {
   useEffect(() => {
     let alive = true;
     Promise.all([
-      api<{ categories: Option[] }>('GET', '/api/categories'),
+      api<{ categories: CategoryTreeItem[] }>('GET', '/api/categories'),
       api<{ cities: Option[] }>('GET', '/api/cities'),
       api<{ brands: Option[] }>('GET', '/api/brands'),
       api<{ attributes: AttributeOption[] }>('GET', '/api/attributes'),
@@ -99,6 +100,7 @@ export default function Browse() {
   }
 
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const categoryOptions = flattenCategoryTree(categories);
   const selectedCategory = categories.find((item) => item.slug === category);
   const selectedBrand = brands.find((item) => item.slug === brand);
   const [attributeSlug, attributeValue] = attribute.split(':', 2);
@@ -150,12 +152,13 @@ export default function Browse() {
         />
         <select name="category" defaultValue={category} aria-label="التصنيف">
           <option value="">كل التصنيفات</option>
-          {categories.map((c) => (
+          {categoryOptions.map((c) => (
             <option key={c.id} value={c.slug}>
-              {c.name}
+              {'  '.repeat(c.depth)}{c.depth > 0 ? '— ' : ''}{c.name}
             </option>
           ))}
         </select>
+        <small className="filter-hint">اختيار تصنيف أب يشمل التصنيفات الفرعية.</small>
         <select name="brand" defaultValue={brand} aria-label="العلامة التجارية">
           <option value="">كل العلامات التجارية</option>
           {brands.map((item) => <option key={item.id} value={item.slug}>{item.name}</option>)}

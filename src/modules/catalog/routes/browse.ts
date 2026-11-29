@@ -75,8 +75,24 @@ async function buildFilters(app: FastifyInstance, query: ListQuery) {
       .from(categories)
       .where(eq(categories.slug, query.category))
       .limit(1);
-    if (rows[0]) conds.push(eq(products.categoryId, rows[0].id));
-    else conds.push(sql`FALSE`); // unknown category slug → honest empty result
+    if (rows[0]) {
+      // Declared browse policy: selecting a category includes all descendants.
+      // UNION (not UNION ALL) also prevents malformed legacy cycles from looping.
+      const descendants = await app.db.execute(sql`
+        WITH RECURSIVE descendant_ids(id) AS (
+          SELECT ${rows[0].id}::uuid
+          UNION
+          SELECT child.id
+          FROM categories AS child
+          INNER JOIN descendant_ids AS parent ON child.parent_id = parent.id
+        )
+        SELECT id FROM descendant_ids
+      `);
+      const descendantIds = (descendants as unknown as { rows: Array<{ id: string }> }).rows.map((row) => row.id);
+      conds.push(descendantIds.length ? inArray(products.categoryId, descendantIds) : sql`FALSE`);
+    } else {
+      conds.push(sql`FALSE`); // unknown category slug → honest empty result
+    }
   }
   if (query.brand) {
     const rows = await app.db.select({ id: brands.id }).from(brands).where(eq(brands.slug, query.brand)).limit(1);

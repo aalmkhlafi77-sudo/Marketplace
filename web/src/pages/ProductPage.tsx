@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { api } from '../api';
-import InquiryDialog from '../components/InquiryDialog';
+import InquiryAction from '../components/InquiryAction';
 import { categoryBrowseHref } from '../lib/navigation';
+import { namedColorSwatch } from '../lib/color-swatch';
 import {
   buildInquiryUrl,
   formatMinor,
@@ -52,7 +53,6 @@ export default function ProductPage() {
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<number>(0);
   const [selectedImage, setSelectedImage] = useState<number>(0);
-  const [inquiryOpen, setInquiryOpen] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -96,7 +96,6 @@ export default function ProductPage() {
 
   return (
     <section className="product-detail">
-      <InquiryDialog open={inquiryOpen} onClose={() => setInquiryOpen(false)} channels={inquiry.channels} context={variantContext} />
       <nav className="breadcrumbs" aria-label="مسار التنقل">
         <Link to="/">الرئيسية</Link><span aria-hidden="true">/</span>
         <Link to="/products">المنتجات</Link>
@@ -146,9 +145,12 @@ export default function ProductPage() {
             </div>
           )}
           {inquiryUrl ? (
-            <button className="button product-primary-action" type="button" onClick={() => setInquiryOpen(true)}>
-              {inquiry.channels[0]?.type === 'whatsapp' ? 'استفسر عبر واتساب' : 'تواصل مع المتجر'}
-            </button>
+            <InquiryAction
+              className="button product-primary-action"
+              channels={inquiry.channels}
+              context={variantContext}
+              label={inquiry.channels[0]?.type === 'whatsapp' ? 'استفسر عبر واتساب' : 'تواصل مع المتجر'}
+            />
           ) : (
             <p className="muted small">لا توجد قناة تواصل منشورة لهذا المتجر.</p>
           )}
@@ -193,7 +195,7 @@ export default function ProductPage() {
                   />
                 </td>
                 <td>{v.sku}</td>
-                <td>{v.color ?? '—'}</td>
+                <td>{v.color ? <span className="variant-color">{namedColorSwatch(v.color) && <span className="color-swatch" aria-hidden="true" style={{ backgroundColor: namedColorSwatch(v.color)! }} />}{v.color}</span> : '—'}</td>
                 <td>{v.size ?? '—'}</td>
                 {product.showPrice && <td>{v.priceMinor === null ? '—' : <bdi dir="auto">{formatMinor(v.priceMinor, product.currency)}</bdi>}</td>}
                 <td>

@@ -64,6 +64,20 @@ beforeAll(async () => {
     payload: { name: 'سجاد', slug: 'carpets', position: 2 },
   });
   expect(carpets.statusCode).toBe(201);
+  const carpetRugs = await h.app.inject({
+    method: 'POST',
+    url: '/api/admin/categories',
+    headers: { cookie: world.adminCookie },
+    payload: { name: 'السجاد', slug: 'carpet-rugs', parentId: carpets.json().category.id, position: 1 },
+  });
+  expect(carpetRugs.statusCode).toBe(201);
+  const woolRugs = await h.app.inject({
+    method: 'POST',
+    url: '/api/admin/categories',
+    headers: { cookie: world.adminCookie },
+    payload: { name: 'سجاد صوفي', slug: 'wool-rugs', parentId: carpetRugs.json().category.id, position: 1 },
+  });
+  expect(woolRugs.statusCode).toBe(201);
   const office = await h.app.inject({
     method: 'POST',
     url: '/api/admin/categories',
@@ -79,7 +93,7 @@ beforeAll(async () => {
   const p1 = await createProduct(vendorA.cookie, {
     title: 'سجادة صوفية فاخرة',
     description: 'سجادة مصنوعة يدوياً من الصوف الطبيعي',
-    categoryId: carpets.json().category.id,
+    categoryId: woolRugs.json().category.id,
     cityId: jeddah.json().city.id,
     variants: [
       { sku: 'RUG-A', color: 'أحمر', size: '200x300', priceMinor: 50000, stockOnHand: 3 },
@@ -159,9 +173,14 @@ describe('P2d — browse, search, filters, detail, inquiry (WA-01/02)', () => {
     expect(none.total).toBe(0);
   });
 
-  it('filters by category slug; unknown slug is an honest empty result', async () => {
+  it('selecting a category includes all descendants; a leaf filters only its subtree', async () => {
     expect((await list('?category=carpets')).items.map((i) => i.slug)).toEqual([slugs.p1]);
+    expect((await list('?category=carpet-rugs')).items.map((i) => i.slug)).toEqual([slugs.p1]);
+    expect((await list('?category=wool-rugs')).items.map((i) => i.slug)).toEqual([slugs.p1]);
     expect((await list('?category=office')).items.map((i) => i.slug)).toEqual([slugs.p3]);
+  });
+
+  it('returns an honest empty result for an unknown category slug', async () => {
     expect((await list('?category=electronics')).items).toHaveLength(0);
     expect((await list('?category=no-such')).items).toHaveLength(0);
   });

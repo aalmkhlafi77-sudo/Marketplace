@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { api, RequestError } from '../api';
+import { descendantCategoryIds, flattenCategoryTree } from '../lib/category-tree';
 
 type CatalogKind = 'categories' | 'brands' | 'attributes' | 'units';
 type SharedRow = { id: string; name: string; slug: string };
@@ -162,6 +163,12 @@ export default function AdminCatalogResources({ kind }: { kind: CatalogKind }) {
     }
   }
 
+  const categoryOptions = flattenCategoryTree(categories);
+  const blockedParentIds = editingId ? descendantCategoryIds(categories, editingId) : new Set<string>();
+  const displayedRows = kind === 'categories'
+    ? flattenCategoryTree(rows as CategoryRow[])
+    : rows;
+
   return (
     <div className="admin-catalog-page">
       <div className="admin-page-intro">
@@ -176,7 +183,7 @@ export default function AdminCatalogResources({ kind }: { kind: CatalogKind }) {
           <label>الاسم<input required maxLength={100} value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} /></label>
           <label>المعرّف اللاتيني<input required minLength={2} maxLength={60} pattern="[a-z0-9]+(?:-[a-z0-9]+)*" dir="ltr" value={form.slug} onChange={(event) => setForm({ ...form, slug: event.target.value })} /><small>أحرف لاتينية صغيرة وأرقام وشرطات فقط.</small></label>
           {kind === 'categories' && <>
-            <label>التصنيف الأب<select value={form.parentId} onChange={(event) => setForm({ ...form, parentId: event.target.value })}><option value="">تصنيف رئيسي</option>{categories.filter((item) => item.id !== editingId).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+            <label>التصنيف الأب<select value={form.parentId} onChange={(event) => setForm({ ...form, parentId: event.target.value })}><option value="">تصنيف رئيسي</option>{categoryOptions.filter((item) => !blockedParentIds.has(item.id)).map((item) => <option key={item.id} value={item.id}>{'  '.repeat(item.depth)}{item.depth > 0 ? '— ' : ''}{item.name}</option>)}</select></label>
             <label>رمز أو أيقونة قصيرة<input maxLength={80} value={form.icon} onChange={(event) => setForm({ ...form, icon: event.target.value })} placeholder="✦ أو رمز نصي" /></label>
             <label>الترتيب<input type="number" min="0" max="10000" value={form.position} onChange={(event) => setForm({ ...form, position: event.target.value })} /></label>
           </>}
@@ -189,11 +196,11 @@ export default function AdminCatalogResources({ kind }: { kind: CatalogKind }) {
         </form>
         <section className="admin-resource-list" aria-label={`قائمة ${current.label}`}>
           <div className="section-heading"><h2>{current.label}</h2><span className="muted small">{loading ? 'جارٍ التحميل…' : `${rows.length} عنصر`}</span></div>
-          {loading ? <p role="status">جارٍ تحميل البيانات…</p> : rows.length === 0 ? <div className="empty-state compact-empty"><strong>لا توجد عناصر بعد</strong><p>أضف أول عنصر من النموذج.</p></div> : rows.map((row) => (
+          {loading ? <p role="status">جارٍ تحميل البيانات…</p> : rows.length === 0 ? <div className="empty-state compact-empty"><strong>لا توجد عناصر بعد</strong><p>أضف أول عنصر من النموذج.</p></div> : displayedRows.map((row) => (
             <article className="admin-resource-row" key={row.id}>
               <div className="admin-resource-primary">
                 {kind === 'categories' && (row as CategoryRow).imagePath ? <img className="admin-resource-thumb" src={`/${(row as CategoryRow).imagePath}`} alt="" /> : kind === 'brands' && (row as BrandRow).logoPath ? <img className="admin-resource-thumb" src={`/${(row as BrandRow).logoPath}`} alt="" /> : <span className="admin-resource-symbol" aria-hidden="true">{kind === 'categories' ? ((row as CategoryRow).icon || '◇') : row.name.slice(0, 1)}</span>}
-                <span><strong>{row.name}</strong><small dir="ltr">{row.slug}</small>{kind === 'categories' && (row as CategoryRow).parentId && <small>فرعي</small>}{kind === 'attributes' && <small>{(row as AttributeRow).valueType}</small>}{kind === 'units' && <small>{(row as UnitRow).symbol}</small>}</span>
+                <span><strong>{row.name}</strong><small dir="ltr">{row.slug}</small>{kind === 'categories' && (row as CategoryRow).parentId && <small>فرعي من {categories.find((item) => item.id === (row as CategoryRow).parentId)?.name ?? 'تصنيف غير متاح'}</small>}{kind === 'attributes' && <small>{(row as AttributeRow).valueType}</small>}{kind === 'units' && <small>{(row as UnitRow).symbol}</small>}</span>
               </div>
               <div className="admin-resource-actions">
                 {(kind === 'categories' || kind === 'brands') && <>

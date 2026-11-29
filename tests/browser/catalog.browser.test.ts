@@ -127,9 +127,13 @@ describe('real-data browser acceptance for catalog attributes and variants', () 
     await productCard.first().waitFor();
     const weaveCheckbox = page.locator('input[name="attribute"][value="weave:يدوي"]');
     const originCheckbox = page.locator('input[name="attribute"][value="origin:محلي"]');
-    await weaveCheckbox.check();
-    await originCheckbox.check();
+    await weaveCheckbox.click();
+    await expect(weaveCheckbox).toBeChecked();
     await page.waitForURL(/attribute=weave%3A%D9%8A%D8%AF%D9%88%D9%8A/);
+    const originOnUpdatedUrl = page.locator('input[name="attribute"][value="origin:محلي"]');
+    await originOnUpdatedUrl.click();
+    await expect(originOnUpdatedUrl).toBeChecked();
+    await page.waitForURL(/attribute=origin%3A%D9%85%D8%AD%D9%84%D9%8A/);
     expect(new URL(page.url()).searchParams.getAll('attribute')).toEqual(expect.arrayContaining(['weave:يدوي', 'origin:محلي']));
     await expect(productCard.first()).toBeVisible();
     await expect(page.locator('.active-filters')).toContainText('النسج: يدوي');

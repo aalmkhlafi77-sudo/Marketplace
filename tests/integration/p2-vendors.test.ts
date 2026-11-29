@@ -38,7 +38,7 @@ async function registerVendor(
       slug,
       cityId,
       description: 'وصف تجريبي',
-      contactChannels: [{ type: 'whatsapp', value: `+9665000000${suffix}` }],
+      contactChannels: [{ type: 'whatsapp', value: `+9665000000${suffix.replace(/\D/g, '').padStart(2, '0').slice(-2)}` }],
     },
   });
   expect(res.statusCode).toBe(201);
@@ -114,6 +114,20 @@ describe('P2b — cities, vendor registration, store lifecycle (DEC-16)', () => 
   });
 
   it('registers a vendor with a store (unique email/slug, valid city)', async () => {
+    const invalidChannel = await h.app.inject({
+      method: 'POST',
+      url: '/api/auth/register-vendor',
+      payload: {
+        email: 'vendor-invalid-contact@vendors.test',
+        password: 'vendor-password-1',
+        displayName: 'تواصل غير صالح',
+        storeName: 'متجر تواصل غير صالح',
+        slug: 'vendor-invalid-contact',
+        contactChannels: [{ type: 'whatsapp', value: 'not-a-phone-number' }],
+      },
+    });
+    expect(invalidChannel.statusCode).toBe(400);
+
     const first = await registerVendor('01', 'vendor-one');
     expect(first.storeId).toBeTruthy();
 

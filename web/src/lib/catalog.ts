@@ -20,12 +20,22 @@ function digitsOnly(value: string): string {
   return value.replace(/\D/g, '');
 }
 
+function whatsappDigits(value: string): string {
+  const digits = digitsOnly(value);
+  return /^\s*00/.test(value) ? digits.slice(2) : digits;
+}
+
+function encodeMailtoAddress(value: string): string {
+  const separator = value.lastIndexOf('@');
+  return `${encodeURIComponent(value.slice(0, separator))}@${encodeURIComponent(value.slice(separator + 1))}`;
+}
+
 export function buildContactHref(channel: InquiryChannel): string | null {
   if (channel.type === 'whatsapp') {
-    const digits = digitsOnly(channel.value);
+    const digits = whatsappDigits(channel.value);
     return digits.length >= 8 && digits.length <= 15 ? `https://wa.me/${digits}` : null;
   }
-  if (channel.type === 'email' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(channel.value)) return `mailto:${channel.value}`;
+  if (channel.type === 'email' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(channel.value)) return `mailto:${encodeMailtoAddress(channel.value)}`;
   if (channel.type === 'phone') {
     const digits = digitsOnly(channel.value);
     if (digits.length < 7 || digits.length > 15) return null;
@@ -57,10 +67,10 @@ export function buildInquiryUrl(
   const orderedChannels = preferredType ? channels.filter((channel) => channel.type === preferredType) : channels;
   for (const channel of orderedChannels) {
     if (channel.type === 'whatsapp') {
-      const digits = digitsOnly(channel.value);
+      const digits = whatsappDigits(channel.value);
       if (digits.length >= 8 && digits.length <= 15) return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
     } else if (channel.type === 'email' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(channel.value)) {
-      return `mailto:${channel.value}?subject=${encodeURIComponent(`استفسار: ${context.productTitle}`)}&body=${encodeURIComponent(message)}`;
+      return `mailto:${encodeMailtoAddress(channel.value)}?subject=${encodeURIComponent(`استفسار: ${context.productTitle}`)}&body=${encodeURIComponent(message)}`;
     } else if (channel.type === 'phone') {
       const digits = digitsOnly(channel.value);
       if (digits.length >= 7 && digits.length <= 15) {

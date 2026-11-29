@@ -15,6 +15,11 @@ describe('direct-contact links', () => {
     expect(decodeURIComponent(url!.split('text=')[1]!)).toContain('/products/blue-cover');
   });
 
+  it('normalizes 00-prefixed WhatsApp numbers and keeps mail links encoded', () => {
+    expect(buildContactHref({ type: 'whatsapp', value: '00 966 50 123 4567' })).toBe('https://wa.me/966501234567');
+    expect(buildContactHref({ type: 'phone', value: '00 966 50 123 4567' })).toBe('tel:+966501234567');
+  });
+
   it('supports explicit alternate channels and adds a mailto subject/body', () => {
     const url = buildInquiryUrl([
       { type: 'whatsapp', value: '+966501234567' },

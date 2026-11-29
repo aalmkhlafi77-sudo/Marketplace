@@ -7,9 +7,9 @@ import { parse } from '../../../shared/validate.js';
 import { auditIp, writeAudit } from '../../../server/audit.js';
 import { hashPassword, requireRole } from '../../../server/auth.js';
 import { isUniqueViolation } from '../../../server/pg-errors.js';
+import { optionalPhoneValueSchema, optionalWhatsappValueSchema } from '../contact-channels.js';
 
 const slugSchema = z.string().trim().min(3).max(60).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
-const channelSchema = z.string().trim().max(200);
 const createSchema = z.object({
   email: z.string().trim().email().max(254),
   password: z.string().min(10).max(200),
@@ -18,8 +18,8 @@ const createSchema = z.object({
   storeSlug: slugSchema,
   description: z.string().max(2000).default(''),
   cityId: z.string().uuid().nullable().optional(),
-  phone: channelSchema.optional().default(''),
-  whatsapp: channelSchema.optional().default(''),
+  phone: optionalPhoneValueSchema.optional().default(''),
+  whatsapp: optionalWhatsappValueSchema.optional().default(''),
 });
 const patchSchema = z.object({
   email: z.string().trim().email().max(254).optional(),
@@ -29,8 +29,8 @@ const patchSchema = z.object({
   storeSlug: slugSchema.optional(),
   description: z.string().max(2000).optional(),
   cityId: z.string().uuid().nullable().optional(),
-  phone: channelSchema.optional(),
-  whatsapp: channelSchema.optional(),
+  phone: optionalPhoneValueSchema.optional(),
+  whatsapp: optionalWhatsappValueSchema.optional(),
 });
 
 function serialize(user: typeof users.$inferSelect, store: typeof stores.$inferSelect, cityName: string | null) {

@@ -12,13 +12,9 @@ import {
 } from '../../../server/auth.js';
 import { canTransition } from '../store-state.js';
 import { errorChainText, isUniqueViolation } from '../../../server/pg-errors.js';
+import { contactChannelsSchema } from '../contact-channels.js';
 
-const channelsSchema = z.array(
-  z.object({
-    type: z.enum(['whatsapp', 'email', 'phone', 'url']),
-    value: z.string().min(1).max(200),
-  }),
-).max(5);
+const channelsSchema = contactChannelsSchema;
 
 const registerSchema = z.object({
   email: z

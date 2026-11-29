@@ -7,6 +7,7 @@ import { namedColorSwatch } from '../lib/color-swatch';
 import {
   buildInquiryUrl,
   formatMinor,
+  formatNumber,
   type InquiryChannel,
 } from '../lib/catalog';
 
@@ -53,6 +54,7 @@ export default function ProductPage() {
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<number>(0);
   const [selectedImage, setSelectedImage] = useState<number>(0);
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
     let alive = true;
@@ -62,25 +64,24 @@ export default function ProductPage() {
     setSelectedImage(0);
     api<Detail>('GET', `/api/products/${slug}`)
       .then((r) => alive && setDetail(r))
-      .catch((e: Error) => alive && setError(e.message));
+      .catch(() => alive && setError('تعذر تحميل تفاصيل المنتج الآن. تحقق من الاتصال ثم حاول مرة أخرى.'));
     return () => {
       alive = false;
     };
-  }, [slug]);
+  }, [slug, retryCount]);
 
   if (error) {
     return (
-      <section>
-        <h1>المنتج غير موجود</h1>
-        <p className="error">{error}</p>
-        <Link to="/products">العودة إلى التصفح</Link>
+      <section className="state-page">
+        <nav className="breadcrumbs" aria-label="مسار التنقل"><Link to="/">الرئيسية</Link><span aria-hidden="true">/</span><Link to="/products">المنتجات</Link></nav>
+        <div className="state-panel state-error" role="alert"><div><span className="empty-mark" aria-hidden="true">!</span><h1>تعذر فتح صفحة المنتج</h1><p>{error}</p></div><div className="btn-row"><button className="button button-outline" type="button" onClick={() => setRetryCount((count) => count + 1)}>إعادة المحاولة</button><Link className="button" to="/products">متابعة التصفح</Link></div></div>
       </section>
     );
   }
   if (!detail) {
     return (
-      <section>
-        <p className="muted">جارٍ التحميل…</p>
+      <section className="product-page-skeleton" role="status" aria-label="جارٍ تحميل تفاصيل المنتج">
+        <span className="skeleton skeleton-breadcrumb" /><div className="product-skeleton-layout"><span className="skeleton skeleton-product-image" /><div className="skeleton-product-copy"><span className="skeleton skeleton-line" /><span className="skeleton skeleton-heading" /><span className="skeleton skeleton-line" /><span className="skeleton skeleton-line short" /><span className="skeleton skeleton-action" /></div></div>
       </section>
     );
   }
@@ -103,11 +104,14 @@ export default function ProductPage() {
       </nav>
       <div className="product-layout">
         <div className="product-media">
-          {activeImage ? (
-            <img className="hero" src={`/${activeImage.path}`} alt={product.title} />
-          ) : (
-            <div className="product-image-empty" role="img" aria-label="لا تتوفر صورة لهذا المنتج"><span aria-hidden="true">M</span><small>لا توجد صورة للمنتج</small></div>
-          )}
+          <div className="product-image-stage">
+            {activeImage ? (
+              <img className="hero" src={`/${activeImage.path}`} alt={product.title} />
+            ) : (
+              <div className="product-image-empty" role="img" aria-label="لا تتوفر صورة لهذا المنتج"><span aria-hidden="true">M</span><small>لا توجد صورة للمنتج</small></div>
+            )}
+            {images.length > 1 && <span className="product-image-counter" dir="ltr">{formatNumber(selectedImage + 1)} / {formatNumber(images.length)}</span>}
+          </div>
           {images.length > 1 && (
             <div className="product-thumbnails" role="group" aria-label="صور المنتج">
               {images.map((image, index) => (
@@ -115,7 +119,7 @@ export default function ProductPage() {
                   key={`${image.path}-${image.position}`}
                   type="button"
                   className={index === selectedImage ? 'thumbnail is-selected' : 'thumbnail'}
-                  aria-label={`عرض صورة ${index + 1} من ${images.length}`}
+                  aria-label={`عرض صورة ${formatNumber(index + 1)} من ${formatNumber(images.length)}`}
                   aria-pressed={index === selectedImage}
                   onClick={() => setSelectedImage(index)}
                 >
@@ -167,50 +171,31 @@ export default function ProductPage() {
         </section>
       )}
 
-      <h2>الخيارات والتوفر</h2>
+      <div className="variant-section-heading"><div><span className="eyebrow">اختيارك</span><h2>الخيارات والتوفر</h2></div>{variants.length > 0 && <span className="variant-count">{formatNumber(variants.length)} خيارات</span>}</div>
       {variants.length === 0 ? (
-        <p className="muted">لا توجد متغيرات منشورة.</p>
+        <div className="empty-state compact-empty"><strong>لا توجد خيارات إضافية</strong><p>تواصل مع المتجر للاستفسار عن تفاصيل المنتج.</p></div>
       ) : (
-        <table className="table">
-          <thead>
-            <tr>
-              <th>اختيار</th>
-              <th>SKU</th>
-              <th>اللون</th>
-              <th>المقاس</th>
-              {product.showPrice && <th>السعر</th>}
-              <th>التوفر</th>
-            </tr>
-          </thead>
-          <tbody>
-            {variants.map((v, i) => (
-              <tr key={v.sku} className={i === selected ? 'selected' : ''}>
-                <td>
-                  <input
-                    type="radio"
-                    name="variant"
-                    checked={i === selected}
-                    onChange={() => setSelected(i)}
-                    aria-label={`اختيار ${v.sku}`}
-                  />
-                </td>
-                <td>{v.sku}</td>
-                <td>{v.color ? <span className="variant-color">{namedColorSwatch(v.color) && <span className="color-swatch" aria-hidden="true" style={{ backgroundColor: namedColorSwatch(v.color)! }} />}{v.color}</span> : '—'}</td>
-                <td>{v.size ?? '—'}</td>
-                {product.showPrice && <td>{v.priceMinor === null ? '—' : <bdi dir="auto">{formatMinor(v.priceMinor, product.currency)}</bdi>}</td>}
-                <td>
-                  {v.inStock === null ? (
-                    <span className="muted">—</span>
-                  ) : v.inStock ? (
-                    <span className="badge ok">متوفر</span>
-                  ) : (
-                    <span className="badge">نفد</span>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <fieldset className="variant-choice-grid">
+          <legend className="sr-only">اختر خيار المنتج</legend>
+          {variants.map((v, i) => (
+            <label key={v.sku} className={`variant-choice${i === selected ? ' is-selected' : ''}`}>
+              <input type="radio" name="variant" checked={i === selected} onChange={() => setSelected(i)} aria-label={`اختيار ${v.sku}`} />
+              <span className="variant-choice-check" aria-hidden="true">✓</span>
+              <span className="variant-choice-main">
+                <strong className="variant-sku" dir="ltr">{v.sku}</strong>
+                <span className="variant-choice-details">
+                  {v.color ? <span className="variant-color">{namedColorSwatch(v.color) && <span className="color-swatch" aria-hidden="true" style={{ backgroundColor: namedColorSwatch(v.color)! }} />}{v.color}</span> : null}
+                  {v.size ? <span>{v.size}</span> : null}
+                  {!v.color && !v.size && <span>الخيار الأساسي</span>}
+                </span>
+              </span>
+              <span className="variant-choice-end">
+                {product.showPrice && <strong className="variant-choice-price">{v.priceMinor === null ? 'السعر عند الاستفسار' : <bdi dir="auto">{formatMinor(v.priceMinor, product.currency)}</bdi>}</strong>}
+                {v.inStock === null ? <span className="badge">التوفر عند الاستفسار</span> : v.inStock ? <span className="badge ok">متوفر</span> : <span className="badge warn">نفدت الكمية</span>}
+              </span>
+            </label>
+          ))}
+        </fieldset>
       )}
 
       <div className="card store-box">

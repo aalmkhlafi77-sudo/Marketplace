@@ -4,18 +4,34 @@ import { api } from '../api';
 import type { User } from '../App';
 
 const CATALOG_AREAS = [
-  { label: 'المنتجات', path: '/admin/products' },
-  { label: 'التصنيفات', path: '/admin/categories' },
-  { label: 'العلامات التجارية', path: '/admin/brands' },
-  { label: 'السمات', path: '/admin/attributes' },
-  { label: 'وحدات القياس', path: '/admin/units' },
+  { label: 'المنتجات', path: '/admin/products', icon: 'products' },
+  { label: 'التصنيفات', path: '/admin/categories', icon: 'categories' },
+  { label: 'العلامات التجارية', path: '/admin/brands', icon: 'brand' },
+  { label: 'السمات', path: '/admin/attributes', icon: 'attributes' },
+  { label: 'وحدات القياس', path: '/admin/units', icon: 'units' },
 ];
 const OPERATIONS_AREAS = [
-  { label: 'البائعون والمتاجر', path: '/admin/vendors' },
+  { label: 'البائعون والمتاجر', path: '/admin/vendors', icon: 'stores' },
 ];
 const FUTURE_AREAS = [
-  { label: 'الإعدادات', stage: 'M05' },
+  { label: 'الإعدادات', icon: 'settings' },
 ];
+
+type AdminIconName = 'overview' | 'products' | 'categories' | 'brand' | 'attributes' | 'units' | 'stores' | 'settings';
+const ADMIN_ICON_PATHS: Record<AdminIconName, string> = {
+  overview: 'M3 10.5 12 3l9 7.5M5.5 9v11h13V9M9 20v-6h6v6',
+  products: 'M4 7.5 12 3l8 4.5v9L12 21l-8-4.5zM4 7.5l8 4.5m8-4.5-8 4.5m0 0V21m-4-10.5v4m8-4v4',
+  categories: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
+  brand: 'M4 7h16v13H4zM7 7V4h10v3M8 11h8M8 15h5',
+  attributes: 'M5 4h14v16H5zM8 8h8M8 12h8M8 16h5',
+  units: 'M4 19V5m0 14h16M8 16v-3m4 3V8m4 8v-5m4 5V6',
+  stores: 'M3 10 5 4h14l2 6M4 10v10h16V10M3 10h18M9 20v-6h6v6',
+  settings: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM4 12l-2-1 2-4 2 1 2-2-1-2 4-2 1 2h3l1-2 4 2-1 2 2 2 2-1 2 4-2 1v3l2 1-2 4-2-1-2 2 1 2-4 2-1-2h-3l-1 2-4-2 1-2-2-2-2 1-2-4 2-1z',
+};
+
+function AdminNavIcon({ name }: { name: AdminIconName }) {
+  return <svg className="admin-nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={ADMIN_ICON_PATHS[name]} /></svg>;
+}
 
 export function AdminGate({
   user,
@@ -80,15 +96,15 @@ export default function AdminShell({
       <aside id="admin-side-panel" className={`admin-sidebar${menuOpen ? ' is-open' : ''}`} aria-label="قائمة الإدارة">
         <Link className="admin-brand" to="/admin"><span className="brand-mark" aria-hidden="true">M</span><span><strong>Marketplace</strong><small>إدارة المنصة</small></span></Link>
         <nav className="admin-nav">
-          <Link className={`admin-nav-link${location.pathname === '/admin' ? ' is-active' : ''}`} aria-current={location.pathname === '/admin' ? 'page' : undefined} to="/admin" onClick={() => setMenuOpen(false)}><span className="admin-nav-icon" aria-hidden="true">⌂</span>نظرة عامة</Link>
+          <Link className={`admin-nav-link${location.pathname === '/admin' ? ' is-active' : ''}`} aria-current={location.pathname === '/admin' ? 'page' : undefined} to="/admin" onClick={() => setMenuOpen(false)}><AdminNavIcon name="overview" />نظرة عامة</Link>
           <div className="admin-nav-heading">إدارة الكتالوج</div>
-          {CATALOG_AREAS.map((area) => <Link className={`admin-nav-link${location.pathname === area.path ? ' is-active' : ''}`} aria-current={location.pathname === area.path ? 'page' : undefined} key={area.path} to={area.path} onClick={() => setMenuOpen(false)}><span className="admin-nav-icon" aria-hidden="true">·</span>{area.label}</Link>)}
+          {CATALOG_AREAS.map((area) => <Link className={`admin-nav-link${location.pathname === area.path ? ' is-active' : ''}`} aria-current={location.pathname === area.path ? 'page' : undefined} key={area.path} to={area.path} onClick={() => setMenuOpen(false)}><AdminNavIcon name={area.icon as AdminIconName} />{area.label}</Link>)}
           <div className="admin-nav-heading">التشغيل</div>
-          {OPERATIONS_AREAS.map((area) => <Link className={`admin-nav-link${location.pathname === area.path ? ' is-active' : ''}`} aria-current={location.pathname === area.path ? 'page' : undefined} key={area.path} to={area.path} onClick={() => setMenuOpen(false)}><span className="admin-nav-icon" aria-hidden="true">·</span>{area.label}<small>M02</small></Link>)}
+          {OPERATIONS_AREAS.map((area) => <Link className={`admin-nav-link${location.pathname === area.path ? ' is-active' : ''}`} aria-current={location.pathname === area.path ? 'page' : undefined} key={area.path} to={area.path} onClick={() => setMenuOpen(false)}><AdminNavIcon name={area.icon as AdminIconName} />{area.label}</Link>)}
           <div className="admin-nav-heading">المنصة</div>
-          {FUTURE_AREAS.map((area) => <span className="admin-nav-link is-disabled" key={area.label} aria-disabled="true" title={`واجهة ${area.label} ضمن ${area.stage}`}><span className="admin-nav-icon" aria-hidden="true">·</span>{area.label}<small>{area.stage}</small></span>)}
+          {FUTURE_AREAS.map((area) => <span className="admin-nav-link is-disabled" key={area.label} aria-disabled="true" title={`واجهة ${area.label} ستتوفر في تحديث لاحق`}><AdminNavIcon name={area.icon as AdminIconName} />{area.label}<small>قريباً</small></span>)}
         </nav>
-        <div className="admin-sidebar-note">إدارة الكتالوج مرتبطة بقاعدة البيانات؛ تظهر الأقسام المؤجلة بوضوح حتى تجهيزها.</div>
+        <div className="admin-sidebar-note">الأقسام المؤجلة موضّحة بوضوح وستظهر عند جاهزيتها.</div>
       </aside>
       {menuOpen && <button type="button" className="admin-scrim" aria-label="إغلاق القائمة" onClick={() => setMenuOpen(false)} />}
       <div className="admin-main-column">

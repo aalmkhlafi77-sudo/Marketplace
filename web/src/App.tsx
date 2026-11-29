@@ -88,7 +88,7 @@ export default function App() {
       />
       <Route
         path="*"
-        element={<section className="site-container page-content"><h1>الصفحة غير موجودة</h1><p className="muted">قد يكون الرابط غير صحيح أو لم يعد متاحاً.</p><Link className="button" to="/">العودة للرئيسية</Link></section>}
+        element={<section className="site-container page-content not-found-page"><span className="not-found-code" dir="ltr">404</span><span className="eyebrow">لم نعثر على ما تبحث عنه</span><h1>هذه الصفحة غير متاحة</h1><p className="muted">قد يكون الرابط غير صحيح أو نُقل المحتوى إلى مكان آخر.</p><div className="btn-row"><Link className="button" to="/">العودة إلى الرئيسية</Link><Link className="button button-outline" to="/products">استكشاف المنتجات</Link></div></section>}
       />
     </Routes>
   );

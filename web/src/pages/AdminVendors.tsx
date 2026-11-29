@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { api } from '../api';
+import { formatNumber } from '../lib/catalog';
 
 type City = { id: string; name: string; slug: string };
 type Vendor = {
@@ -17,6 +18,7 @@ const storeStatusLabel: Record<string, string> = {
 
 export default function AdminVendors() {
   const [vendors, setVendors] = useState<Vendor[]>([]);
+  const [vendorQuery, setVendorQuery] = useState('');
   const [cities, setCities] = useState<City[]>([]);
   const [form, setForm] = useState<VendorForm>(freshForm());
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -91,6 +93,9 @@ export default function AdminVendors() {
     } catch (cause) { setError((cause as Error).message || 'تعذر الحذف؛ قد تكون هناك سجلات مرتبطة.'); }
   }
 
+  const normalizedQuery = vendorQuery.trim().toLocaleLowerCase();
+  const visibleVendors = vendors.filter((vendor) => [vendor.displayName, vendor.email, vendor.store.name, vendor.store.slug, vendor.store.cityName ?? ''].some((value) => value.toLocaleLowerCase().includes(normalizedQuery)));
+
   return <div className="admin-vendors-page">
     <div className="admin-page-intro"><div><span className="eyebrow">إدارة المنصة</span><h1>البائعون والمتاجر</h1><p>إدارة الحسابات والمتاجر الأساسية باستخدام نواة البائعين الحالية، دون إنشاء نظام موازٍ.</p></div></div>
     {error && <p className="error" role="alert">{error}</p>}{notice && <p className="success" role="status">{notice}</p>}
@@ -112,8 +117,9 @@ export default function AdminVendors() {
         <button className="button" type="submit" disabled={saving}>{saving ? 'جارٍ الحفظ…' : editingId ? 'حفظ التعديلات' : 'إنشاء البائع والمتجر'}</button>
         {!editingId && <p className="muted small">يُنشأ المتجر بحالة «بانتظار الاعتماد». بعد الاعتماد، فعّله من الجدول ليظهر مؤهلاً للاستخدام والنشر في نموذج المنتج.</p>}
       </form>
-      <section className="admin-vendor-list"><div className="section-heading"><h2>البائعون المسجلون</h2><span className="muted small">{loading ? 'جارٍ التحميل…' : `${vendors.length} بائع`}</span></div>
-        {loading ? <p role="status">جارٍ تحميل السجلات…</p> : vendors.length === 0 ? <div className="empty-state compact-empty"><strong>لا يوجد بائعون بعد</strong><p>أنشئ حساب بائع ومتجراً من النموذج.</p></div> : <div className="admin-vendor-table-wrap"><table className="table admin-vendor-table"><thead><tr><th>البائع</th><th>المتجر</th><th>المدينة والتواصل</th><th>الحالات</th><th>إجراءات</th></tr></thead><tbody>{vendors.map((vendor) => <tr key={vendor.id}>
+      <section className="admin-vendor-list"><div className="section-heading"><div><span className="eyebrow">شبكة السوق</span><h2>البائعون والمتاجر</h2></div><span className="admin-count-pill">{loading ? '…' : `${formatNumber(visibleVendors.length)} من ${formatNumber(vendors.length)}`}</span></div>
+        <label className="admin-list-filter"><span className="sr-only">ابحث عن بائع أو متجر</span><span aria-hidden="true">⌕</span><input type="search" value={vendorQuery} onChange={(event) => setVendorQuery(event.target.value)} placeholder="ابحث بالاسم أو البريد أو المدينة" /></label>
+        {loading ? <div className="admin-list-skeleton" role="status" aria-label="جارٍ تحميل السجلات"><span /><span /><span /></div> : vendors.length === 0 ? <div className="empty-state compact-empty"><strong>لا يوجد بائعون بعد</strong><p>أنشئ حساب بائع ومتجراً ليظهر هنا.</p></div> : visibleVendors.length === 0 ? <div className="empty-state compact-empty"><strong>لا توجد نتائج مطابقة</strong><p>جرّب اسماً أو بريداً إلكترونياً مختلفاً.</p></div> : <div className="admin-vendor-table-wrap"><table className="table admin-vendor-table"><thead><tr><th>البائع</th><th>المتجر</th><th>المدينة والتواصل</th><th>الحالات</th><th>إجراءات</th></tr></thead><tbody>{visibleVendors.map((vendor) => <tr key={vendor.id}>
           <td><strong>{vendor.displayName}</strong><small dir="ltr">{vendor.email}</small>{vendor.status === 'disabled' && <small className="danger-text">حساب معطّل</small>}</td>
           <td><strong>{vendor.store.name}</strong><small dir="ltr">{vendor.store.slug}</small><small>{vendor.store.description || 'دون وصف'}</small></td>
           <td><span>{vendor.store.cityName ?? 'دون مدينة'}</span><small dir="ltr">{vendor.store.phone || '—'} · {vendor.store.whatsapp || '—'}</small></td>

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { buildInquiryUrl, type InquiryChannel, type InquiryContext } from '../lib/catalog';
+import { buildInquiryUrl, formatNumber, type InquiryChannel, type InquiryContext } from '../lib/catalog';
 
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
@@ -78,7 +78,7 @@ export default function InquiryDialog({
       <p className="muted small">سيتم فتح تطبيق أو موقع القناة المحددة. لا ينشئ الاستفسار طلباً ولا يحجز مخزوناً.</p>
       {types.length > 1 && <fieldset className="inquiry-channel-options"><legend>اختر قناة التواصل</legend>{types.map((type) => <label key={type}><input type="radio" name="inquiry-channel" value={type} checked={selectedType === type} onChange={() => setSelectedType(type)} />{label[type] ?? type}</label>)}</fieldset>}
       <label className="inquiry-note-label">أضف ملاحظة (اختياري)<textarea value={note} onChange={(event) => setNote(event.target.value.slice(0, 500))} maxLength={500} rows={4} placeholder="اكتب سؤالك أو تفاصيل اللون والمقاس المطلوب" /></label>
-      <small className="field-help">{note.length}/500 حرفاً · سيتم تضمين رابط المنتج والاختيار الحالي.</small>
+      <small className="field-help">{formatNumber(note.length)}/{formatNumber(500)} حرفاً · سيتم تضمين رابط المنتج والاختيار الحالي.</small>
       <details className="inquiry-effects">
         <summary>تفضيلات المؤثرات الاختيارية</summary>
         <label><input type="checkbox" checked={soundEnabled} onChange={(event) => setSoundEnabled(event.target.checked)} /> صوت خفيف عند المتابعة</label>

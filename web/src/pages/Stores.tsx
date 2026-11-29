@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { api } from '../api';
+import { formatNumber } from '../lib/catalog';
 
 interface CityOption {
   id: string;
@@ -31,6 +32,7 @@ export default function Stores() {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [retryCount, setRetryCount] = useState(0);
   const q = params.get('q') ?? '';
   const city = params.get('city') ?? '';
   const page = Math.max(1, Number(params.get('page') ?? 1) || 1);
@@ -56,10 +58,10 @@ export default function Stores() {
         setTotal(result.total);
         setError(null);
       })
-      .catch((cause: Error) => active && setError(cause.message))
+      .catch(() => active && setError('تعذر تحميل المتاجر الآن. حاول مرة أخرى.'))
       .finally(() => active && setLoading(false));
     return () => { active = false; };
-  }, [q, city, page]);
+  }, [q, city, page, retryCount]);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -98,11 +100,11 @@ export default function Stores() {
         <button className="button" type="submit">بحث</button>
         {(q || city) && <button className="button button-outline" type="button" onClick={() => setParams(new URLSearchParams())}>مسح</button>}
       </form>
-      {error && <p className="error" role="alert">تعذر تحميل المتاجر: {error}</p>}
-      {loading && <p className="loading-line" role="status">جارٍ تحميل المتاجر…</p>}
-      {!loading && !error && <p className="results-count" aria-live="polite">{total.toLocaleString('ar')} متجر</p>}
-      {!loading && !error && stores.length === 0 && <div className="empty-state"><strong>لا توجد متاجر مطابقة</strong><p>جرّب كلمة بحث أو مدينة أخرى.</p></div>}
-      <div className="store-directory-grid">
+      {error && <div className="state-panel state-error" role="alert"><div><strong>تعذر عرض المتاجر</strong><p>{error}</p></div><button className="button button-outline" type="button" onClick={() => setRetryCount((count) => count + 1)}>إعادة المحاولة</button></div>}
+      {loading && <div className="store-skeleton-grid" role="status" aria-label="جارٍ تحميل المتاجر">{Array.from({ length: 4 }, (_, index) => <span key={index} />)}</div>}
+      {!loading && !error && <p className="results-count" aria-live="polite">{formatNumber(total)} متجر</p>}
+      {!loading && !error && stores.length === 0 && <div className="empty-state"><span className="empty-mark" aria-hidden="true">⌖</span><strong>لا توجد متاجر مطابقة</strong><p>جرّب كلمة بحث مختلفة أو اختر مدينة أخرى.</p></div>}
+      {!loading && !error && <div className="store-directory-grid">
         {stores.map((store) => (
           <article className="store-directory-card" key={store.id}>
             <span className="store-initial" aria-hidden="true">{store.name.slice(0, 1)}</span>
@@ -114,8 +116,8 @@ export default function Stores() {
             </div>
           </article>
         ))}
-      </div>
-      {pages > 1 && <div className="btn-row pager"><button className="btn ghost" disabled={page <= 1} onClick={() => changePage(page - 1)}>السابق</button><span className="muted small">صفحة {page} من {pages}</span><button className="btn ghost" disabled={page >= pages} onClick={() => changePage(page + 1)}>التالي</button></div>}
+      </div>}
+      {pages > 1 && <div className="btn-row pager"><button className="btn ghost" disabled={page <= 1} onClick={() => changePage(page - 1)}>السابق</button><span className="muted small">صفحة {formatNumber(page)} من {formatNumber(pages)}</span><button className="btn ghost" disabled={page >= pages} onClick={() => changePage(page + 1)}>التالي</button></div>}
     </section>
   );
 }

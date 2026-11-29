@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router';
 import { api } from '../api';
 import ProductCard, { type ProductListItem } from '../components/ProductCard';
 import { flattenCategoryTree, type CategoryTreeItem } from '../lib/category-tree';
+import { formatNumber } from '../lib/catalog';
 
 interface Option {
   id: string;
@@ -26,6 +27,7 @@ export default function Browse() {
   const [attributes, setAttributes] = useState<AttributeOption[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [retryCount, setRetryCount] = useState(0);
 
   const q = params.get('q') ?? '';
   const category = params.get('category') ?? '';
@@ -84,12 +86,12 @@ export default function Browse() {
         setTotal(r.total);
         setError(null);
       })
-      .catch((e: Error) => alive && setError(e.message))
+      .catch(() => alive && setError('تعذر تحميل النتائج الآن. تحقق من الاتصال ثم أعد المحاولة.'))
       .finally(() => alive && setLoading(false));
     return () => {
       alive = false;
     };
-  }, [q, category, brand, attribute, city, color, size, min, max, page]);
+  }, [q, category, brand, attribute, city, color, size, min, max, page, retryCount]);
 
   function update(key: string, value: string) {
     const next = new URLSearchParams(params);
@@ -144,6 +146,7 @@ export default function Browse() {
           setParams(next);
         }}
       >
+        <div className="filters-heading"><span className="filters-title-icon" aria-hidden="true">⌕</span><span><strong>اعثر على ما تبحث عنه</strong><small>استخدم خياراً واحداً أو أكثر لتضييق النتائج</small></span></div>
         <input
           name="q"
           defaultValue={q}
@@ -216,9 +219,9 @@ export default function Browse() {
           <button className="text-button" type="button" onClick={() => setParams(new URLSearchParams())}>مسح الكل</button>
         </div>
       )}
-      {error && <p className="error" role="alert">{error}</p>}
-      {loading && <p className="loading-line" role="status">جارٍ تحميل المنتجات…</p>}
-      {!loading && !error && <p className="results-count" aria-live="polite">{total.toLocaleString('ar')} منتج</p>}
+      {error && <div className="state-panel state-error" role="alert"><div><strong>تعذر عرض المنتجات</strong><p>{error}</p></div><button className="button button-outline" type="button" onClick={() => setRetryCount((count) => count + 1)}>إعادة المحاولة</button></div>}
+      {loading && <div className="product-skeleton-grid browse-skeletons" role="status" aria-label="جارٍ تحميل المنتجات">{Array.from({ length: 8 }, (_, index) => <span key={index} />)}</div>}
+      {!loading && !error && <p className="results-count" aria-live="polite">{formatNumber(total)} منتج</p>}
       {!loading && !error && items.length === 0 && (
         <div className="empty-state">
           <strong>لا توجد نتائج مطابقة</strong>
@@ -227,11 +230,11 @@ export default function Browse() {
         </div>
       )}
 
-      <div className={`product-grid count-${Math.min(items.length, 4)}`}>
+      {!loading && !error && items.length > 0 && <div className={`product-grid count-${Math.min(items.length, 4)}`}>
         {items.map((item) => (
           <ProductCard key={item.slug} item={item} />
         ))}
-      </div>
+      </div>}
 
       {pages > 1 && (
         <div className="btn-row pager">
@@ -244,7 +247,7 @@ export default function Browse() {
             السابق
           </button>
           <span className="muted small">
-            صفحة {page} من {pages} · {total} منتج
+            صفحة {formatNumber(page)} من {formatNumber(pages)} · {formatNumber(total)} منتج
           </span>
           <button
             className="btn ghost"

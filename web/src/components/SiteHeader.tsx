@@ -120,9 +120,9 @@ export default function SiteHeader({
 
       <div className={`navigation-wrap${menuOpen ? ' is-open' : ''}`}>
         <nav id="primary-navigation" className="site-container primary-navigation" aria-label="التنقل الرئيسي">
-          <Link to="/" className={location.pathname === '/' ? 'is-current' : undefined}>الرئيسية</Link>
-          <Link to="/products" className={location.pathname.startsWith('/products') ? 'is-current' : undefined}>المنتجات</Link>
-          <Link to="/stores" className={location.pathname.startsWith('/stores') ? 'is-current' : undefined}>المتاجر</Link>
+          <Link to="/" className={location.pathname === '/' ? 'is-current' : undefined} aria-current={location.pathname === '/' ? 'page' : undefined}>الرئيسية</Link>
+          <Link to="/products" className={location.pathname.startsWith('/products') ? 'is-current' : undefined} aria-current={location.pathname.startsWith('/products') ? 'page' : undefined}>المنتجات</Link>
+          <Link to="/stores" className={location.pathname.startsWith('/stores') ? 'is-current' : undefined} aria-current={location.pathname.startsWith('/stores') ? 'page' : undefined}>المتاجر</Link>
           {roots.length > 0 ? (
             <details className="category-menu">
               <summary>التصنيفات</summary>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { api } from '../api';
+import { formatNumber } from '../lib/catalog';
 
 interface AdminSnapshot {
   categories: number;
@@ -27,26 +28,26 @@ export default function AdminHome() {
       .then(([categories, products, stores, vendors, cities]) => {
         if (active) setSnapshot({ categories: categories.categories.length, products: products.total, stores: stores.stores.length, vendors: vendors.vendors.length, cities: cities.cities.length });
       })
-      .catch((cause: Error) => active && setError(cause.message || 'تعذر تحميل بيانات الإدارة.'));
+      .catch(() => active && setError('تعذر تحميل ملخص الإدارة. تحقق من الاتصال ثم حاول مرة أخرى.'));
     return () => { active = false; };
   }, [reload]);
 
   const stats = [
-    { label: 'التصنيفات المسجلة', value: snapshot?.categories, detail: 'من قاعدة بيانات الكتالوج' },
-    { label: 'المنتجات المسجلة', value: snapshot?.products, detail: 'مسودات ومنشورات وأرشيف' },
-    { label: 'المتاجر المسجلة', value: snapshot?.stores, detail: 'تتضمن حالات المتاجر المختلفة' },
-    { label: 'البائعون المسجلون', value: snapshot?.vendors, detail: 'حسابات مرتبطة بمتاجر موجودة' },
-    { label: 'المدن المسجلة', value: snapshot?.cities, detail: 'من قائمة المدن الحالية' },
+    { label: 'التصنيفات', value: snapshot?.categories, detail: 'تنظّم رحلة التصفح', icon: '⌘' },
+    { label: 'المنتجات', value: snapshot?.products, detail: 'مسودات ومنشورات وأرشيف', icon: '◇' },
+    { label: 'المتاجر', value: snapshot?.stores, detail: 'حضور التجار في السوق', icon: '▤' },
+    { label: 'البائعون', value: snapshot?.vendors, detail: 'حسابات مرتبطة بمتاجر', icon: '♙' },
+    { label: 'المدن', value: snapshot?.cities, detail: 'مواقع المتاجر المسجلة', icon: '⌖' },
   ];
 
   return (
     <div className="admin-dashboard">
-      <div className="admin-page-intro"><div><span className="eyebrow">مساحة الإدارة</span><h1>نظرة عامة</h1><p>ملخص مباشر لبيانات الكتالوج والمتاجر والمدن من قاعدة البيانات.</p></div></div>
+      <div className="admin-page-intro"><div><span className="eyebrow">مركز التحكم</span><h1>نظرة عامة على السوق</h1><p>متابعة سريعة لأهم سجلات المتاجر والكتالوج.</p></div><Link className="button" to="/admin/products">إضافة منتج جديد <span aria-hidden="true">＋</span></Link></div>
       {error && <div className="error" role="alert"><strong>تعذر قراءة بيانات الإدارة</strong><p>{error}</p><button className="button button-outline" onClick={() => setReload((value) => value + 1)}>إعادة المحاولة</button></div>}
-      <div className="admin-stat-grid" aria-label="ملخص من قاعدة البيانات">
-        {stats.map((stat) => <article className="admin-stat-card" key={stat.label}><span>{stat.label}</span><strong>{stat.value === undefined ? '—' : stat.value.toLocaleString('ar')}</strong><small>{stat.value === undefined ? 'جارٍ جلب البيانات المصرح بها…' : stat.detail}</small></article>)}
+      <div className="admin-stat-grid" aria-label="ملخص السوق" aria-live="polite">
+        {stats.map((stat) => <article className="admin-stat-card" key={stat.label}><span className="admin-stat-icon" aria-hidden="true">{stat.icon}</span><div className="admin-stat-copy"><span>{stat.label}</span><strong>{stat.value === undefined ? '—' : formatNumber(stat.value)}</strong><small>{stat.value === undefined ? 'جارٍ تحميل الملخص…' : stat.detail}</small></div></article>)}
       </div>
-      <section className="admin-workspace-card"><div><span className="eyebrow">مساحة العمل</span><h2>إدارة كتالوج السوق</h2><p>تحكم في المنتجات والتصنيفات والعلامات والسمات والوحدات؛ التغييرات محفوظة في PostgreSQL.</p></div><div className="admin-shortcuts"><Link className="button" to="/admin/products">إدارة المنتجات</Link><Link className="button button-outline" to="/admin/vendors">البائعون والمتاجر</Link><Link className="button button-outline" to="/admin/categories">التصنيفات</Link><Link className="button button-outline" to="/products">عرض الكتالوج العام</Link></div></section>
+      <section className="admin-workspace-card"><div className="admin-workspace-copy"><span className="eyebrow">مساحة العمل</span><h2>كل أدوات السوق في مكان واحد</h2><p>إدارة المنتجات والمتاجر والتصنيفات من مساحة موحّدة وواضحة.</p></div><div className="admin-shortcuts"><Link className="button" to="/admin/products">إدارة المنتجات <span aria-hidden="true">←</span></Link><Link className="button button-outline" to="/admin/vendors">البائعون والمتاجر</Link><Link className="button button-outline" to="/admin/categories">التصنيفات</Link><Link className="button button-outline" to="/products">معاينة السوق</Link></div></section>
     </div>
   );
 }

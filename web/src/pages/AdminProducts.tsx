@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import { Link } from 'react-router';
 import { api, RequestError } from '../api';
 import { majorToMinor, minorToMajor, slugFromTitle } from '../lib/product-input';
+import { formatNumber } from '../lib/catalog';
 
 interface Lookup { id: string; name: string; slug: string; imagePath?: string | null; logoPath?: string | null; symbol?: string }
 interface AttributeLookup extends Lookup { valueType: 'text' | 'number' | 'boolean' | 'select'; options: string[] }
@@ -52,6 +53,7 @@ export default function AdminProducts() {
   const [brandFilter, setBrandFilter] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
@@ -144,7 +146,7 @@ export default function AdminProducts() {
       const result = await api<{ product: { id: string } }>(selectedId ? 'PATCH' : 'POST', selectedId ? `/api/admin/products/${selectedId}` : '/api/admin/products', payload);
       const id = selectedId ?? result.product.id;
       setSelectedId(id);
-      setNotice('تم حفظ المنتج ومتغيراته في قاعدة البيانات.');
+      setNotice('تم حفظ بيانات المنتج والخيارات بنجاح.');
       await loadProduct(id);
       setReload((value) => value + 1);
     } catch (cause) {
@@ -173,10 +175,18 @@ export default function AdminProducts() {
 
   async function uploadProductImage(file?: File) {
     if (!selectedId || !file) return;
+    setUploadingImage(true);
+    setError(null);
+    setNotice(null);
     try {
       await uploadFile(`/api/admin/products/${selectedId}/images`, file);
-      setNotice('تم رفع الصورة إلى معرض المنتج.'); await loadProduct(selectedId);
-    } catch (cause) { setError((cause as Error).message || 'تعذر رفع الصورة.'); }
+      setNotice('تمت إضافة الصورة إلى المعرض.');
+      await loadProduct(selectedId);
+    } catch {
+      setError('تعذر رفع الصورة. تحقق من نوع الملف وحجمه ثم حاول مرة أخرى.');
+    } finally {
+      setUploadingImage(false);
+    }
   }
 
   async function deleteImage(imageId: string) {
@@ -187,10 +197,11 @@ export default function AdminProducts() {
 
   return (
     <div className="admin-products-page">
-      <div className="admin-page-intro"><div><span className="eyebrow">إدارة الكتالوج</span><h1>المنتجات</h1><p>إدارة المنتجات والمتغيرات والصور والنشر من قاعدة البيانات الفعلية.</p></div><Link className="button button-outline" to="/products">عرض السوق</Link></div>
+      <div className="admin-page-intro"><div><span className="eyebrow">إدارة الكتالوج</span><h1>المنتجات</h1><p>إدارة المنتجات والخيارات والصور وحالات النشر من مكان واحد.</p></div><Link className="button button-outline" to="/products">عرض السوق</Link></div>
       {error && <p className="error" role="alert">{error}</p>}{notice && <p className="success" role="status">{notice}</p>}
       <div className="admin-product-workspace">
         <section className="admin-product-list" aria-label="قائمة المنتجات">
+          <div className="admin-list-heading"><div><span className="eyebrow">كتالوج السوق</span><h2>قائمة المنتجات</h2><p>اختر منتجاً لعرض بياناته وتحديثها.</p></div><span className="admin-count-pill">{loading ? '…' : `${formatNumber(rows.length)} منتج`}</span></div>
           <div className="admin-product-toolbar">
             <form className="admin-search" onSubmit={(event) => { event.preventDefault(); setAppliedQuery(query.trim()); }}>
               <label className="sr-only" htmlFor="admin-product-search">ابحث عن منتج</label><input id="admin-product-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="بحث بالاسم أو الرابط" />
@@ -200,13 +211,13 @@ export default function AdminProducts() {
             <select aria-label="فلترة العلامة التجارية" value={brandFilter} onChange={(event) => setBrandFilter(event.target.value)}><option value="">كل العلامات</option>{brands.map((brand) => <option key={brand.id} value={brand.id}>{brand.name}</option>)}</select>
             <button className="button" type="button" onClick={() => { setSelectedId(null); setForm(newProduct()); setActiveTab('details'); setError(null); setNotice(null); }}>منتج جديد</button>
           </div>
-          {loading ? <p role="status">جارٍ تحميل المنتجات…</p> : rows.length === 0 ? <div className="empty-state compact-empty"><strong>لا توجد منتجات مطابقة</strong><p>غيّر البحث أو أضف منتجاً جديداً.</p></div> : <div className="admin-product-table-wrap"><table className="table admin-product-table"><thead><tr><th>المنتج</th><th>النوع</th><th>التصنيف / العلامة</th><th>الحالة</th></tr></thead><tbody>{rows.map((row) => <tr key={row.id} className={selectedId === row.id ? 'selected' : ''}><td><button className="admin-product-select" type="button" onClick={() => void loadProduct(row.id)}><strong>{row.title}</strong><small dir="ltr">{row.slug}</small></button></td><td>{row.productType === 'variable' ? 'متغير' : 'بسيط'}</td><td>{row.categoryName ?? '—'}{row.brandName ? ` · ${row.brandName}` : ''}</td><td>{row.editorialStatus === 'published' ? 'منشور' : row.editorialStatus === 'archived' ? 'مؤرشف' : 'مسودة'}</td></tr>)}</tbody></table></div>}
+          {loading ? <div className="admin-list-skeleton" role="status" aria-label="جارٍ تحميل المنتجات"><span /><span /><span /><span /></div> : rows.length === 0 ? <div className="empty-state compact-empty"><strong>لا توجد منتجات مطابقة</strong><p>غيّر البحث أو أضف منتجاً جديداً.</p></div> : <div className="admin-product-table-wrap"><table className="table admin-product-table"><thead><tr><th>المنتج</th><th>النوع</th><th>التصنيف / العلامة</th><th>الحالة</th></tr></thead><tbody>{rows.map((row) => <tr key={row.id} className={selectedId === row.id ? 'selected' : ''}><td><button className="admin-product-select" type="button" onClick={() => void loadProduct(row.id)}><strong>{row.title}</strong><small dir="ltr">{row.slug}</small></button></td><td>{row.productType === 'variable' ? 'متغير' : 'بسيط'}</td><td>{row.categoryName ?? '—'}{row.brandName ? ` · ${row.brandName}` : ''}</td><td>{row.editorialStatus === 'published' ? 'منشور' : row.editorialStatus === 'archived' ? 'مؤرشف' : 'مسودة'}</td></tr>)}</tbody></table></div>}
         </section>
 
         <form className="admin-product-form" onSubmit={(event) => void save(event)}>
-          <div className="admin-form-heading"><div><span className="eyebrow">{selectedId ? 'تحرير سجل قاعدة البيانات' : 'إنشاء سجل جديد'}</span><h2>{selectedId ? form.title || 'تعديل المنتج' : 'منتج جديد'}</h2></div>{selectedId && form.slug && form.editorialStatus === 'published' && <Link className="text-button" to={`/products/${form.slug}`} target="_blank">فتح الصفحة العامة ↗</Link>}</div>
+          <div className="admin-form-heading"><div><span className="eyebrow">{selectedId ? 'تحديث بيانات المنتج' : 'إنشاء سجل جديد'}</span><h2>{selectedId ? form.title || 'تعديل المنتج' : 'منتج جديد'}</h2></div>{selectedId && form.slug && form.editorialStatus === 'published' && <Link className="text-button" to={`/products/${form.slug}`} target="_blank">فتح الصفحة العامة ↗</Link>}</div>
           <div className="admin-form-tabs" role="tablist" aria-label="أقسام بيانات المنتج">
-            {[['details', 'البيانات الأساسية'], ['options', 'المتغيرات والسمات'], ['media', 'الصور']].map(([tab, label]) => <button key={tab} type="button" role="tab" aria-selected={activeTab === tab} className={activeTab === tab ? 'is-active' : ''} onClick={() => setActiveTab(tab as 'details' | 'options' | 'media')}>{label}</button>)}
+            {[['details', 'البيانات الأساسية', '◇'], ['options', 'المتغيرات والسمات', '⌘'], ['media', 'الصور', '▧']].map(([tab, label, icon]) => <button key={tab} type="button" role="tab" aria-selected={activeTab === tab} className={activeTab === tab ? 'is-active' : ''} onClick={() => setActiveTab(tab as 'details' | 'options' | 'media')}><span className="admin-tab-icon" aria-hidden="true">{icon}</span><span>{label}</span></button>)}
           </div>
           {activeTab === 'details' && <>
             <div className="admin-form-grid">
@@ -235,17 +246,23 @@ export default function AdminProducts() {
                 {availabilityMode === 'quantity' && <label>المخزون الأولي<input required type="number" min="0" step="1" value={variant.stockOnHand} onChange={(event) => updateVariant(index, 'stockOnHand', event.target.value)} /></label>}
                 {form.productType === 'variable' && form.variants.length > 2 && <button className="button button-danger" type="button" onClick={() => updateForm('variants', form.variants.filter((_, i) => i !== index))}>حذف المتغير</button>}
               </div>)}
-              <p className="muted small">يُعرض السعر بنطاق المتغيرات عند إظهاره. إخفاء السعر لا يغيّر قاعدة البيانات ولا ينشئ عملية بيع.</p>
+              <p className="muted small">يُعرض السعر بنطاق المتغيرات عند إظهاره. إخفاء السعر يغيّر طريقة عرضه للمتسوقين فقط.</p>
             </section>
             {attributes.length > 0 ? <section className="admin-attribute-editor"><h3>السمات والقيم</h3><div className="admin-form-grid">{attributes.map((attribute) => <label key={attribute.id}>{attribute.name}
               {attribute.valueType === 'select' ? <select value={form.attributeValues[attribute.id] ?? ''} onChange={(event) => updateForm('attributeValues', { ...form.attributeValues, [attribute.id]: event.target.value })}><option value="">—</option>{attribute.options.map((value) => <option key={value} value={value}>{value}</option>)}</select>
                 : attribute.valueType === 'boolean' ? <select value={form.attributeValues[attribute.id] ?? ''} onChange={(event) => updateForm('attributeValues', { ...form.attributeValues, [attribute.id]: event.target.value })}><option value="">—</option><option value="true">نعم</option><option value="false">لا</option></select>
                 : <input type={attribute.valueType === 'number' ? 'number' : 'text'} value={form.attributeValues[attribute.id] ?? ''} onChange={(event) => updateForm('attributeValues', { ...form.attributeValues, [attribute.id]: event.target.value })} />}</label>)}</div></section> : <p className="muted">أنشئ سمات من صفحة إدارة السمات لتظهر هنا.</p>}
           </>}
-          {activeTab === 'media' && (selectedId ? <section className="admin-media-editor"><div className="section-heading"><div><h3>معرض الصور</h3><p className="muted small">PNG أو JPEG أو WebP، حتى 5 ميغابايت للصورة (8 صور كحد أقصى).</p></div><label className="button button-outline file-button">رفع صورة<input type="file" accept="image/png,image/jpeg,image/webp" disabled={form.images.length >= 8} onChange={(event) => { void uploadProductImage(event.target.files?.[0]); event.currentTarget.value = ''; }} /></label></div>
-            <div className="admin-media-grid">{form.images.map((image) => <figure key={image.id}><img src={`/${image.path}`} alt="" /><button className="button button-danger" type="button" onClick={() => void deleteImage(image.id)}>حذف</button></figure>)}</div>
-            {form.images.length === 0 && <p className="muted">لا توجد صور مضافة.</p>}
-          </section> : <div className="empty-state"><strong>احفظ المنتج أولاً</strong><p>بعد إنشاء سجل المنتج، يمكنك رفع الصورة الرئيسية وبقية صور المعرض هنا.</p><button className="button button-outline" type="button" onClick={() => setActiveTab('details')}>إكمال البيانات الأساسية</button></div>)}
+          {activeTab === 'media' && (selectedId ? <section className="admin-media-editor"><div className="section-heading"><div><h3>معرض صور المنتج</h3><p className="muted small">حتى 8 صور بصيغ PNG أو JPEG أو WebP، بحد أقصى 5 ميغابايت للصورة.</p></div><span className="media-count">{formatNumber(form.images.length)} / 8 صور</span></div>
+            <label className={`media-upload-zone${uploadingImage || form.images.length >= 8 ? ' is-disabled' : ''}`}>
+              <input type="file" accept="image/png,image/jpeg,image/webp" disabled={uploadingImage || form.images.length >= 8} onChange={(event) => { void uploadProductImage(event.target.files?.[0]); event.currentTarget.value = ''; }} />
+              <span className="media-upload-icon" aria-hidden="true">↑</span>
+              <strong>{uploadingImage ? 'جارٍ رفع الصورة…' : form.images.length >= 8 ? 'اكتمل عدد الصور المسموح' : 'اختر صورة لإضافتها إلى المعرض'}</strong>
+              <small>{uploadingImage ? 'يرجى الانتظار حتى يكتمل الرفع.' : 'اضغط هنا لاختيار صورة من جهازك'}</small>
+            </label>
+            <div className="admin-media-grid">{form.images.map((image, index) => <figure key={image.id}><img src={`/${image.path}`} alt={`صورة المنتج ${formatNumber(index + 1)}`} /><figcaption>الصورة {formatNumber(index + 1)}</figcaption><button className="button button-danger" type="button" onClick={() => void deleteImage(image.id)}>حذف الصورة</button></figure>)}</div>
+            {form.images.length === 0 && <p className="muted media-empty-note">لم تُضف صور بعد. ابدأ برفع الصورة الرئيسية للمنتج.</p>}
+          </section> : <div className="empty-state"><strong>احفظ المنتج أولاً</strong><p>بعد إنشاء المنتج، يمكنك إضافة صورته الرئيسية وبقية صور المعرض هنا.</p><button className="button button-outline" type="button" onClick={() => setActiveTab('details')}>إكمال البيانات الأساسية</button></div>)}
           <div className="btn-row admin-product-actions"><button className="button" type="submit" disabled={saving}>{saving ? 'جارٍ الحفظ…' : 'حفظ المنتج'}</button>{selectedId && form.editorialStatus === 'draft' && <button className="button button-outline" type="button" onClick={() => void setEditorialStatus('published')}>نشر</button>}{selectedId && form.editorialStatus === 'published' && <button className="button button-outline" type="button" onClick={() => void setEditorialStatus('archived')}>أرشفة</button>}{selectedId && form.editorialStatus === 'archived' && <><button className="button button-outline" type="button" onClick={() => void setEditorialStatus('published')}>استعادة ونشر</button><button className="button button-danger" type="button" onClick={() => void deleteProduct()}>حذف نهائي</button></>}</div>
           {selectedId && <p className="muted small">النشر والأرشفة يغيّران الحالة فقط ولا يحفظان تعديلات النموذج؛ اضغط «حفظ المنتج» أولاً. الأرشفة لا تتطلب استبدال المتغيرات.</p>}
         </form>

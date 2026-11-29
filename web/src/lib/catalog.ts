@@ -4,13 +4,19 @@ const DECIMALS: Record<string, number> = {
   KWD: 3, BHD: 3, OMR: 3, SAR: 2, AED: 2, QAR: 2, JOD: 2, EGP: 2, USD: 2, EUR: 2,
 };
 
+const NUMBER_LOCALE = 'ar-SA-u-nu-latn';
+
+export function formatNumber(value: number, options: Intl.NumberFormatOptions = {}): string {
+  return new Intl.NumberFormat(NUMBER_LOCALE, options).format(value);
+}
+
 export function formatMinor(value: number, currency: string | null): string {
   const decimals = DECIMALS[currency ?? 'SAR'] ?? 2;
   const amount = value / 10 ** decimals;
   if (currency && DECIMALS[currency]) {
-    return new Intl.NumberFormat('ar-SA', { style: 'currency', currency, currencyDisplay: 'symbol', minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(amount);
+    return new Intl.NumberFormat(NUMBER_LOCALE, { style: 'currency', currency, currencyDisplay: 'symbol', minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(amount);
   }
-  return new Intl.NumberFormat('ar-SA', { minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(amount);
+  return new Intl.NumberFormat(NUMBER_LOCALE, { minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(amount);
 }
 
 export interface InquiryChannel { type: string; value: string }

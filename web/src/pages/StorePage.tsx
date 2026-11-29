@@ -29,6 +29,7 @@ export default function StorePage() {
   const [items, setItems] = useState<ProductListItem[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
     let alive = true;
@@ -45,26 +46,25 @@ export default function StorePage() {
         setStore(s.store);
         setItems(p.items);
       })
-      .catch((e: Error) => alive && setError(e.message))
+      .catch(() => alive && setError('تعذر تحميل صفحة المتجر الآن. تحقق من الاتصال ثم حاول مرة أخرى.'))
       .finally(() => alive && setLoading(false));
     return () => {
       alive = false;
     };
-  }, [slug]);
+  }, [slug, retryCount]);
 
   if (error) {
     return (
-      <section>
-        <h1>المتجر غير موجود</h1>
-        <p className="error">{error}</p>
-        <Link to="/products">العودة إلى التصفح</Link>
+      <section className="state-page">
+        <nav className="breadcrumbs" aria-label="مسار التنقل"><Link to="/">الرئيسية</Link><span aria-hidden="true">/</span><Link to="/stores">المتاجر</Link></nav>
+        <div className="state-panel state-error" role="alert"><div><span className="empty-mark" aria-hidden="true">!</span><h1>تعذر فتح صفحة المتجر</h1><p>{error}</p></div><button className="button button-outline" type="button" onClick={() => setRetryCount((count) => count + 1)}>إعادة المحاولة</button></div>
       </section>
     );
   }
   if (loading || !store) {
     return (
-      <section>
-        <p className="muted">جارٍ التحميل…</p>
+      <section className="store-page-skeleton" role="status" aria-label="جارٍ تحميل صفحة المتجر">
+        <span className="skeleton skeleton-breadcrumb" /><span className="skeleton skeleton-store-banner" /><span className="skeleton skeleton-title" /><div className="product-skeleton-grid"><span /><span /><span /><span /></div>
       </section>
     );
   }

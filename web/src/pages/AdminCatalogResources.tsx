@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { api, RequestError } from '../api';
 import { descendantCategoryIds, flattenCategoryTree } from '../lib/category-tree';
+import { formatNumber } from '../lib/catalog';
 
 type CatalogKind = 'categories' | 'brands' | 'attributes' | 'units';
 type SharedRow = { id: string; name: string; slug: string };
@@ -75,6 +76,7 @@ export default function AdminCatalogResources({ kind }: { kind: CatalogKind }) {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
+  const [resourceQuery, setResourceQuery] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -116,7 +118,7 @@ export default function AdminCatalogResources({ kind }: { kind: CatalogKind }) {
       const method = editingId ? 'PATCH' : 'POST';
       await api(method, editingId ? `${current.endpoint}/${editingId}` : current.endpoint, toPayload(kind, form));
       resetForm();
-      setNotice(`تم حفظ ${current.singular} في قاعدة البيانات.`);
+      setNotice(`تم حفظ ${current.singular} بنجاح.`);
       setReload((value) => value + 1);
     } catch (cause) {
       setError(cause instanceof RequestError ? cause.message : (cause as Error).message || 'تعذر حفظ التغييرات.');
@@ -144,7 +146,7 @@ export default function AdminCatalogResources({ kind }: { kind: CatalogKind }) {
     const suffix = kind === 'categories' ? 'image' : 'logo';
     try {
       await uploadImage(`${current.endpoint}/${row.id}/${suffix}`, file);
-      setNotice('تم رفع الصورة وحفظ مسارها في قاعدة البيانات.');
+      setNotice('تم رفع الصورة وربطها بنجاح.');
       setReload((value) => value + 1);
     } catch (cause) {
       setError((cause as Error).message || 'تعذر رفع الصورة.');
@@ -165,14 +167,14 @@ export default function AdminCatalogResources({ kind }: { kind: CatalogKind }) {
 
   const categoryOptions = flattenCategoryTree(categories);
   const blockedParentIds = editingId ? descendantCategoryIds(categories, editingId) : new Set<string>();
-  const displayedRows = kind === 'categories'
+  const displayedRows = (kind === 'categories'
     ? flattenCategoryTree(rows as CategoryRow[])
-    : rows;
+    : rows).filter((row) => [row.name, row.slug, kind === 'units' ? (row as UnitRow).symbol : '', kind === 'attributes' ? (row as AttributeRow).valueType : ''].some((value) => value.toLocaleLowerCase().includes(resourceQuery.trim().toLocaleLowerCase())));
 
   return (
     <div className="admin-catalog-page">
       <div className="admin-page-intro">
-        <div><span className="eyebrow">إدارة الكتالوج</span><h1>{current.label}</h1><p>تُحفظ التغييرات في قاعدة البيانات وتظهر في نماذج المنتجات العامة والإدارية.</p></div>
+        <div><span className="eyebrow">إدارة الكتالوج</span><h1>{current.label}</h1><p>تظهر التغييرات مباشرة في السوق ونماذج إدارة المنتجات.</p></div>
         <Link className="button button-outline" to="/admin/products">إدارة المنتجات</Link>
       </div>
       {error && <p className="error" role="alert">{error}</p>}
@@ -195,8 +197,9 @@ export default function AdminCatalogResources({ kind }: { kind: CatalogKind }) {
           <div className="btn-row"><button className="button" type="submit" disabled={saving}>{saving ? 'جارٍ الحفظ…' : editingId ? 'حفظ التعديل' : 'إضافة'}</button>{editingId && <button className="button button-outline" type="button" onClick={resetForm}>إلغاء</button>}</div>
         </form>
         <section className="admin-resource-list" aria-label={`قائمة ${current.label}`}>
-          <div className="section-heading"><h2>{current.label}</h2><span className="muted small">{loading ? 'جارٍ التحميل…' : `${rows.length} عنصر`}</span></div>
-          {loading ? <p role="status">جارٍ تحميل البيانات…</p> : rows.length === 0 ? <div className="empty-state compact-empty"><strong>لا توجد عناصر بعد</strong><p>أضف أول عنصر من النموذج.</p></div> : displayedRows.map((row) => (
+          <div className="section-heading"><h2>{current.label}</h2><span className="admin-count-pill">{loading ? '…' : `${formatNumber(displayedRows.length)} من ${formatNumber(rows.length)}`}</span></div>
+          {rows.length > 0 && <label className="admin-list-filter"><span className="sr-only">ابحث في {current.label}</span><span aria-hidden="true">⌕</span><input type="search" value={resourceQuery} onChange={(event) => setResourceQuery(event.target.value)} placeholder={`ابحث في ${current.label}`} /></label>}
+          {loading ? <div className="admin-list-skeleton" role="status" aria-label="جارٍ تحميل البيانات"><span /><span /><span /></div> : rows.length === 0 ? <div className="empty-state compact-empty"><strong>لا توجد عناصر بعد</strong><p>أضف أول عنصر من النموذج.</p></div> : displayedRows.length === 0 ? <div className="empty-state compact-empty"><strong>لا توجد نتائج مطابقة</strong><p>جرّب كلمة أخرى.</p></div> : displayedRows.map((row) => (
             <article className="admin-resource-row" key={row.id}>
               <div className="admin-resource-primary">
                 {kind === 'categories' && (row as CategoryRow).imagePath ? <img className="admin-resource-thumb" src={`/${(row as CategoryRow).imagePath}`} alt="" /> : kind === 'brands' && (row as BrandRow).logoPath ? <img className="admin-resource-thumb" src={`/${(row as BrandRow).logoPath}`} alt="" /> : <span className="admin-resource-symbol" aria-hidden="true">{kind === 'categories' ? ((row as CategoryRow).icon || '◇') : row.name.slice(0, 1)}</span>}

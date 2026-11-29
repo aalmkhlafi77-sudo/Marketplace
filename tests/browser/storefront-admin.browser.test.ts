@@ -52,7 +52,14 @@ beforeAll(async () => {
   const apiAddress = await h.app.listen({ host: '127.0.0.1', port: 0 });
   apiTargetBefore = process.env.API_TARGET;
   process.env.API_TARGET = apiAddress;
-  vite = await createServer({ configFile: path.resolve('vite.config.ts'), server: { host: '127.0.0.1', port: 0, strictPort: false }, logLevel: 'error' });
+  const apiOrigin = new URL(apiAddress).origin;
+  vite = await createServer({ configFile: path.resolve('vite.config.ts'), server: {
+    host: '127.0.0.1', port: 0, strictPort: false,
+    proxy: {
+      '/api': { target: apiAddress, changeOrigin: true, configure: (proxy) => proxy.on('proxyReq', (request) => request.setHeader('origin', apiOrigin)) },
+      '/uploads': { target: apiAddress, changeOrigin: true },
+    },
+  }, logLevel: 'error' });
   await vite.listen();
   const webAddress = vite.httpServer?.address();
   if (!webAddress || typeof webAddress === 'string') throw new Error('Vite browser test server did not expose a TCP address');

@@ -90,7 +90,7 @@ describe('P2c — inventory adjust: atomicity, concurrency, idempotency', () => 
       adjust({ variantId, delta: 3 }, 'adj-key-2'),
     ]);
     expect(a.statusCode).toBe(200);
-    expect(b.statusCode).toBe(200);
+    expect(b.statusCode, JSON.stringify(b.json())).toBe(200);
 
     const after = await stock();
     expect(after.onHand).toBe(10); // both applied — neither overwrote the other
@@ -106,7 +106,7 @@ describe('P2c — inventory adjust: atomicity, concurrency, idempotency', () => 
       adjust(payload, 'same-key-race'),
     ]);
     expect(a.statusCode).toBe(200);
-    expect(b.statusCode).toBe(200);
+    expect(b.statusCode, JSON.stringify(b.json())).toBe(200);
     expect(a.json()).toEqual(b.json());
 
     const after = await stock();

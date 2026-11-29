@@ -195,7 +195,7 @@ describe('R3-2 actor-scoped idempotency', () => {
       createOrder(buyer1, body, 'r3-concurrent-replay'),
       createOrder(buyer1, body, 'r3-concurrent-replay'),
     ]);
-    expect([a.statusCode, b.statusCode].sort()).toEqual([200, 201]);
+    expect([a.statusCode, b.statusCode].sort(), JSON.stringify([a.json(), b.json()])).toEqual([200, 201]);
     expect(a.json().order.id).toBe(b.json().order.id);
     const rows = await h.app.db.execute(sql`
       SELECT COUNT(*) AS n FROM reservations

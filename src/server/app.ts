@@ -162,7 +162,12 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     }
     req.log.error(err);
     reply.code(500).send({
-      error: { code: 'INTERNAL', message: 'internal server error' },
+      error: {
+        code: 'INTERNAL',
+        message: config.env === 'test' && process.env.TEST_DB_DEBUG === 'true'
+          ? fastifyErr.message ?? 'unknown error'
+          : 'internal server error',
+      },
     });
   });
 

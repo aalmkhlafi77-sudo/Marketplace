@@ -256,7 +256,7 @@ describe('P3 — Money ledger (Journal × Posting × Account)', () => {
       url: '/api/admin/ledger/accounts',
       headers: { cookie: adminCookie },
     });
-    expect(balances.statusCode).toBe(200);
+    expect(balances.statusCode, JSON.stringify(balances.json())).toBe(200);
     const cash = balances
       .json()
       .accounts.find((a: { code: string }) => a.code === 'platform_cash');

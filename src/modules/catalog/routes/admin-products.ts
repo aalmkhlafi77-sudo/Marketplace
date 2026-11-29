@@ -142,8 +142,9 @@ async function assertReferences(app: FastifyInstance, input: { storeId?: string 
 }
 async function validateAttributes(app: FastifyInstance, values: Array<{ attributeId: string; value: string }>) {
   if (!values.length) return;
-  const rows = await app.db.select().from(catalogAttributes).where(inArray(catalogAttributes.id, values.map((value) => value.attributeId)));
-  if (rows.length !== values.length) throw badRequest('ATTRIBUTE_NOT_FOUND', 'one or more attributes are no longer available');
+  const attributeIds = [...new Set(values.map((value) => value.attributeId))];
+  const rows = await app.db.select().from(catalogAttributes).where(inArray(catalogAttributes.id, attributeIds));
+  if (rows.length !== attributeIds.length) throw badRequest('ATTRIBUTE_NOT_FOUND', 'one or more attributes are no longer available');
   for (const item of values) {
     const attribute = rows.find((row) => row.id === item.attributeId)!;
     const value = item.value.trim();

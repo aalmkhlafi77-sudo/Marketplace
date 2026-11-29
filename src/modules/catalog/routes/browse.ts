@@ -254,7 +254,7 @@ export function registerBrowseRoutes(app: FastifyInstance): void {
             : null,
         inquiry: {
           channels: r.storeChannels,
-          context: { productTitle: r.product.title, productSlug: r.product.slug },
+          context: { productTitle: r.product.title, productSlug: r.product.slug, storeName: r.storeName },
         },
       };
     });
@@ -371,6 +371,7 @@ export function registerBrowseRoutes(app: FastifyInstance): void {
         context: {
           productTitle: row.product.title,
           productSlug: row.product.slug,
+          storeName: row.store.name,
         },
       },
     };

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import InquiryDialog from './InquiryDialog';
 import { buildInquiryUrl, type InquiryChannel, type InquiryContext } from '../lib/catalog';
+import { useWhatsAppTemplate } from '../contexts/CustomizationContext';
 
 export default function InquiryAction({
   channels,
@@ -14,9 +15,10 @@ export default function InquiryAction({
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const whatsappTemplate = useWhatsAppTemplate();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(false);
-  const canInquire = Boolean(buildInquiryUrl(channels, context));
+  const canInquire = Boolean(buildInquiryUrl(channels, context, '', undefined, whatsappTemplate));
 
   useEffect(() => {
     if (open) {
@@ -33,7 +35,7 @@ export default function InquiryAction({
       <button ref={triggerRef} className={className} type="button" onClick={() => setOpen(true)}>
         {label}
       </button>
-      {open && <InquiryDialog open onClose={() => setOpen(false)} channels={channels} context={context} />}
+      {open && <InquiryDialog open onClose={() => setOpen(false)} channels={channels} context={context} whatsappTemplate={whatsappTemplate} />}
     </>
   );
 }

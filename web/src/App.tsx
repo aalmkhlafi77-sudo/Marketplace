@@ -17,6 +17,7 @@ import ProductPage from './pages/ProductPage';
 import Register from './pages/Register';
 import VendorRegister from './pages/VendorRegister';
 import Setup from './pages/Setup';
+import { CustomizationProvider, DEFAULT_WHATSAPP_TEMPLATE } from './contexts/CustomizationContext';
 import StorePage from './pages/StorePage';
 import Stores from './pages/Stores';
 
@@ -72,12 +73,14 @@ export default function App() {
   }, [setUser]);
   const location = useLocation();
   const isAdminArea = location.pathname.startsWith('/admin');
+  const [whatsappTemplate, setWhatsappTemplate] = useState(DEFAULT_WHATSAPP_TEMPLATE);
 
   useEffect(() => {
     let active = true;
-    api<{ customization: { tokens: { brand: string; brandDark: string; accent: string; surface: string; surfaceSoft: string; ink: string; muted: string; radius: string; spacing: string; contentWidth: string; font: string } } }>('GET', '/api/storefront/customization')
+    api<{ customization: { tokens: { brand: string; brandDark: string; accent: string; surface: string; surfaceSoft: string; ink: string; muted: string; radius: string; spacing: string; contentWidth: string; font: string }; contact: { whatsappTemplate: string } } }>('GET', '/api/storefront/customization')
       .then(({ customization }) => {
         if (!active) return;
+        setWhatsappTemplate(customization.contact.whatsappTemplate);
         const root = document.documentElement;
         const tokens = customization.tokens;
         root.style.setProperty('--brand', tokens.brand);
@@ -127,12 +130,14 @@ export default function App() {
   );
 
   return (
+    <CustomizationProvider value={whatsappTemplate}>
     <div className={`app-frame${isAdminArea ? ' is-admin-area' : ''}`}>
       <a className="skip-link" href="#main-content">تجاوز إلى المحتوى</a>
       {!isAdminArea && <SiteHeader user={user} authLoading={loading} onLogout={() => setUser(null)} />}
       {isAdminArea ? <div id="main-content" className="admin-route-content">{routes}</div> : <main id="main-content" className="site-main">{routes}</main>}
       {!isAdminArea && <SiteFooter />}
     </div>
+    </CustomizationProvider>
   );
 }
 

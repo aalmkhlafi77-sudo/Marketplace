@@ -62,6 +62,7 @@ describe('persistent storefront customization revisions', () => {
     const firstDocument = {
       ...DEFAULT_CUSTOMIZATION,
       tokens: { ...DEFAULT_CUSTOMIZATION.tokens, brand: '#35694f' },
+      contact: { whatsappTemplate: 'استفسار عن {{productTitle}} — {{variant}} — {{productUrl}}' },
       sections: [{ id: heroId, enabled: true, title: 'اكتشف الجديد', type: 'hero', body: 'تسوق من المتاجر المحلية', image: null, actionLabel: 'تصفح المنتجات', actionPath: '/products' }],
     };
     const saved = await h.app.inject({ method: 'PUT', url: '/api/admin/storefront-customization/draft', headers: headers(), payload: firstDocument });
@@ -72,7 +73,9 @@ describe('persistent storefront customization revisions', () => {
     const published = await h.app.inject({ method: 'POST', url: '/api/admin/storefront-customization/publish', headers: headers() });
     expect(published.statusCode).toBe(200);
     expect(published.json().published).toEqual(firstDocument);
-    expect((await h.app.inject({ method: 'GET', url: '/api/storefront/customization' })).json().customization).toEqual(firstDocument);
+    const publicPublished = await h.app.inject({ method: 'GET', url: '/api/storefront/customization' });
+    expect(publicPublished.json().customization).toEqual(firstDocument);
+    expect(publicPublished.json().customization.contact.whatsappTemplate).toBe(firstDocument.contact.whatsappTemplate);
 
     const secondDocument = { ...firstDocument, tokens: { ...firstDocument.tokens, brand: '#72513c' } };
     expect((await h.app.inject({ method: 'PUT', url: '/api/admin/storefront-customization/draft', headers: headers(), payload: secondDocument })).statusCode).toBe(200);

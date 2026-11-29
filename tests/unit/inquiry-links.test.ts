@@ -15,6 +15,15 @@ describe('direct-contact links', () => {
     expect(decodeURIComponent(url!.split('text=')[1]!)).toContain('/products/blue-cover');
   });
 
+  it('uses the published WhatsApp template with store and selected variant context', () => {
+    const url = buildInquiryUrl([{ type: 'whatsapp', value: '+966501234567' }], {
+      productTitle: 'مصباح', productSlug: 'lamp', storeName: 'متجر الرياض', variantLabel: 'ذهبي — كبير',
+    }, 'هل يتوفر؟', 'whatsapp', '{{productTitle}} | {{storeName}} | {{variant}} | {{note}} | {{productUrl}}');
+    const message = decodeURIComponent(url!.split('text=')[1]!);
+    expect(message).toContain('مصباح | متجر الرياض | الاختيار: ذهبي — كبير | ملاحظتي: هل يتوفر؟');
+    expect(message).toContain('/products/lamp');
+  });
+
   it('normalizes 00-prefixed WhatsApp numbers and keeps mail links encoded', () => {
     expect(buildContactHref({ type: 'whatsapp', value: '00 966 50 123 4567' })).toBe('https://wa.me/966501234567');
     expect(buildContactHref({ type: 'phone', value: '00 966 50 123 4567' })).toBe('tel:+966501234567');

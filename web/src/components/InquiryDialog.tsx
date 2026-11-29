@@ -23,12 +23,13 @@ function playOptInTone() {
 }
 
 export default function InquiryDialog({
-  open, onClose, channels, context,
+  open, onClose, channels, context, whatsappTemplate,
 }: {
   open: boolean;
   onClose: () => void;
   channels: InquiryChannel[];
   context: InquiryContext;
+  whatsappTemplate: string;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [note, setNote] = useState('');
@@ -61,7 +62,7 @@ export default function InquiryDialog({
   }, [open]);
 
   const types = [...new Set(channels.map((channel) => channel.type))];
-  const href = buildInquiryUrl(channels, context, note, selectedType);
+  const href = buildInquiryUrl(channels, context, note, selectedType, whatsappTemplate);
   const label: Record<string, string> = { whatsapp: 'واتساب', phone: 'اتصال هاتفي', email: 'البريد الإلكتروني', url: 'موقع المتجر' };
   function applyOptInEffects() {
     if (soundEnabled) playOptInTone();

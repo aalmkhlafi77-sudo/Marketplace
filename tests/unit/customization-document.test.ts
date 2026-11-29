@@ -14,6 +14,7 @@ describe('customization document contract', () => {
     expect(customizationDocumentSchema.safeParse({ ...DEFAULT_CUSTOMIZATION, sections: [{ ...hero, actionPath: '//evil.example' }] }).success).toBe(false);
     expect(customizationDocumentSchema.safeParse({ ...DEFAULT_CUSTOMIZATION, footer: { tagline: 'سوق', links: [{ label: 'خارجي', path: 'https://evil.example' }] } }).success).toBe(false);
     expect(customizationDocumentSchema.safeParse({ ...DEFAULT_CUSTOMIZATION, navigation: { ...DEFAULT_CUSTOMIZATION.navigation, rootLimit: 99 } }).success).toBe(false);
+    expect(customizationDocumentSchema.safeParse({ ...DEFAULT_CUSTOMIZATION, contact: { whatsappTemplate: '{{unknownField}}' } }).success).toBe(false);
     expect(customizationDocumentSchema.safeParse({ ...DEFAULT_CUSTOMIZATION, sections: [{ ...hero, image: '/uploads/../secret.png' }] }).success).toBe(false);
     expect(customizationDocumentSchema.safeParse({ ...DEFAULT_CUSTOMIZATION, sections: [hero, hero] }).success).toBe(false);
   });

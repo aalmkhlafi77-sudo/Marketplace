@@ -46,5 +46,6 @@
 - حفظ المستند كـJSON typed/versioned داخل revisions مستقلة؛ صف حالة واحد يشير إلى المسودة والمنشور. حفظ المسودة ينشئ revision جديداً، والنشر ذري، والاستعادة تنشئ مسودة جديدة من إصدار منشور سابق.
 - يسمح العقْد بمكونات عرض معروفة فقط وDesign Tokens متحقق منها؛ لا HTML/JS/CSS أو templates قابلة للتنفيذ يرسلها المستخدم، ولا تعديل لقواعد المجال/المال/الصلاحيات.
 - تخزن الصور كملفات متحققة تحت `UPLOAD_ROOT`، ويُحفظ في المستند مسار managed فقط؛ لا Base64 ولا `localStorage` كمصدر دائم.
+- قالب واتساب العام نصي فقط ويقبل placeholders محددة (`productTitle`, `storeName`, `variant`, `note`, `productUrl`)؛ يرمّز العميل الرابط ولا يرسل الخادم رسالة، ولا يتضمن اعتماد WhatsApp Business API.
 - المتجر العام يقرأ المنشور فقط؛ draft/history/restore محمية بدور admin ومدققة في `audit_log`. Migration forward-only تحت `drizzle/mysql/` ولا تطبق على Hostinger.
 - توثيق الحالة والحدود والأدلة الحالية في `docs/implementation/CUSTOMIZATION-ENGINE.md`. هذه القرارات لا تعني أن نطاق A–F أو M05 بأكمله قد اكتمل.

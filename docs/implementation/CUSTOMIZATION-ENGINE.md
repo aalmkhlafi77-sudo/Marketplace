@@ -8,7 +8,7 @@
 - A version-1 Zod document contract in `src/modules/customization/document.ts` permits only known presentation tokens and section variants (`hero`, `promo-banner`, `category-grid`, `product-carousel`, `text`). Content is plain text; image references are managed `/uploads/storefront/...` paths; actions accept same-origin internal paths only. There is no user-authored CSS, HTML, JavaScript, template, or extension code.
 - Admin endpoints require the existing admin role. Draft save, publish, and restore are transactional and appended to the existing `audit_log`. Revisions stay in history; restore creates a new draft instead of editing a prior publication. The public read endpoint exposes only the published document (or the safe built-in defaults).
 - Media upload validates MIME and file signature, randomizes filenames, and writes bytes under configured `UPLOAD_ROOT`; the JSON document stores only the managed path, never base64 or local browser state.
-- The admin screen edits tokens and known homepage components, reorders/toggles sections, selects real category records, uploads imagery, previews the draft, saves, publishes, and restores a published revision. Published tokens apply through validated CSS values; the homepage renders configured section types from actual catalog/category reads.
+- The admin screen edits tokens, known homepage components, navigation/Mega Menu settings, a commercial footer tagline/internal links, and a safe WhatsApp message template. It reorders/toggles sections, selects real category records, uploads imagery, previews the draft, saves, publishes, and restores a published revision. Published tokens apply through validated CSS values; the header derives its menu from the real category tree, the footer reads saved settings, WhatsApp links use allowlisted placeholders, and the homepage renders configured sections from actual catalog/category reads.
 
 ## API contract
 
@@ -19,6 +19,8 @@
 - `POST /api/admin/storefront-customization/restore/:revisionId` — copies a published/previously published document to a new draft.
 - `POST /api/admin/storefront-customization/media` — authenticated image upload; returns a managed path under `UPLOAD_ROOT`.
 
+The persisted `contact.whatsappTemplate` accepts only `productTitle`, `storeName`, `variant`, `note` and `productUrl` placeholders. The client URI-encodes rendered text for `wa.me`; no server-side send is claimed.
+
 Drafts are never returned by the public endpoint. A restore is not a publish. Existing commerce profile, prices, roles, catalog ownership, product state, and other domain rules are not represented in the document and cannot be changed by it.
 
 ## Operational note
@@ -27,7 +29,7 @@ Before using this code against an isolated database, review and explicitly apply
 
 ## Remaining A–F work / acceptance caveats
 
-This is an initial slice, not full acceptance of the broad market-design request. The admin editor now covers token controls, homepage section composition, root/child category Mega Menu visibility, and footer tagline/internal links. Remaining work includes richer campaign/banner scheduling and carousel merchandising controls, additional page templates, product variant/attribute modeling and filtering enhancements, and unified contact/WhatsApp message-template configuration. The current draft preview accurately shows copy/tokens and category names; product carousels are labeled as live catalog content rather than populated with fabricated preview records. No browser screenshot/device acceptance is claimed yet.
+This is an initial slice, not full acceptance of the broad market-design request. The admin editor now covers token controls, homepage section composition, root/child category Mega Menu visibility, and footer tagline/internal links. Remaining work includes richer campaign/banner scheduling and carousel merchandising controls, additional page templates, product variant/attribute modeling and filtering enhancements, and browser/device acceptance. The WhatsApp link template is a system-wide safe placeholder template; it does not send messages or implement WhatsApp Business API. The current draft preview accurately shows copy/tokens and category names; product carousels are labeled as live catalog content rather than populated with fabricated preview records. No browser screenshot/device acceptance is claimed yet.
 
 ## Verification status
 

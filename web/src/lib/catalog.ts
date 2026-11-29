@@ -20,7 +20,7 @@ export function formatMinor(value: number, currency: string | null): string {
 }
 
 export interface InquiryChannel { type: string; value: string }
-export interface InquiryContext { productTitle: string; productSlug: string }
+export interface InquiryContext { productTitle: string; productSlug: string; storeName?: string; variantLabel?: string }
 
 function digitsOnly(value: string): string {
   return value.replace(/\D/g, '');
@@ -63,20 +63,32 @@ export function buildInquiryUrl(
   context: InquiryContext,
   note = '',
   preferredType?: string,
+  whatsappTemplate?: string,
 ): string | null {
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
   const pageUrl = `${origin}/products/${encodeURIComponent(context.productSlug)}`;
-  const message = [
+  const noteText = note.trim().slice(0, 500);
+  const defaultMessage = [
     `مرحباً، أستفسر عن «${context.productTitle}» — ${pageUrl}`,
-    note.trim() ? `ملاحظتي: ${note.trim().slice(0, 500)}` : '',
+    context.variantLabel ? `الاختيار: ${context.variantLabel}` : '',
+    noteText ? `ملاحظتي: ${noteText}` : '',
   ].filter(Boolean).join('\n');
+  const values: Record<string, string> = {
+    productTitle: context.productTitle,
+    storeName: context.storeName ?? '',
+    variant: context.variantLabel ? `الاختيار: ${context.variantLabel}` : '',
+    note: noteText ? `ملاحظتي: ${noteText}` : '',
+    productUrl: pageUrl,
+  };
+  const templateMessage = (whatsappTemplate ?? '').replace(/\{\{(productTitle|storeName|variant|note|productUrl)\}\}/g, (_match, token: string) => values[token] ?? '');
+  const whatsappMessage = templateMessage.trim() || defaultMessage;
   const orderedChannels = preferredType ? channels.filter((channel) => channel.type === preferredType) : channels;
   for (const channel of orderedChannels) {
     if (channel.type === 'whatsapp') {
       const digits = whatsappDigits(channel.value);
-      if (digits.length >= 8 && digits.length <= 15) return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
+      if (digits.length >= 8 && digits.length <= 15) return `https://wa.me/${digits}?text=${encodeURIComponent(whatsappMessage)}`;
     } else if (channel.type === 'email' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(channel.value)) {
-      return `mailto:${encodeMailtoAddress(channel.value)}?subject=${encodeURIComponent(`استفسار: ${context.productTitle}`)}&body=${encodeURIComponent(message)}`;
+      return `mailto:${encodeMailtoAddress(channel.value)}?subject=${encodeURIComponent(`استفسار: ${context.productTitle}`)}&body=${encodeURIComponent(defaultMessage)}`;
     } else if (channel.type === 'phone') {
       const digits = digitsOnly(channel.value);
       if (digits.length >= 7 && digits.length <= 15) {

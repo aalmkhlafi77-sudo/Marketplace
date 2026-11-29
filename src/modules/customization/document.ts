@@ -25,6 +25,16 @@ const footerSchema = z.object({
   tagline: z.string().trim().max(240).default('اكتشف منتجات المتاجر وتواصل معها مباشرة.'),
   links: z.array(z.object({ label: z.string().trim().min(1).max(60), path: z.string().trim().max(300).refine((value) => value.startsWith('/') && !value.startsWith('//') && !value.includes('\\') && !value.includes('..')) })).max(8).default([]),
 }).default({ tagline: 'اكتشف منتجات المتاجر وتواصل معها مباشرة.', links: [] });
+const contactTemplateDefault = 'مرحباً، أستفسر عن {{productTitle}} في متجر {{storeName}}. {{variant}} {{note}} {{productUrl}}';
+const contactSchema = z.object({
+  whatsappTemplate: z.string().trim().min(1).max(500).refine((value) => {
+    const allowed = new Set(['productTitle', 'storeName', 'variant', 'note', 'productUrl']);
+    const tokenPattern = /\{\{([^{}]+)\}\}/g;
+    const tokens = [...value.matchAll(tokenPattern)];
+    const remainder = value.replace(tokenPattern, '');
+    return tokens.every((token) => allowed.has(token[1] ?? '')) && !remainder.includes('{{') && !remainder.includes('}}');
+  }, 'template contains an unsupported placeholder').default(contactTemplateDefault),
+}).default({ whatsappTemplate: contactTemplateDefault });
 
 const imageRef = z.string().trim().max(300).refine(
   (value) => value.startsWith('/uploads/storefront/') && !value.includes('..') && !value.includes('\\'),
@@ -49,6 +59,7 @@ export const customizationDocumentSchema = z.object({
   tokens: tokenSchema,
   navigation: navigationSchema,
   footer: footerSchema,
+  contact: contactSchema,
   sections: z.array(sectionSchema).max(20),
 }).strict().superRefine((document, ctx) => {
   const ids = document.sections.map((section) => section.id);
@@ -65,6 +76,7 @@ export const DEFAULT_CUSTOMIZATION: CustomizationDocument = {
   },
   navigation: { showProducts: true, showStores: true, showCategories: true, megaMenu: true, rootLimit: 8 },
   footer: { tagline: 'اكتشف منتجات المتاجر وتواصل معها مباشرة.', links: [] },
+  contact: { whatsappTemplate: contactTemplateDefault },
   sections: [],
 };
 

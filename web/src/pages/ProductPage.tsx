@@ -9,7 +9,9 @@ import {
   formatMinor,
   formatNumber,
   type InquiryChannel,
+  type InquiryContext,
 } from '../lib/catalog';
+import { useWhatsAppTemplate } from '../contexts/CustomizationContext';
 
 interface Detail {
   product: {
@@ -44,7 +46,7 @@ interface Detail {
   images: Array<{ path: string; position: number }>;
   inquiry: {
     channels: InquiryChannel[];
-    context: { productTitle: string; productSlug: string };
+    context: InquiryContext;
   };
 }
 
@@ -55,6 +57,7 @@ export default function ProductPage() {
   const [selected, setSelected] = useState<number>(0);
   const [selectedImage, setSelectedImage] = useState<number>(0);
   const [retryCount, setRetryCount] = useState(0);
+  const whatsappTemplate = useWhatsAppTemplate();
 
   useEffect(() => {
     let alive = true;
@@ -89,10 +92,13 @@ export default function ProductPage() {
   const { product, store, variants, images, inquiry } = detail;
   const variant = variants[selected];
   const variantDescription = variant ? [variant.color, variant.size].filter(Boolean).join(' · ') : '';
-  const variantContext = variant
-    ? { productTitle: `${product.title} (${variant.sku}${variantDescription ? ` — ${variantDescription}` : ''})`, productSlug: product.slug }
-    : inquiry.context;
-  const inquiryUrl = buildInquiryUrl(inquiry.channels, variantContext);
+  const variantContext: InquiryContext = {
+    productTitle: product.title,
+    productSlug: product.slug,
+    storeName: store.name,
+    variantLabel: variant ? `${variant.sku}${variantDescription ? ` — ${variantDescription}` : ''}` : undefined,
+  };
+  const inquiryUrl = buildInquiryUrl(inquiry.channels, variantContext, '', undefined, whatsappTemplate);
   const activeImage = images[selectedImage] ?? images[0];
 
   return (

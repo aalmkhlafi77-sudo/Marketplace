@@ -84,7 +84,13 @@ export default function App() {
       <Route path="/admin/*" element={<AdminGate user={user} loading={loading} authUnavailable={authUnavailable} onRetry={retrySessionCheck} onLogout={() => setUser(null)}><AdminPages /></AdminGate>} />
       <Route
         path="/account"
-        element={user ? <Account user={user} onLogout={() => setUser(null)} /> : <Navigate to="/login" replace />}
+        element={loading
+          ? <section className="site-container page-content" role="status">جارٍ التحقق من حالة الحساب…</section>
+          : user
+            ? <Account user={user} onLogout={() => setUser(null)} />
+            : authUnavailable
+              ? <section className="site-container page-content state-panel state-error" role="alert"><h1>تعذر التحقق من الحساب</h1><p>لم يتم تسجيل خروجك. تحقق من الاتصال ثم أعد المحاولة.</p><button className="button button-outline" type="button" onClick={retrySessionCheck}>إعادة المحاولة</button></section>
+              : <Navigate to="/login" replace />}
       />
       <Route
         path="*"

@@ -87,7 +87,7 @@ export default function SiteHeader({
           </button>
         </form>
 
-        <div className="header-actions">
+        <div className={`header-actions${user?.role === 'admin' ? ' is-admin' : ''}`}>
           {authLoading ? (
             <span className="header-auth-placeholder" aria-label="جارٍ التحقق من الحساب" />
           ) : user ? (

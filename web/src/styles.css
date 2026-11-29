@@ -1224,3 +1224,21 @@ a.admin-nav-link:hover { transform: translateX(-2px); }
 .admin-list-filter > span:not(.sr-only) { font-size: 1.35rem; }
 .admin-list-filter input { min-height: 38px; padding: 5px 2px; border: 0; background: transparent; box-shadow: none; }
 .admin-list-filter input:focus { box-shadow: none; }
+
+/* Keep the mobile RTL admin shell full-width and the drawer fully off-canvas. */
+@media (max-width: 860px) {
+  .admin-layout { grid-template-columns: minmax(0, 1fr); }
+  .admin-main-column { width: 100%; min-width: 0; }
+  .admin-sidebar { inset-inline-start: auto; inset-inline-end: auto; right: 0; left: auto; transform: translateX(105%); }
+  [dir="rtl"] .admin-sidebar.is-open { transform: translateX(0); }
+}
+@media (max-width: 480px) {
+  .admin-topbar { min-width: 0; }
+  .admin-breadcrumb { min-width: 0; overflow: hidden; white-space: nowrap; }
+  .admin-breadcrumb strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .admin-user { display: none; }
+}
+@media (max-width: 480px) {
+  .header-actions.is-admin .account-link:not(.admin-shortcut) { display: none; }
+  .brand-mark { flex: 0 0 34px; }
+}

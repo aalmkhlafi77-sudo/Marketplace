@@ -98,10 +98,7 @@ export default function Setup() {
   return (
     <section>
       <h1>إعداد المنصة</h1>
-      <p className="muted">
-        تُحدد المحاور الخمسة مرة واحدة عند التأسيس ثم تُقفل — لا تغيير لاحق
-        عبر الواجهة أو API.
-      </p>
+      <p className="muted">تُحدد خيارات المنصة الأساسية عند التأسيس وتُثبّت مرة واحدة.</p>
       {error && (
         <div className="error">
           {error}
@@ -151,7 +148,7 @@ export default function Setup() {
               required
             />
           </div>
-          <button type="submit">إنشاء الحساب الإداري</button>
+          <button className="button" type="submit">إنشاء الحساب الإداري</button>
         </form>
       )}
 
@@ -244,7 +241,7 @@ export default function Setup() {
               </div>
             </>
           )}
-          <button type="submit">تثبيت التهيئة وقفلها</button>
+          <button className="button" type="submit">تثبيت التهيئة وقفلها</button>
         </form>
       )}
     </section>

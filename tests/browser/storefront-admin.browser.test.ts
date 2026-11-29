@@ -185,6 +185,7 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     await expect(page.getByRole('heading', { name: 'منتجات مختارة' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'حملات المتجر' })).toBeVisible();
     await expect(page.locator('.category-menu')).toHaveClass(/has-mega-menu/);
+    await page.getByRole('button', { name: 'فتح القائمة' }).click();
     await page.locator('.category-menu summary').click();
     await expect(page.locator('.category-popover')).toHaveClass(/is-mega-menu/);
     await page.screenshot({ path: path.join(screenshots, 'marketplace-home-customization-mobile.png'), fullPage: true });

@@ -1,15 +1,12 @@
 import { buildApp } from './app.js';
 import { loadConfig } from './config.js';
-import { createDb, createPool, runMigrations } from './db.js';
+import { createDb, createPool } from './db.js';
 
 const config = loadConfig();
 
 console.log(
   `[main] env=${config.env} db=${config.databaseUrl.replace(/:[^:@/]+@/, ':***@')} sessionTtlDays=${config.sessionTtlDays} cookieSameSite=${config.sessionCookieSameSite} cookieSecure=${config.sessionCookieSecure} cookiePartitioned=${config.sessionCookiePartitioned} sessionDiagnostics=${config.sessionDiagnostics}`,
 );
-await runMigrations(config.databaseUrl);
-console.log('[main] migrations applied');
-
 const pool = createPool(config.databaseUrl);
 const db = createDb(pool);
 const app = await buildApp({ config, db, pool });

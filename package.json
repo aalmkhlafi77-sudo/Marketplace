@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "license": "UNLICENSED",
-  "description": "Multi-vendor marketplace — modular monolith (workorder 25)",
+  "description": "Multi-vendor marketplace \u2014 modular monolith (workorder 25)",
   "scripts": {
     "pg": "node scripts/pg.mjs",
     "pg:stop": "node scripts/pg.mjs stop",
@@ -16,11 +16,14 @@
     "dev": "concurrently -k -n api,web -c blue,green \"npm:dev:api\" \"npm:dev:web\"",
     "dev:api": "tsx watch src/server/main.ts",
     "dev:web": "vite",
-    "build": "vite build",
-    "start": "tsx src/server/main.ts",
+    "build": "npm run build:web && npm run build:server",
+    "start": "node dist/src/server/main.js",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "build:web": "vite build",
+    "build:server": "tsc -p tsconfig.server.json",
+    "db:mysql:migrate:built": "node dist/scripts/migrate-mysql.js"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.5",

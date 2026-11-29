@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
+import { sql } from 'drizzle-orm';
 import cookie from '@fastify/cookie';
 import multipart from '@fastify/multipart';
 import fastifyStatic from '@fastify/static';
@@ -52,6 +53,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   app.decorate('config', config);
   app.decorate('db', db);
   app.decorate('pool', pool);
+  app.get('/health', async () => {
+    await db.execute(sql`SELECT 1`);
+    return { status: 'ok', database: 'ok' };
+  });
 
   await app.register(cookie);
   await app.register(multipart, {

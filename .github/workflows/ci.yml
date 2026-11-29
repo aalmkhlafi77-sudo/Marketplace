@@ -43,3 +43,20 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - name: Smoke-test compiled Node.js production entry against MariaDB
+        env:
+          NODE_ENV: test
+          PORT: 4011
+        run: |
+          npm run db:mysql:migrate:built
+          node dist/src/server/main.js > "$RUNNER_TEMP/marketplace-server.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true; wait "$server_pid" 2>/dev/null || true' EXIT
+          ready=false
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4011/health > /dev/null; then ready=true; break; fi
+            sleep 1
+          done
+          test "$ready" = true
+          curl --fail --silent http://127.0.0.1:4011/health
+          curl --fail --silent http://127.0.0.1:4011/ > /dev/null

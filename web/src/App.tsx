@@ -53,10 +53,10 @@ export function useMe() {
 function AdminPages() {
   const { pathname } = useLocation();
   if (pathname === '/admin/products') return <AdminProducts />;
-  if (pathname === '/admin/categories') return <AdminCatalogResources kind="categories" />;
-  if (pathname === '/admin/brands') return <AdminCatalogResources kind="brands" />;
-  if (pathname === '/admin/attributes') return <AdminCatalogResources kind="attributes" />;
-  if (pathname === '/admin/units') return <AdminCatalogResources kind="units" />;
+  if (pathname === '/admin/categories') return <AdminCatalogResources key={pathname} kind="categories" />;
+  if (pathname === '/admin/brands') return <AdminCatalogResources key={pathname} kind="brands" />;
+  if (pathname === '/admin/attributes') return <AdminCatalogResources key={pathname} kind="attributes" />;
+  if (pathname === '/admin/units') return <AdminCatalogResources key={pathname} kind="units" />;
   if (pathname === '/admin/vendors') return <AdminVendors />;
   return <AdminHome />;
 }

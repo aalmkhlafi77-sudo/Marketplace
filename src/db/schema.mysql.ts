@@ -171,11 +171,33 @@ export const catalogAttributes = mysqlTable(
     slug: varchar('slug', { length: 191 }).notNull().unique(),
     valueType: text('value_type').notNull().default('text'),
     options: json('options').$type<string[]>().notNull().$defaultFn(() => []),
+    displayType: varchar('display_type', { length: 16 }).notNull().default('select'),
+    showOnProduct: boolean('show_on_product').notNull().default(true),
+    useInFilters: boolean('use_in_filters').notNull().default(true),
+    useInVariants: boolean('use_in_variants').notNull().default(false),
+    swatchSize: varchar('swatch_size', { length: 16 }).notNull().default('medium'),
+    optionMetadata: json('option_metadata').$type<Record<string, { colorHex?: string; imagePath?: string }>>().notNull().$defaultFn(() => ({})),
     createdAt: datetime('created_at', { mode: 'date', fsp: 3 }).notNull().default(sql`CURRENT_TIMESTAMP(3)`),
     updatedAt: datetime('updated_at', { mode: 'date', fsp: 3 }).notNull().default(sql`CURRENT_TIMESTAMP(3)`),
   },
   (t) => ({
     valueTypeChk: check('catalog_attributes_type_chk', sql`${t.valueType} in ('text', 'number', 'boolean', 'select')`),
+    displayTypeChk: check('catalog_attributes_display_chk', sql`${t.displayType} in ('select', 'buttons', 'color', 'image')`),
+    swatchSizeChk: check('catalog_attributes_swatch_size_chk', sql`${t.swatchSize} in ('small', 'medium', 'large')`),
+  }),
+);
+
+export const categoryAttributes = mysqlTable(
+  'category_attributes',
+  {
+    categoryId: varchar('category_id', { length: 36 }).notNull().references(() => categories.id, { onDelete: 'cascade' }),
+    attributeId: varchar('attribute_id', { length: 36 }).notNull().references(() => catalogAttributes.id, { onDelete: 'cascade' }),
+    position: int('position').notNull().default(0),
+    createdAt: datetime('created_at', { mode: 'date', fsp: 3 }).notNull().default(sql`CURRENT_TIMESTAMP(3)`),
+  },
+  (t) => ({
+    pk: primaryKey({ columns: [t.categoryId, t.attributeId] }),
+    attributeIdx: index('category_attributes_attribute_idx').on(t.attributeId, t.categoryId),
   }),
 );
 
@@ -288,12 +310,12 @@ export const productAttributeValues = mysqlTable(
   {
     productId: varchar('product_id', { length: 36 }).notNull().references(() => products.id, { onDelete: 'cascade' }),
     attributeId: varchar('attribute_id', { length: 36 }).notNull().references(() => catalogAttributes.id, { onDelete: 'cascade' }),
-    value: text('value').notNull(),
+    value: varchar('value', { length: 500 }).notNull(),
     createdAt: datetime('created_at', { mode: 'date', fsp: 3 }).notNull().default(sql`CURRENT_TIMESTAMP(3)`),
     updatedAt: datetime('updated_at', { mode: 'date', fsp: 3 }).notNull().default(sql`CURRENT_TIMESTAMP(3)`),
   },
   (t) => ({
-    pk: primaryKey({ columns: [t.productId, t.attributeId] }),
+    pk: primaryKey({ columns: [t.productId, t.attributeId, t.value] }),
     attributeIdx: index('product_attribute_values_attribute_idx').on(t.attributeId),
   }),
 );
@@ -311,6 +333,8 @@ export const productImages = mysqlTable(
     byteSize: int('byte_size').notNull(),
     sha256: text('sha256').notNull(),
     position: int('position').notNull().default(0),
+    colorValue: varchar('color_value', { length: 80 }),
+    variantId: varchar('variant_id', { length: 36 }).references(() => variants.id, { onDelete: 'set null' }),
     createdAt: datetime('created_at', { mode: 'date', fsp: 3 })
       .notNull()
       .default(sql`CURRENT_TIMESTAMP(3)`),

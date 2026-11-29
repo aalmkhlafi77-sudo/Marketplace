@@ -8,7 +8,7 @@ type CatalogKind = 'categories' | 'brands' | 'attributes' | 'units';
 type SharedRow = { id: string; name: string; slug: string };
 type CategoryRow = SharedRow & { parentId: string | null; icon: string | null; imagePath: string | null; position: number };
 type BrandRow = SharedRow & { logoPath: string | null };
-type AttributeRow = SharedRow & { valueType: 'text' | 'number' | 'boolean' | 'select'; options: string[] };
+type AttributeRow = SharedRow & { valueType: 'text' | 'number' | 'boolean' | 'select'; options: string[]; displayType: 'select' | 'buttons' | 'color' | 'image'; showOnProduct: boolean; useInFilters: boolean; useInVariants: boolean; swatchSize: 'small' | 'medium' | 'large'; optionMetadata: Record<string, { colorHex?: string; imagePath?: string }>; categoryIds: string[] };
 type UnitRow = SharedRow & { symbol: string };
 type ResourceRow = CategoryRow | BrandRow | AttributeRow | UnitRow;
 
@@ -22,7 +22,7 @@ const config: Record<CatalogKind, { label: string; endpoint: string; singular: s
 function emptyForm(kind: CatalogKind): Record<string, string> {
   if (kind === 'categories') return { name: '', slug: '', parentId: '', icon: '', position: '0' };
   if (kind === 'brands') return { name: '', slug: '' };
-  if (kind === 'attributes') return { name: '', slug: '', valueType: 'text', options: '' };
+  if (kind === 'attributes') return { name: '', slug: '', valueType: 'select', options: '', displayType: 'select', showOnProduct: 'true', useInFilters: 'true', useInVariants: 'false', swatchSize: 'medium', categoryIds: '', optionMetadata: '' };
   return { name: '', slug: '', symbol: '' };
 }
 
@@ -34,7 +34,7 @@ function rowForm(kind: CatalogKind, row: ResourceRow): Record<string, string> {
   if (kind === 'brands') return { name: row.name, slug: row.slug };
   if (kind === 'attributes') {
     const attribute = row as AttributeRow;
-    return { name: attribute.name, slug: attribute.slug, valueType: attribute.valueType, options: attribute.options.join('\n') };
+    return { name: attribute.name, slug: attribute.slug, valueType: attribute.valueType, options: attribute.options.join('\n'), displayType: attribute.displayType, showOnProduct: String(attribute.showOnProduct), useInFilters: String(attribute.useInFilters), useInVariants: String(attribute.useInVariants), swatchSize: attribute.swatchSize, categoryIds: attribute.categoryIds.join('\n'), optionMetadata: Object.entries(attribute.optionMetadata ?? {}).map(([value, meta]) => `${value}|${meta.colorHex ?? ''}|${meta.imagePath ?? ''}`).join('\n') };
   }
   const unit = row as UnitRow;
   return { name: unit.name, slug: unit.slug, symbol: unit.symbol };
@@ -53,6 +53,9 @@ function toPayload(kind: CatalogKind, form: Record<string, string>) {
   if (kind === 'attributes') return {
     name: field(form, 'name').trim(), slug: field(form, 'slug').trim(), valueType: field(form, 'valueType'),
     options: field(form, 'valueType') === 'select' ? field(form, 'options').split('\n').map((item) => item.trim()).filter(Boolean) : [],
+    displayType: field(form, 'displayType'), showOnProduct: field(form, 'showOnProduct') === 'true', useInFilters: field(form, 'useInFilters') === 'true', useInVariants: field(form, 'useInVariants') === 'true', swatchSize: field(form, 'swatchSize'),
+    categoryIds: field(form, 'categoryIds').split('\n').map((item) => item.trim()).filter(Boolean),
+    optionMetadata: Object.fromEntries(field(form, 'optionMetadata').split('\n').map((line) => line.split('|')).filter((parts) => parts[0]?.trim()).map(([value, colorHex, imagePath]) => [value!.trim(), { ...(colorHex?.trim() ? { colorHex: colorHex.trim() } : {}), ...(imagePath?.trim() ? { imagePath: imagePath.trim() } : {}) }])),
   };
   return { name: field(form, 'name').trim(), slug: field(form, 'slug').trim(), symbol: field(form, 'symbol').trim() };
 }
@@ -61,8 +64,9 @@ async function uploadImage(url: string, file: File) {
   const body = new FormData();
   body.append('file', file);
   const response = await fetch(url, { method: 'POST', credentials: 'same-origin', body });
-  const result = await response.json().catch(() => null) as { error?: { message?: string } } | null;
+  const result = await response.json().catch(() => null) as { error?: { message?: string }; imagePath?: string; logoPath?: string } | null;
   if (!response.ok) throw new Error(result?.error?.message ?? `تعذر رفع الملف (${response.status}).`);
+  return result?.imagePath ?? result?.logoPath;
 }
 
 export default function AdminCatalogResources({ kind }: { kind: CatalogKind }) {
@@ -86,7 +90,7 @@ export default function AdminCatalogResources({ kind }: { kind: CatalogKind }) {
       : kind === 'brands'
         ? api<{ brands: BrandRow[] }>('GET', current.endpoint).then((result) => ({ rows: result.brands, categories: [] as CategoryRow[] }))
         : kind === 'attributes'
-          ? api<{ attributes: AttributeRow[] }>('GET', current.endpoint).then((result) => ({ rows: result.attributes, categories: [] as CategoryRow[] }))
+          ? Promise.all([api<{ attributes: AttributeRow[] }>('GET', current.endpoint), api<{ categories: CategoryRow[] }>('GET', '/api/admin/categories')]).then(([result, categoryResult]) => ({ rows: result.attributes, categories: categoryResult.categories }))
           : api<{ units: UnitRow[] }>('GET', current.endpoint).then((result) => ({ rows: result.units, categories: [] as CategoryRow[] }));
     data.then((result) => {
       if (!active) return;
@@ -141,11 +145,21 @@ export default function AdminCatalogResources({ kind }: { kind: CatalogKind }) {
     }
   }
 
-  async function onUpload(row: ResourceRow, file?: File) {
+  async function onUpload(row: ResourceRow, file?: File, optionValue?: string) {
     if (!file) return;
     const suffix = kind === 'categories' ? 'image' : 'logo';
     try {
-      await uploadImage(`${current.endpoint}/${row.id}/${suffix}`, file);
+      const url = kind === 'attributes' && optionValue
+        ? `${current.endpoint}/${row.id}/option-image?value=${encodeURIComponent(optionValue)}`
+        : `${current.endpoint}/${row.id}/${suffix}`;
+      const managedPath = await uploadImage(url, file);
+      if (kind === 'attributes' && optionValue && managedPath) {
+        const metadata = field(form, 'optionMetadata').split('\n').filter(Boolean).map((line) => line.split('|'));
+        const previous = metadata.filter((parts) => parts[0]?.trim() !== optionValue).map((parts) => parts.join('|'));
+        const existing = metadata.find((parts) => parts[0]?.trim() === optionValue);
+        previous.push(`${optionValue}|${existing?.[1] ?? ''}|${managedPath}`);
+        setForm((currentForm) => ({ ...currentForm, optionMetadata: previous.join('\n') }));
+      }
       setNotice('تم رفع الصورة وربطها بنجاح.');
       setReload((value) => value + 1);
     } catch (cause) {
@@ -190,8 +204,14 @@ export default function AdminCatalogResources({ kind }: { kind: CatalogKind }) {
             <label>الترتيب<input type="number" min="0" max="10000" value={form.position} onChange={(event) => setForm({ ...form, position: event.target.value })} /></label>
           </>}
           {kind === 'attributes' && <>
-            <label>نوع القيمة<select value={form.valueType} onChange={(event) => setForm({ ...form, valueType: event.target.value })}><option value="text">نص</option><option value="number">رقم</option><option value="boolean">نعم / لا</option><option value="select">قائمة خيارات</option></select></label>
-            {form.valueType === 'select' && <label>الخيارات (خيار لكل سطر)<textarea required rows={5} value={form.options} onChange={(event) => setForm({ ...form, options: event.target.value })} /></label>}
+            <label>نوع القيمة<select value={form.valueType} onChange={(event) => setForm({ ...form, valueType: event.target.value })}><option value="text">نص</option><option value="number">رقم</option><option value="boolean">نعم / لا</option><option value="select">قائمة قيم مركزية</option></select></label>
+            {form.valueType === 'select' && <><label>القيم المعتمدة (قيمة لكل سطر)<textarea required rows={5} value={form.options} onChange={(event) => setForm({ ...form, options: event.target.value })} /></label>{form.displayType === 'image' && <fieldset><legend>صور الخامات والقيم</legend>{field(form, 'options').split('\n').map((value) => value.trim()).filter(Boolean).map((value) => <label className="admin-option-image-upload" key={value}>{value}{editingId ? <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => { const row = rows.find((item) => item.id === editingId); if (row) void onUpload(row, event.target.files?.[0], value); event.currentTarget.value = ''; }} /> : <small>احفظ السمة أولاً لرفع صورة العينة.</small>}</label>)}</fieldset>}</>}
+            <label>طريقة العرض<select value={form.displayType} onChange={(event) => setForm({ ...form, displayType: event.target.value })}><option value="select">قائمة</option><option value="buttons">أزرار</option><option value="color">عينات ألوان</option><option value="image">عينات صور وخامات</option></select></label>
+            <label>حجم العينة<select value={form.swatchSize} onChange={(event) => setForm({ ...form, swatchSize: event.target.value })}><option value="small">صغير</option><option value="medium">متوسط</option><option value="large">كبير</option></select></label>
+            {form.displayType === 'color' && <label>قيم HEX لكل قيمة (الصيغة: القيمة|#RRGGBB، سطر لكل عينة)<textarea rows={4} value={form.optionMetadata} onChange={(event) => setForm({ ...form, optionMetadata: event.target.value })} /></label>}
+            {form.displayType === 'image' && <label>مسارات عينات الصور (الصيغة: القيمة||/uploads/attributes/filename.webp)<textarea rows={4} value={form.optionMetadata} onChange={(event) => setForm({ ...form, optionMetadata: event.target.value })} /><small>يجب أن تكون الصور ملفات مرفوعة ومدارة؛ أداة رفع الصور ستُضاف إلى محرر السمات.</small></label>}
+            <div className="admin-form-grid"><label><input type="checkbox" checked={form.showOnProduct === 'true'} onChange={(event) => setForm({ ...form, showOnProduct: String(event.target.checked) })} /> عرض في مواصفات المنتج</label><label><input type="checkbox" checked={form.useInFilters === 'true'} onChange={(event) => setForm({ ...form, useInFilters: String(event.target.checked) })} /> إظهار في الفلاتر</label><label><input type="checkbox" checked={form.useInVariants === 'true'} onChange={(event) => setForm({ ...form, useInVariants: String(event.target.checked) })} /> تستخدم لتكوين المتغيرات</label></div>
+            <fieldset><legend>ربط السمة بالتصنيفات</legend><div className="admin-form-grid">{flattenCategoryTree(categories).map((category) => <label key={category.id}><input type="checkbox" checked={field(form, 'categoryIds').split('\n').includes(category.id)} onChange={(event) => { const ids = new Set(field(form, 'categoryIds').split('\n').filter(Boolean)); if (event.target.checked) ids.add(category.id); else ids.delete(category.id); setForm({ ...form, categoryIds: [...ids].join('\n') }); }} />{'  '.repeat(category.depth)}{category.name}</label>)}</div><small>اترك التصنيفات بلا اختيار للسمة العامة.</small></fieldset>
           </>}
           {kind === 'units' && <label>الرمز<input required maxLength={24} value={form.symbol} onChange={(event) => setForm({ ...form, symbol: event.target.value })} placeholder="مثال: م²" /></label>}
           <div className="btn-row"><button className="button" type="submit" disabled={saving}>{saving ? 'جارٍ الحفظ…' : editingId ? 'حفظ التعديل' : 'إضافة'}</button>{editingId && <button className="button button-outline" type="button" onClick={resetForm}>إلغاء</button>}</div>

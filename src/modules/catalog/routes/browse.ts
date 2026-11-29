@@ -35,10 +35,10 @@ const listQuerySchema = z.object({
   q: z.string().min(1).max(120).optional(),
   category: z.string().min(1).max(60).optional(),
   brand: z.string().min(1).max(60).optional(),
-  attribute: z.string().min(3).max(140).optional(),
+  attribute: z.preprocess((value) => value === undefined ? [] : Array.isArray(value) ? value : [value], z.array(z.string().min(3).max(140)).max(50)).default([]),
   city: z.string().min(1).max(60).optional(),
-  color: z.string().min(1).max(60).optional(),
-  size: z.string().min(1).max(60).optional(),
+  color: z.preprocess((value) => value === undefined ? [] : Array.isArray(value) ? value : [value], z.array(z.string().min(1).max(60)).max(30)).default([]),
+  size: z.preprocess((value) => value === undefined ? [] : Array.isArray(value) ? value : [value], z.array(z.string().min(1).max(60)).max(30)).default([]),
   priceMin: z.coerce.number().int().min(0).optional(),
   priceMax: z.coerce.number().int().min(0).optional(),
   store: z.string().min(1).max(60).optional(),
@@ -97,24 +97,28 @@ async function buildFilters(app: FastifyInstance, query: ListQuery) {
     if (rows[0]) conds.push(eq(products.brandId, rows[0].id));
     else conds.push(sql`FALSE`);
   }
-  if (query.attribute) {
-    const splitAt = query.attribute.indexOf(':');
-    const attributeSlug = splitAt > 0 ? query.attribute.slice(0, splitAt) : '';
-    const attributeValue = splitAt > 0 ? query.attribute.slice(splitAt + 1) : '';
-    if (!attributeSlug || !attributeValue) {
-      conds.push(sql`FALSE`);
-    } else {
-      conds.push(exists(
-        app.db.select({ one: sql`1` })
-          .from(productAttributeValues)
-          .innerJoin(catalogAttributes, eq(productAttributeValues.attributeId, catalogAttributes.id))
-          .where(and(
-            eq(productAttributeValues.productId, products.id),
-            eq(catalogAttributes.slug, attributeSlug),
-            eq(productAttributeValues.value, attributeValue),
-          )),
-      ));
-    }
+  const attributeGroups = new Map<string, string[]>();
+  for (const filter of query.attribute) {
+    const splitAt = filter.indexOf(':');
+    const attributeSlug = splitAt > 0 ? filter.slice(0, splitAt) : '';
+    const attributeValue = splitAt > 0 ? filter.slice(splitAt + 1) : '';
+    if (!attributeSlug || !attributeValue) { conds.push(sql`FALSE`); continue; }
+    const values = attributeGroups.get(attributeSlug) ?? [];
+    if (!values.includes(attributeValue)) values.push(attributeValue);
+    attributeGroups.set(attributeSlug, values);
+  }
+  for (const [attributeSlug, values] of attributeGroups) {
+    conds.push(exists(
+      app.db.select({ one: sql`1` })
+        .from(productAttributeValues)
+        .innerJoin(catalogAttributes, eq(productAttributeValues.attributeId, catalogAttributes.id))
+        .where(and(
+          eq(productAttributeValues.productId, products.id),
+          eq(catalogAttributes.slug, attributeSlug),
+          eq(catalogAttributes.useInFilters, true),
+          inArray(productAttributeValues.value, values),
+        )),
+    ));
   }
   if (query.city) {
     const rows = await app.db
@@ -138,33 +142,38 @@ async function buildFilters(app: FastifyInstance, query: ListQuery) {
   if (query.state) {
     conds.push(eq(products.availabilityState, query.state));
   }
-  // Color / size / price bounds must all match the SAME variant — a single
-  // EXISTS with the variant conditions ANDed together (never per-filter
-  // EXISTS that could mix different variants of one product).
+  // Variable-product color/size/price facets must match the SAME variant.
+  // Shared-option simple products match their configured color/size attributes;
+  // their shared price remains on their single commercial variant.
   const variantConds = [];
-  if (query.color) variantConds.push(eq(variants.color, query.color));
-  if (query.size) variantConds.push(eq(variants.size, query.size));
-  if (query.priceMin !== undefined) {
-    variantConds.push(gte(variants.priceMinor, query.priceMin));
-  }
-  if (query.priceMax !== undefined) {
-    variantConds.push(lte(variants.priceMinor, query.priceMax));
-  }
-  if (variantConds.length > 0) {
-    conds.push(eq(products.showPrice, true));
-    conds.push(
-      exists(
-        app.db
-          .select({ one: sql`1` })
-          .from(variants)
-          .where(
-            and(
-              eq(variants.productId, products.id),
-              ...variantConds,
-            ),
-          ),
-      ),
-    );
+  if (query.color.length) variantConds.push(inArray(variants.color, query.color));
+  if (query.size.length) variantConds.push(inArray(variants.size, query.size));
+  if (query.priceMin !== undefined) variantConds.push(gte(variants.priceMinor, query.priceMin));
+  if (query.priceMax !== undefined) variantConds.push(lte(variants.priceMinor, query.priceMax));
+  const hasPriceFilter = query.priceMin !== undefined || query.priceMax !== undefined;
+  if (query.color.length || query.size.length || hasPriceFilter) {
+    const variableVariantConditions = [eq(variants.productId, products.id), ...variantConds];
+    const matchExpressions = [exists(app.db.select({ one: sql`1` }).from(variants).where(and(...variableVariantConditions)))];
+    const sharedOptionExpressions = [];
+    for (const [slug, values] of [['color', query.color], ['size', query.size]] as const) {
+      if (!values.length) continue;
+      sharedOptionExpressions.push(exists(app.db.select({ one: sql`1` }).from(productAttributeValues).innerJoin(catalogAttributes, eq(productAttributeValues.attributeId, catalogAttributes.id)).where(and(
+        eq(productAttributeValues.productId, products.id), eq(catalogAttributes.slug, slug), eq(catalogAttributes.useInVariants, true), inArray(productAttributeValues.value, values),
+      ))));
+    }
+    if (sharedOptionExpressions.length) {
+      if (hasPriceFilter) {
+        const priceConditions = [eq(variants.productId, products.id)];
+        if (query.priceMin !== undefined) priceConditions.push(gte(variants.priceMinor, query.priceMin));
+        if (query.priceMax !== undefined) priceConditions.push(lte(variants.priceMinor, query.priceMax));
+        sharedOptionExpressions.push(exists(app.db.select({ one: sql`1` }).from(variants).where(and(...priceConditions))));
+        matchExpressions.push(and(...sharedOptionExpressions)!);
+      } else {
+        matchExpressions.push(and(...sharedOptionExpressions)!);
+      }
+    }
+    if (hasPriceFilter) conds.push(eq(products.showPrice, true));
+    conds.push(or(...matchExpressions)!);
   }
   return conds;
 }
@@ -213,6 +222,7 @@ export function registerBrowseRoutes(app: FastifyInstance): void {
           .where(inArray(productImages.productId, ids))
           .orderBy(asc(productImages.position))
       : [];
+    const attributeRows = ids.length ? await app.db.select({ productId: productAttributeValues.productId, value: productAttributeValues.value, attribute: catalogAttributes }).from(productAttributeValues).innerJoin(catalogAttributes, eq(productAttributeValues.attributeId, catalogAttributes.id)).where(inArray(productAttributeValues.productId, ids)) : [];
     const cityIds = [
       ...new Set(
         rows
@@ -243,6 +253,9 @@ export function registerBrowseRoutes(app: FastifyInstance): void {
         store: { slug: r.storeSlug, name: r.storeName, status: r.storeStatus },
         cityName: effectiveCity ? (cityNameById.get(effectiveCity) ?? null) : null,
         imagePath: firstImage?.path ?? null,
+        colorOptions: [...new Map([...attributeRows.filter((item) => item.productId === r.product.id && item.attribute.slug === 'color' && item.attribute.useInVariants).map((item) => [item.value, { value: item.value, colorHex: item.attribute.optionMetadata[item.value]?.colorHex ?? null }] as const), ...variantRows.filter((variant) => variant.productId === r.product.id && variant.color).map((variant) => [variant.color!, { value: variant.color!, colorHex: null }] as const)]).values()],
+        sizeOptions: [...new Set([...variantRows.filter((variant) => variant.productId === r.product.id).map((variant) => variant.size).filter((value): value is string => Boolean(value)), ...attributeRows.filter((item) => item.productId === r.product.id && item.attribute.slug === 'size' && item.attribute.useInVariants).map((item) => item.value)])],
+        images: imageRows.filter((image) => image.productId === r.product.id).map((image) => ({ path: image.path, colorValue: image.colorValue })),
         inStock:
           profile?.availabilityMode === 'quantity'
             ? vs.some(
@@ -329,6 +342,12 @@ export function registerBrowseRoutes(app: FastifyInstance): void {
       .orderBy(asc(catalogAttributes.name));
 
     const quantity = profile?.availabilityMode === 'quantity';
+    const groupedAttributes = new Map<string, { attribute: typeof attributeRows[number]['attribute']; values: string[] }>();
+    for (const item of attributeRows) {
+      const group = groupedAttributes.get(item.attribute.id) ?? { attribute: item.attribute, values: [] };
+      if (!group.values.includes(item.value)) group.values.push(item.value);
+      groupedAttributes.set(item.attribute.id, group);
+    }
     return {
       product: {
         slug: row.product.slug,
@@ -343,7 +362,7 @@ export function registerBrowseRoutes(app: FastifyInstance): void {
         category: row.categoryName
           ? { name: row.categoryName, slug: row.categorySlug, icon: row.categoryIcon, imagePath: row.categoryImagePath }
           : null,
-        attributes: attributeRows.map(({ value, attribute }) => ({ name: attribute.name, slug: attribute.slug, valueType: attribute.valueType, value })),
+        attributes: [...groupedAttributes.values()].filter(({ attribute }) => attribute.showOnProduct || attribute.useInVariants).map(({ attribute, values }) => ({ name: attribute.name, slug: attribute.slug, valueType: attribute.valueType, values, displayType: attribute.displayType, showOnProduct: attribute.showOnProduct, useInFilters: attribute.useInFilters, useInVariants: attribute.useInVariants, swatchSize: attribute.swatchSize, optionMetadata: attribute.optionMetadata })),
         city: cityInfo,
         currency: profile?.currency ?? null,
         createdAt: row.product.createdAt.toISOString(),
@@ -365,7 +384,7 @@ export function registerBrowseRoutes(app: FastifyInstance): void {
             v.stockOnHand - v.stockReserved > 0
           : null,
       })),
-      images: imageRows.map((i) => ({ path: i.path, position: i.position })),
+      images: imageRows.map((i) => ({ path: i.path, position: i.position, colorValue: i.colorValue, variantId: i.variantId })),
       inquiry: {
         channels: row.store.contactChannels,
         context: {

@@ -13,6 +13,10 @@ interface Option {
 interface AttributeOption extends Option {
   valueType: string;
   options: string[];
+  displayType: 'select' | 'buttons' | 'color' | 'image';
+  showOnProduct: boolean; useInFilters: boolean; useInVariants: boolean; swatchSize: 'small' | 'medium' | 'large';
+  optionMetadata: Record<string, { colorHex?: string; imagePath?: string }>;
+  categoryIds: string[];
 }
 
 const PAGE_SIZE = 12;
@@ -25,6 +29,8 @@ export default function Browse() {
   const [cities, setCities] = useState<Option[]>([]);
   const [brands, setBrands] = useState<Option[]>([]);
   const [attributes, setAttributes] = useState<AttributeOption[]>([]);
+  const [variantColors, setVariantColors] = useState<string[]>([]);
+  const [variantSizes, setVariantSizes] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [retryCount, setRetryCount] = useState(0);
@@ -32,10 +38,13 @@ export default function Browse() {
   const q = params.get('q') ?? '';
   const category = params.get('category') ?? '';
   const brand = params.get('brand') ?? '';
-  const attribute = params.get('attribute') ?? '';
+  const attributeValues = params.getAll('attribute');
   const city = params.get('city') ?? '';
-  const color = params.get('color') ?? '';
-  const size = params.get('size') ?? '';
+  const colorValues = params.getAll('color');
+  const sizeValues = params.getAll('size');
+  const attribute = attributeValues[0] ?? '';
+  const color = colorValues[0] ?? '';
+  const size = sizeValues[0] ?? '';
   const min = params.get('min') ?? '';
   const max = params.get('max') ?? '';
   const page = Math.max(1, Number(params.get('page') ?? 1) || 1);
@@ -46,14 +55,12 @@ export default function Browse() {
       api<{ categories: CategoryTreeItem[] }>('GET', '/api/categories'),
       api<{ cities: Option[] }>('GET', '/api/cities'),
       api<{ brands: Option[] }>('GET', '/api/brands'),
-      api<{ attributes: AttributeOption[] }>('GET', '/api/attributes'),
     ])
-      .then(([c, ct, b, attrs]) => {
+      .then(([c, ct, b]) => {
         if (!alive) return;
         setCategories(c.categories);
         setCities(ct.cities);
         setBrands(b.brands);
-        setAttributes(attrs.attributes);
       })
       .catch(() => undefined);
     return () => {
@@ -63,15 +70,22 @@ export default function Browse() {
 
   useEffect(() => {
     let alive = true;
+    const query = category ? `?category=${encodeURIComponent(category)}` : '';
+    Promise.all([api<{ attributes: AttributeOption[] }>('GET', `/api/attributes${query}`), api<{ colors: string[]; sizes: string[] }>('GET', `/api/facets${query}`)]).then(([result, facets]) => { if (alive) { setAttributes(result.attributes); setVariantColors(facets.colors); setVariantSizes(facets.sizes); } }).catch(() => alive && (setAttributes([]), setVariantColors([]), setVariantSizes([])));
+    return () => { alive = false; };
+  }, [category]);
+
+  useEffect(() => {
+    let alive = true;
     setLoading(true);
     const qs = new URLSearchParams();
     if (q) qs.set('q', q);
     if (category) qs.set('category', category);
     if (brand) qs.set('brand', brand);
-    if (attribute) qs.set('attribute', attribute);
+    for (const value of attributeValues) qs.append('attribute', value);
     if (city) qs.set('city', city);
-    if (color) qs.set('color', color);
-    if (size) qs.set('size', size);
+    for (const value of colorValues) qs.append('color', value);
+    for (const value of sizeValues) qs.append('size', value);
     if (min) qs.set('priceMin', min);
     if (max) qs.set('priceMax', max);
     qs.set('limit', String(PAGE_SIZE));
@@ -91,7 +105,7 @@ export default function Browse() {
     return () => {
       alive = false;
     };
-  }, [q, category, brand, attribute, city, color, size, min, max, page, retryCount]);
+  }, [q, category, brand, attributeValues.join('|'), city, colorValues.join('|'), sizeValues.join('|'), min, max, page, retryCount]);
 
   function update(key: string, value: string) {
     const next = new URLSearchParams(params);
@@ -100,24 +114,31 @@ export default function Browse() {
     if (key !== 'page') next.delete('page');
     setParams(next, { replace: true });
   }
+  function toggleFilter(key: string, value: string, checked: boolean) {
+    const next = new URLSearchParams(params);
+    const values = next.getAll(key).filter((item) => item !== value);
+    next.delete(key);
+    for (const item of values) next.append(key, item);
+    if (checked) next.append(key, value);
+    next.delete('page');
+    setParams(next, { replace: true });
+  }
 
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const categoryOptions = flattenCategoryTree(categories);
   const selectedCategory = categories.find((item) => item.slug === category);
   const selectedBrand = brands.find((item) => item.slug === brand);
-  const [attributeSlug, attributeValue] = attribute.split(':', 2);
-  const selectedAttribute = attributes.find((item) => item.slug === attributeSlug);
-  const activeFilters = [
-    q ? ['q', `بحث: ${q}`] : null,
-    selectedCategory ? ['category', selectedCategory.name] : null,
-    selectedBrand ? ['brand', `العلامة: ${selectedBrand.name}`] : null,
-    selectedAttribute && attributeValue ? ['attribute', `${selectedAttribute.name}: ${attributeValue}`] : null,
-    city ? ['city', cities.find((item) => item.slug === city)?.name ?? city] : null,
-    color ? ['color', `اللون: ${color}`] : null,
-    size ? ['size', `المقاس: ${size}`] : null,
-    min ? ['min', `من ${min}`] : null,
-    max ? ['max', `إلى ${max}`] : null,
-  ].filter((item): item is [string, string] => item !== null);
+  const activeFilters: Array<[string, string, string]> = [
+    ...(q ? [['q', q, `بحث: ${q}`] as [string, string, string]] : []),
+    ...(selectedCategory ? [['category', category, selectedCategory.name] as [string, string, string]] : []),
+    ...(selectedBrand ? [['brand', brand, `العلامة: ${selectedBrand.name}`] as [string, string, string]] : []),
+    ...attributeValues.map((value) => { const [slug, selected] = value.split(':', 2); return ['attribute', value, `${attributes.find((item) => item.slug === slug)?.name ?? slug}: ${selected}`] as [string, string, string]; }),
+    ...(city ? [['city', city, cities.find((item) => item.slug === city)?.name ?? city] as [string, string, string]] : []),
+    ...colorValues.map((value) => ['color', value, `اللون: ${value}`] as [string, string, string]),
+    ...sizeValues.map((value) => ['size', value, `المقاس: ${value}`] as [string, string, string]),
+    ...(min ? [['min', min, `من ${min}`] as [string, string, string]] : []),
+    ...(max ? [['max', max, `إلى ${max}`] as [string, string, string]] : []),
+  ];
 
   return (
     <section className="browse-page">
@@ -141,7 +162,11 @@ export default function Browse() {
           const fd = new FormData(e.currentTarget);
           const next = new URLSearchParams();
           for (const [k, v] of fd.entries()) {
-            if (typeof v === 'string' && v) next.set(k, v);
+            if (typeof v === 'string' && v) {
+              const queryKey = k === 'min' ? 'priceMin' : k === 'max' ? 'priceMax' : k;
+              if (queryKey === 'attribute' || queryKey === 'color' || queryKey === 'size') next.append(queryKey, v);
+              else next.set(queryKey, v);
+            }
           }
           setParams(next);
         }}
@@ -166,10 +191,7 @@ export default function Browse() {
           <option value="">كل العلامات التجارية</option>
           {brands.map((item) => <option key={item.id} value={item.slug}>{item.name}</option>)}
         </select>
-        <select name="attribute" defaultValue={attribute} aria-label="سمة المنتج">
-          <option value="">كل قيم السمات</option>
-          {attributes.filter((item) => item.valueType === 'select').flatMap((item) => item.options.map((value) => <option key={`${item.slug}:${value}`} value={`${item.slug}:${value}`}>{item.name}: {value}</option>))}
-        </select>
+        {attributes.filter((item) => item.valueType === 'select' && item.useInFilters).map((item) => <fieldset className="browse-attribute-filter" key={item.id}><legend>{item.name}</legend><div className={`browse-attribute-options swatch-${item.swatchSize}`}>{item.options.map((value) => { const filterValue = `${item.slug}:${value}`; const metadata = item.optionMetadata[value]; return <label className={`browse-attribute-option${attributeValues.includes(filterValue) ? ' is-active' : ''}`} key={value}><input type="checkbox" name="attribute" value={filterValue} checked={attributeValues.includes(filterValue)} onChange={(event) => toggleFilter('attribute', filterValue, event.target.checked)} />{item.displayType === 'color' && <i className="attribute-color-swatch" style={{ backgroundColor: metadata?.colorHex ?? '#ddd' }} />}{item.displayType === 'image' && metadata?.imagePath && <img src={`/${metadata.imagePath}`} alt="" />}{value}</label>; })}</div></fieldset>)}
         <select name="city" defaultValue={city} aria-label="المدينة">
           <option value="">كل المدن</option>
           {cities.map((c) => (
@@ -178,8 +200,9 @@ export default function Browse() {
             </option>
           ))}
         </select>
-        <input name="color" defaultValue={color} placeholder="اللون" aria-label="اللون" />
-        <input name="size" defaultValue={size} placeholder="المقاس" aria-label="المقاس" />
+        {variantColors.length > 0 && <fieldset className="browse-attribute-filter"><legend>اللون</legend><div className="browse-attribute-options">{variantColors.map((value) => <label className="browse-attribute-option" key={value}><input type="checkbox" name="color" value={value} checked={colorValues.includes(value)} onChange={(event) => toggleFilter('color', value, event.target.checked)} />{value}</label>)}</div></fieldset>}
+        {variantSizes.length > 0 && <fieldset className="browse-attribute-filter"><legend>المقاس</legend><div className="browse-attribute-options">{variantSizes.map((value) => <label className="browse-attribute-option" key={value}><input type="checkbox" name="size" value={value} checked={sizeValues.includes(value)} onChange={(event) => toggleFilter('size', value, event.target.checked)} />{value}</label>)}</div></fieldset>}
+        {attributes.filter((item) => item.valueType === 'select' && item.slug === 'usage' && item.useInFilters).map((item) => <fieldset className="browse-attribute-filter" key={item.id}><legend>التسوق حسب الاستخدام</legend><div className="browse-attribute-options">{item.options.map((value) => { const filterValue = `${item.slug}:${value}`; return <label className="browse-attribute-option" key={value}><input type="checkbox" name="attribute" value={filterValue} checked={attributeValues.includes(filterValue)} onChange={(event) => toggleFilter('attribute', filterValue, event.target.checked)} />{value}</label>; })}</div></fieldset>)}
         <input
           name="min"
           defaultValue={min}
@@ -211,8 +234,8 @@ export default function Browse() {
       {activeFilters.length > 0 && (
         <div className="active-filters" aria-label="الفلاتر النشطة">
           <span className="muted small">الفلاتر:</span>
-          {activeFilters.map(([key, label]) => (
-            <button className="filter-chip" type="button" key={key} onClick={() => update(key, '')}>
+          {activeFilters.map(([key, value, label], index) => (
+            <button className="filter-chip" type="button" key={`${key}:${value}:${index}`} onClick={() => key === 'attribute' || key === 'color' || key === 'size' ? toggleFilter(key, value, false) : update(key, '')}>
               {label}<span aria-hidden="true"> ×</span><span className="sr-only"> إزالة</span>
             </button>
           ))}

@@ -1394,3 +1394,34 @@ a.admin-nav-link:hover { transform: translateX(-2px); }
 .preview-banner-slides { display: flex; gap: 8px; overflow-x: auto; }
 .preview-banner-slide { flex: 0 0 80%; min-width: 0; padding: 10px; border: 1px solid var(--line); border-radius: var(--preview-radius, 12px); background: var(--preview-surface-soft, #f3f5f1); }
 .preview-banner-slide img { display: block; width: 100%; max-height: 110px; object-fit: cover; border-radius: 8px; margin-bottom: 8px; }
+.admin-attribute-values, .browse-attribute-filter { min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+.admin-attribute-values legend, .browse-attribute-filter legend { padding-inline: 6px; font-weight: 700; }
+.attribute-option-picker, .browse-attribute-options { display: flex; flex-wrap: wrap; gap: 8px; }
+.attribute-option, .browse-attribute-option { display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); cursor: pointer; }
+.attribute-option.is-selected, .browse-attribute-option.is-active { border-color: var(--brand); box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand) 18%, transparent); }
+.attribute-option input, .browse-attribute-option input { accent-color: var(--brand); }
+.attribute-color-swatch { display: inline-block; width: 22px; height: 22px; border: 1px solid #929994; border-radius: 50%; }
+.attribute-option-picker.swatch-small .attribute-color-swatch { width: 16px; height: 16px; }
+.attribute-option-picker.swatch-large .attribute-color-swatch { width: 32px; height: 32px; }
+.attribute-option img, .browse-attribute-option img { width: 28px; height: 28px; object-fit: cover; border-radius: 6px; }
+.browse-attribute-filter { grid-column: 1 / -1; }
+.browse-attribute-filter select[multiple] { min-height: 80px; }
+@media (max-width: 640px) { .browse-attribute-options { gap: 6px; } .browse-attribute-option { min-height: 42px; } }
+.product-inquiry-button.is-whatsapp, .product-primary-action.is-whatsapp { border-color: #25d366; background: #25d366; color: #092614; }
+.product-inquiry-button.is-whatsapp:hover, .product-primary-action.is-whatsapp:hover { border-color: #1eb95a; background: #1eb95a; color: #071d10; }
+.product-card-swatches { display: flex; min-height: 27px; align-items: center; gap: 6px; }
+.product-card-swatch { width: 20px; height: 20px; flex: 0 0 auto; padding: 0; border: 1px solid #aab2ac; border-radius: 50%; }
+.product-card-swatch.is-selected { outline: 2px solid var(--brand); outline-offset: 2px; }
+.product-card-size-count { margin-inline-start: auto; color: var(--muted); font-size: .72rem; }
+.product-option-selector { margin: 16px 0; padding: 12px; border: 1px solid var(--line); border-radius: 14px; }
+.product-option-selector legend { padding-inline: 6px; font-weight: 800; }
+.product-option-values { display: flex; flex-wrap: wrap; gap: 8px; }
+.product-option-value { position: relative; display: inline-flex; cursor: pointer; }
+.product-option-value input { position: absolute; width: 1px; height: 1px; min-height: 0; opacity: 0; }
+.product-option-value > span { display: inline-flex; align-items: center; gap: 7px; min-height: 42px; padding: 7px 12px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface); }
+.product-option-value.is-selected > span { border-color: var(--brand); box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand) 18%, transparent); }
+.product-option-value input:focus-visible + span { outline: 3px solid rgb(34 93 75 / 30%); outline-offset: 2px; }
+.product-option-value img { width: 25px; height: 25px; border-radius: 50%; object-fit: cover; }
+.product-detail .product-description { width: 100%; max-width: 800px; overflow-wrap: anywhere; }
+.product-card-actions > * { display: inline-flex; min-height: 42px; align-items: center; justify-content: center; }
+@media (max-width: 620px) { .product-detail .product-description { max-width: 100%; margin-block: 22px; padding: 16px; } .product-detail .product-description p { overflow-wrap: anywhere; line-height: 1.8; } .product-option-values { gap: 6px; } }

@@ -37,7 +37,7 @@ const variantSchema = z.object({
   priceMinor: z.number().int().min(0).max(9_000_000_000),
   stockOnHand: z.number().int().min(0).max(1_000_000_000).nullish().optional(),
 });
-const attributeValueSchema = z.object({ attributeId: id, value: z.string().max(500) });
+const attributeValueSchema = z.object({ attributeId: id, value: z.string().trim().min(1).max(500) });
 const productFields = z.object({
   storeId: id,
   title: z.string().trim().min(2).max(160),
@@ -64,8 +64,9 @@ const productInput = productFields.superRefine((value, ctx) => {
   if (new Set(value.variants.map((variant) => variant.sku)).size !== value.variants.length) {
     ctx.addIssue({ code: 'custom', path: ['variants'], message: 'Variant SKUs must be unique per product.' });
   }
-  if (new Set(value.attributeValues.map((attribute) => attribute.attributeId)).size !== value.attributeValues.length) {
-    ctx.addIssue({ code: 'custom', path: ['attributeValues'], message: 'Each attribute can have only one product value.' });
+  const attributePairs = value.attributeValues.map((attribute) => `${attribute.attributeId}:${attribute.value}`);
+  if (new Set(attributePairs).size !== attributePairs.length) {
+    ctx.addIssue({ code: 'custom', path: ['attributeValues'], message: 'Duplicate values are not allowed for the same attribute.' });
   }
 });
 
@@ -336,12 +337,18 @@ export function registerAdminProductRoutes(app: FastifyInstance): void {
     const { id: productId } = req.params as { id: string };
     const product = (await app.db.select({ id: products.id }).from(products).where(eq(products.id, productId)).limit(1))[0];
     if (!product) throw notFound('PRODUCT_NOT_FOUND', 'product not found');
+    const { colorValue } = req.query as { colorValue?: string };
+    if (colorValue) {
+      if (colorValue.length > 80) throw badRequest('INVALID_COLOR_OPTION', 'color option is too long');
+      const color = await app.db.select({ value: productAttributeValues.value }).from(productAttributeValues).innerJoin(catalogAttributes, eq(productAttributeValues.attributeId, catalogAttributes.id)).where(and(eq(productAttributeValues.productId, productId), eq(catalogAttributes.slug, 'color'), eq(productAttributeValues.value, colorValue))).limit(1);
+      if (!color[0]) throw badRequest('INVALID_COLOR_OPTION', 'image color must be one of the product color options');
+    }
     const current = await app.db.select({ id: productImages.id }).from(productImages).where(eq(productImages.productId, productId));
     if (current.length >= 8) throw conflict('TOO_MANY_IMAGES', 'at most 8 images per product');
     const image = await saveProductImage(req);
     try {
       const row = await app.db.transaction(async (tx) => {
-        const [inserted] = await insertAndFetch(tx, productImages, { productId, ...image, position: current.length });
+        const [inserted] = await insertAndFetch(tx, productImages, { productId, ...image, colorValue: colorValue ?? null, position: current.length });
         await writeAudit(tx, { actorUserId: auth.user.id, action: 'admin.product.image_uploaded', entity: 'product_image', entityId: inserted!.id, details: { productId, bytes: image.byteSize, sha256: image.sha256 }, ip: auditIp(req) });
         return inserted!;
       });

@@ -2,11 +2,12 @@ import { createHash, randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
-import { asc, count, eq } from 'drizzle-orm';
+import { asc, count, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import {
   brands,
   catalogAttributes,
+  categoryAttributes,
   categories,
   measurementUnits,
   productAttributeValues,
@@ -29,8 +30,18 @@ const unitInput = z.object({
 const attributeFields = z.object({
   name: z.string().trim().min(1).max(100),
   slug,
-  valueType: z.enum(['text', 'number', 'boolean', 'select']),
+  valueType: z.enum(['text', 'number', 'boolean', 'select']).default('select'),
   options: z.array(z.string().trim().min(1).max(80)).max(100).default([]),
+  displayType: z.enum(['select', 'buttons', 'color', 'image']).default('select'),
+  showOnProduct: z.boolean().default(true),
+  useInFilters: z.boolean().default(true),
+  useInVariants: z.boolean().default(false),
+  swatchSize: z.enum(['small', 'medium', 'large']).default('medium'),
+  optionMetadata: z.record(z.string(), z.object({
+    colorHex: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+    imagePath: z.string().max(300).regex(/^\/uploads\/(?:attributes|products)\/[a-f0-9-]+\.(?:png|jpe?g|webp)$/i).optional(),
+  })).default({}),
+  categoryIds: z.array(z.string().uuid()).max(100).default([]),
 });
 const attributeInput = attributeFields.superRefine((value, ctx) => {
   if (value.valueType === 'select' && value.options.length === 0) {
@@ -52,7 +63,7 @@ const imageTypes: Record<string, string> = {
   'image/webp': '.webp',
 };
 
-async function saveImage(req: FastifyRequest, folder: 'categories' | 'brands') {
+async function saveImage(req: FastifyRequest, folder: 'categories' | 'brands' | 'attributes') {
   let part: Awaited<ReturnType<typeof req.file>>;
   try {
     part = await req.file({ limits: { fileSize: 5 * 1024 * 1024, files: 1 } });
@@ -148,17 +159,26 @@ export function registerAdminMetadataRoutes(app: FastifyInstance): void {
 
   app.get('/admin/attributes', async (req) => {
     requireRole(req, 'admin');
-    return { attributes: await app.db.select().from(catalogAttributes).orderBy(asc(catalogAttributes.name)) };
+    const rows = await app.db.select().from(catalogAttributes).orderBy(asc(catalogAttributes.name));
+    const mappings = rows.length ? await app.db.select().from(categoryAttributes) : [];
+    return { attributes: rows.map((row) => ({ ...row, categoryIds: mappings.filter((mapping) => mapping.attributeId === row.id).map((mapping) => mapping.categoryId) })) };
   });
 
   app.post('/admin/attributes', async (req, reply) => {
     const auth = requireRole(req, 'admin');
     const input = parse(attributeInput, req.body);
+    const { categoryIds, ...values } = input;
+    const validCategories = categoryIds.length ? await app.db.select({ id: categories.id }).from(categories).where(inArray(categories.id, categoryIds)) : [];
+    if (validCategories.length !== categoryIds.length) throw badRequest('CATEGORY_NOT_FOUND', 'one or more assigned categories do not exist');
     try {
-      const [row] = await insertAndFetch(app.db, catalogAttributes, input);
-      await writeAudit(app.db, { actorUserId: auth.user.id, action: 'attribute.created', entity: 'catalog_attribute', entityId: row!.id, details: { slug: row!.slug, valueType: row!.valueType }, ip: auditIp(req) });
+      const row = await app.db.transaction(async (tx) => {
+        const [created] = await insertAndFetch(tx, catalogAttributes, values);
+        if (categoryIds.length) await tx.insert(categoryAttributes).values(categoryIds.map((categoryId, position) => ({ categoryId, attributeId: created!.id, position })));
+        await writeAudit(tx, { actorUserId: auth.user.id, action: 'attribute.created', entity: 'catalog_attribute', entityId: created!.id, details: { slug: created!.slug, valueType: created!.valueType, categoryIds }, ip: auditIp(req) });
+        return created!;
+      });
       reply.code(201);
-      return { attribute: row };
+      return { attribute: { ...row, categoryIds } };
     } catch (err) { handleUnique(err, 'attribute'); }
   });
 
@@ -168,12 +188,40 @@ export function registerAdminMetadataRoutes(app: FastifyInstance): void {
     const input = parse(attributePatchInput, req.body);
     const current = await app.db.select().from(catalogAttributes).where(eq(catalogAttributes.id, id)).limit(1);
     if (!current[0]) throw notFound('ATTRIBUTE_NOT_FOUND', 'attribute not found');
-    const merged = parse(attributeInput, { ...current[0], ...input });
+    const currentMappings = await app.db.select().from(categoryAttributes).where(eq(categoryAttributes.attributeId, id));
+    const merged = parse(attributeInput, { ...current[0], categoryIds: currentMappings.map((item) => item.categoryId), ...input });
+    const { categoryIds, ...values } = merged;
+    const validCategories = categoryIds.length ? await app.db.select({ id: categories.id }).from(categories).where(inArray(categories.id, categoryIds)) : [];
+    if (validCategories.length !== categoryIds.length) throw badRequest('CATEGORY_NOT_FOUND', 'one or more assigned categories do not exist');
     try {
-      const [row] = await updateAndFetch(app.db, catalogAttributes, { ...merged, updatedAt: new Date() }, eq(catalogAttributes.id, id));
-      await writeAudit(app.db, { actorUserId: auth.user.id, action: 'attribute.updated', entity: 'catalog_attribute', entityId: id, details: { fields: Object.keys(input) }, ip: auditIp(req) });
-      return { attribute: row };
+      const row = await app.db.transaction(async (tx) => {
+        const [updated] = await updateAndFetch(tx, catalogAttributes, { ...values, updatedAt: new Date() }, eq(catalogAttributes.id, id));
+        await tx.delete(categoryAttributes).where(eq(categoryAttributes.attributeId, id));
+        if (categoryIds.length) await tx.insert(categoryAttributes).values(categoryIds.map((categoryId, position) => ({ categoryId, attributeId: id, position })));
+        await writeAudit(tx, { actorUserId: auth.user.id, action: 'attribute.updated', entity: 'catalog_attribute', entityId: id, details: { fields: Object.keys(input), categoryIds }, ip: auditIp(req) });
+        return updated;
+      });
+      return { attribute: { ...row, categoryIds } };
     } catch (err) { handleUnique(err, 'attribute'); }
+  });
+
+  app.post('/admin/attributes/:id/option-image', async (req) => {
+    const auth = requireRole(req, 'admin');
+    const { id } = req.params as { id: string };
+    const { value } = req.query as { value?: string };
+    const current = (await app.db.select().from(catalogAttributes).where(eq(catalogAttributes.id, id)).limit(1))[0];
+    if (!current) throw notFound('ATTRIBUTE_NOT_FOUND', 'attribute not found');
+    if (!value || !current.options.includes(value)) throw badRequest('ATTRIBUTE_OPTION_NOT_FOUND', 'select an existing central option');
+    const image = await saveImage(req, 'attributes');
+    const previous = current.optionMetadata[value]?.imagePath;
+    try {
+      await app.db.transaction(async (tx) => {
+        await tx.update(catalogAttributes).set({ optionMetadata: { ...current.optionMetadata, [value]: { ...current.optionMetadata[value], imagePath: image.path }, }, updatedAt: new Date() }).where(eq(catalogAttributes.id, id));
+        await writeAudit(tx, { actorUserId: auth.user.id, action: 'attribute.option_image_uploaded', entity: 'catalog_attribute', entityId: id, details: { value, path: image.path, bytes: image.byteSize, sha256: image.sha256 }, ip: auditIp(req) });
+      });
+      await removeManagedImageAfterCommit(app, previous);
+      return { value, imagePath: image.path };
+    } catch (err) { await removeManagedImage(image.path); throw err; }
   });
 
   app.delete('/admin/attributes/:id', async (req, reply) => {

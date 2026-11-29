@@ -5,14 +5,14 @@ import { majorToMinor, minorToMajor, slugFromTitle } from '../lib/product-input'
 import { formatNumber } from '../lib/catalog';
 
 interface Lookup { id: string; name: string; slug: string; imagePath?: string | null; logoPath?: string | null; symbol?: string }
-interface AttributeLookup extends Lookup { valueType: 'text' | 'number' | 'boolean' | 'select'; options: string[] }
+interface AttributeLookup extends Lookup { valueType: 'text' | 'number' | 'boolean' | 'select'; options: string[]; displayType: 'select' | 'buttons' | 'color' | 'image'; showOnProduct: boolean; useInFilters: boolean; useInVariants: boolean; swatchSize: string; optionMetadata: Record<string, { colorHex?: string; imagePath?: string }>; categoryIds: string[] }
 interface StoreLookup { id: string; name: string; slug: string; status: string }
 interface VariantForm { sku: string; color: string; size: string; priceMajor: string; stockOnHand: string }
-type ImageRecord = { id: string; path: string; position: number };
+type ImageRecord = { id: string; path: string; position: number; colorValue?: string | null; variantId?: string | null };
 interface ProductForm {
   storeId: string; title: string; slug: string; description: string; categoryId: string; brandId: string; unitId: string;
   productType: 'simple' | 'variable'; showPrice: boolean; availabilityState: 'available' | 'unavailable_hidden' | 'coming_soon';
-  editorialStatus: 'draft' | 'published' | 'archived'; variants: VariantForm[]; attributeValues: Record<string, string>; images: ImageRecord[];
+  editorialStatus: 'draft' | 'published' | 'archived'; variants: VariantForm[]; attributeValues: Record<string, string[]>; images: ImageRecord[];
 }
 type AdminProduct = Omit<ProductForm, 'variants'> & {
   id: string; updatedAt: string; store: StoreLookup; categoryName: string | null; brandName: string | null;
@@ -54,6 +54,7 @@ export default function AdminProducts() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [imageColorValue, setImageColorValue] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
@@ -99,8 +100,9 @@ export default function AdminProducts() {
     try {
       const result = await api<{ product: AdminProduct & { attributeValues: Array<{ attributeId: string; value: string }> } }>('GET', `/api/admin/products/${id}`);
       const product = result.product;
-      const values = Object.fromEntries(product.attributeValues.map((item) => [item.attributeId, item.value]));
+      const values = product.attributeValues.reduce<Record<string, string[]>>((result, item) => { (result[item.attributeId] ??= []).push(item.value); return result; }, {});
       setSelectedId(id);
+      setImageColorValue('');
       setActiveTab('details');
       setForm({
         storeId: product.storeId, title: product.title, slug: product.slug, description: product.description,
@@ -141,7 +143,7 @@ export default function AdminProducts() {
         ...(!selectedId ? { editorialStatus: 'draft' as const } : {}),
         variants: form.variants.map((variant) => ({ sku: variant.sku.trim(), color: variant.color || null, size: variant.size || null,
           priceMinor: majorToMinor(variant.priceMajor), ...(availabilityMode === 'quantity' ? { stockOnHand: Number(variant.stockOnHand) } : {}) })),
-        attributeValues: Object.entries(form.attributeValues).filter(([, value]) => value !== '').map(([attributeId, value]) => ({ attributeId, value })),
+        attributeValues: Object.entries(form.attributeValues).flatMap(([attributeId, values]) => values.filter(Boolean).map((value) => ({ attributeId, value }))),
       };
       const result = await api<{ product: { id: string } }>(selectedId ? 'PATCH' : 'POST', selectedId ? `/api/admin/products/${selectedId}` : '/api/admin/products', payload);
       const id = selectedId ?? result.product.id;
@@ -179,7 +181,8 @@ export default function AdminProducts() {
     setError(null);
     setNotice(null);
     try {
-      await uploadFile(`/api/admin/products/${selectedId}/images`, file);
+      const colorQuery = imageColorValue ? `?colorValue=${encodeURIComponent(imageColorValue)}` : '';
+      await uploadFile(`/api/admin/products/${selectedId}/images${colorQuery}`, file);
       setNotice('تمت إضافة الصورة إلى المعرض.');
       await loadProduct(selectedId);
     } catch {
@@ -248,19 +251,26 @@ export default function AdminProducts() {
               </div>)}
               <p className="muted small">يُعرض السعر بنطاق المتغيرات عند إظهاره. إخفاء السعر يغيّر طريقة عرضه للمتسوقين فقط.</p>
             </section>
-            {attributes.length > 0 ? <section className="admin-attribute-editor"><h3>السمات والقيم</h3><div className="admin-form-grid">{attributes.map((attribute) => <label key={attribute.id}>{attribute.name}
-              {attribute.valueType === 'select' ? <select value={form.attributeValues[attribute.id] ?? ''} onChange={(event) => updateForm('attributeValues', { ...form.attributeValues, [attribute.id]: event.target.value })}><option value="">—</option>{attribute.options.map((value) => <option key={value} value={value}>{value}</option>)}</select>
-                : attribute.valueType === 'boolean' ? <select value={form.attributeValues[attribute.id] ?? ''} onChange={(event) => updateForm('attributeValues', { ...form.attributeValues, [attribute.id]: event.target.value })}><option value="">—</option><option value="true">نعم</option><option value="false">لا</option></select>
-                : <input type={attribute.valueType === 'number' ? 'number' : 'text'} value={form.attributeValues[attribute.id] ?? ''} onChange={(event) => updateForm('attributeValues', { ...form.attributeValues, [attribute.id]: event.target.value })} />}</label>)}</div></section> : <p className="muted">أنشئ سمات من صفحة إدارة السمات لتظهر هنا.</p>}
+            {attributes.length > 0 ? <section className="admin-attribute-editor"><h3>السمات والقيم</h3><p className="muted small">اختر عدة قيم عند الحاجة؛ السمات المخصصة لهذا التصنيف فقط ظاهرة هنا.</p><div className="admin-form-grid">{attributes.filter((attribute) => !form.categoryId || !attribute.categoryIds.length || attribute.categoryIds.includes(form.categoryId)).map((attribute) => {
+              const selectedValues = form.attributeValues[attribute.id] ?? [];
+              const selectMany = (value: string, checked: boolean) => updateForm('attributeValues', { ...form.attributeValues, [attribute.id]: checked ? [...new Set([...selectedValues, value])] : selectedValues.filter((item) => item !== value) });
+              return <fieldset className="admin-attribute-values" key={attribute.id}><legend>{attribute.name}{attribute.useInVariants ? ' · يُستخدم في المتغيرات' : ''}{attribute.useInFilters ? ' · قابل للفلترة' : ''}</legend>
+                {attribute.valueType === 'select' && (attribute.displayType === 'buttons' || attribute.displayType === 'color' || attribute.displayType === 'image') ? <div className={`attribute-option-picker swatch-${attribute.swatchSize}`}>{attribute.options.map((value) => <label className={`attribute-option${selectedValues.includes(value) ? ' is-selected' : ''}`} key={value}><input type="checkbox" checked={selectedValues.includes(value)} onChange={(event) => selectMany(value, event.target.checked)} />{attribute.displayType === 'color' && <i className="attribute-color-swatch" style={{ backgroundColor: attribute.optionMetadata[value]?.colorHex ?? '#dddddd' }} />}{attribute.displayType === 'image' && attribute.optionMetadata[value]?.imagePath && <img src={`/${attribute.optionMetadata[value]!.imagePath}`} alt="" />}{value}</label>)}</div>
+                  : attribute.valueType === 'select' ? <select multiple value={selectedValues} aria-label={`${attribute.name} — اختر عدة قيم`} onChange={(event) => updateForm('attributeValues', { ...form.attributeValues, [attribute.id]: Array.from(event.currentTarget.selectedOptions, (option) => option.value) })}>{attribute.options.map((value) => <option key={value} value={value}>{value}</option>)}</select>
+                    : attribute.valueType === 'boolean' ? <select value={selectedValues[0] ?? ''} onChange={(event) => updateForm('attributeValues', { ...form.attributeValues, [attribute.id]: event.target.value ? [event.target.value] : [] })}><option value="">—</option><option value="true">نعم</option><option value="false">لا</option></select>
+                      : <input type={attribute.valueType === 'number' ? 'number' : 'text'} value={selectedValues.join(', ')} onChange={(event) => updateForm('attributeValues', { ...form.attributeValues, [attribute.id]: event.target.value.split(',').map((value) => value.trim()).filter(Boolean) })} placeholder="اكتب القيم وافصل بينها بفاصلة" />}
+              </fieldset>;
+            })}</div></section> : <p className="muted">أنشئ سمات من صفحة إدارة السمات لتظهر هنا.</p>}
           </div>}
           {activeTab === 'media' && <div id="admin-product-panel-media" role="tabpanel" aria-labelledby="admin-product-tab-media" tabIndex={0}>{selectedId ? <section className="admin-media-editor"><div className="section-heading"><div><h3>معرض صور المنتج</h3><p className="muted small">حتى 8 صور بصيغ PNG أو JPEG أو WebP، بحد أقصى 5 ميغابايت للصورة.</p></div><span className="media-count">{formatNumber(form.images.length)} / 8 صور</span></div>
+            {attributes.find((attribute) => attribute.slug === 'color' && attribute.useInVariants) && <label className="form-field">ربط الصورة باللون<select value={imageColorValue} onChange={(event) => setImageColorValue(event.target.value)}><option value="">صورة عامة لكل الألوان</option>{(form.attributeValues[attributes.find((attribute) => attribute.slug === 'color')!.id] ?? []).map((color) => <option key={color} value={color}>{color}</option>)}</select><small>تُعرض الصور المرتبطة باللون عند اختياره.</small></label>}
             <label className={`media-upload-zone${uploadingImage || form.images.length >= 8 ? ' is-disabled' : ''}`}>
               <input type="file" accept="image/png,image/jpeg,image/webp" disabled={uploadingImage || form.images.length >= 8} onChange={(event) => { void uploadProductImage(event.target.files?.[0]); event.currentTarget.value = ''; }} />
               <span className="media-upload-icon" aria-hidden="true">↑</span>
               <strong>{uploadingImage ? 'جارٍ رفع الصورة…' : form.images.length >= 8 ? 'اكتمل عدد الصور المسموح' : 'اختر صورة لإضافتها إلى المعرض'}</strong>
               <small>{uploadingImage ? 'يرجى الانتظار حتى يكتمل الرفع.' : 'اضغط هنا لاختيار صورة من جهازك'}</small>
             </label>
-            <div className="admin-media-grid">{form.images.map((image, index) => <figure key={image.id}><img src={`/${image.path}`} alt={`صورة المنتج ${formatNumber(index + 1)}`} /><figcaption>الصورة {formatNumber(index + 1)}</figcaption><button className="button button-danger" type="button" onClick={() => void deleteImage(image.id)}>حذف الصورة</button></figure>)}</div>
+            <div className="admin-media-grid">{form.images.map((image, index) => <figure key={image.id}><img src={`/${image.path}`} alt={`صورة المنتج ${formatNumber(index + 1)}`} /><figcaption>الصورة {formatNumber(index + 1)}{image.colorValue ? ` · ${image.colorValue}` : ' · عامة'}</figcaption><button className="button button-danger" type="button" onClick={() => void deleteImage(image.id)}>حذف الصورة</button></figure>)}</div>
             {form.images.length === 0 && <p className="muted media-empty-note">لم تُضف صور بعد. ابدأ برفع الصورة الرئيسية للمنتج.</p>}
           </section> : <div className="empty-state"><strong>احفظ المنتج أولاً</strong><p>بعد إنشاء المنتج، يمكنك إضافة صورته الرئيسية وبقية صور المعرض هنا.</p><button className="button button-outline" type="button" onClick={() => setActiveTab('details')}>إكمال البيانات الأساسية</button></div>}</div>}
           <div className="btn-row admin-product-actions"><button className="button" type="submit" disabled={saving}>{saving ? 'جارٍ الحفظ…' : 'حفظ المنتج'}</button>{selectedId && form.editorialStatus === 'draft' && <button className="button button-outline" type="button" onClick={() => void setEditorialStatus('published')}>نشر</button>}{selectedId && form.editorialStatus === 'published' && <button className="button button-outline" type="button" onClick={() => void setEditorialStatus('archived')}>أرشفة</button>}{selectedId && form.editorialStatus === 'archived' && <><button className="button button-outline" type="button" onClick={() => void setEditorialStatus('published')}>استعادة ونشر</button><button className="button button-danger" type="button" onClick={() => void deleteProduct()}>حذف نهائي</button></>}</div>

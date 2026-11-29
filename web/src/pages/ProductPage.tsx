@@ -24,7 +24,7 @@ interface Detail {
     showPrice: boolean;
     brand: { name: string; slug: string; logoPath: string | null } | null;
     unit: { name: string; symbol: string } | null;
-    attributes: Array<{ name: string; slug: string; valueType: string; value: string }>;
+    attributes: Array<{ name: string; slug: string; valueType: string; values: string[]; displayType: 'select' | 'buttons' | 'color' | 'image'; showOnProduct: boolean; useInFilters: boolean; useInVariants: boolean; swatchSize: 'small' | 'medium' | 'large'; optionMetadata: Record<string, { colorHex?: string; imagePath?: string }> }>;
     category: { name: string; slug: string; icon: string | null; imagePath: string | null } | null;
     city: { name: string; slug: string } | null;
     currency: string | null;
@@ -43,7 +43,7 @@ interface Detail {
     priceMinor: number | null;
     inStock: boolean | null;
   }>;
-  images: Array<{ path: string; position: number }>;
+  images: Array<{ path: string; position: number; colorValue: string | null; variantId: string | null }>;
   inquiry: {
     channels: InquiryChannel[];
     context: InquiryContext;
@@ -56,6 +56,8 @@ export default function ProductPage() {
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<number>(0);
   const [selectedImage, setSelectedImage] = useState<number>(0);
+  const [selectedColor, setSelectedColor] = useState('');
+  const [selectedSize, setSelectedSize] = useState('');
   const [retryCount, setRetryCount] = useState(0);
   const whatsappTemplate = useWhatsAppTemplate();
 
@@ -66,7 +68,7 @@ export default function ProductPage() {
     setSelected(0);
     setSelectedImage(0);
     api<Detail>('GET', `/api/products/${slug}`)
-      .then((r) => alive && setDetail(r))
+      .then((r) => { if (!alive) return; setDetail(r); setSelectedColor(r.product.attributes.find((attribute) => attribute.slug === 'color' && attribute.useInVariants)?.values[0] ?? ''); setSelectedSize(r.product.attributes.find((attribute) => attribute.slug === 'size' && attribute.useInVariants)?.values[0] ?? ''); })
       .catch(() => alive && setError('تعذر تحميل تفاصيل المنتج الآن. تحقق من الاتصال ثم حاول مرة أخرى.'));
     return () => {
       alive = false;
@@ -90,16 +92,21 @@ export default function ProductPage() {
   }
 
   const { product, store, variants, images, inquiry } = detail;
-  const variant = variants[selected];
-  const variantDescription = variant ? [variant.color, variant.size].filter(Boolean).join(' · ') : '';
+  const variant = product.productType === 'variable' ? variants[selected] : variants[0];
+  const colorAttribute = product.attributes.find((attribute) => attribute.slug === 'color' && attribute.useInVariants);
+  const sizeAttribute = product.attributes.find((attribute) => attribute.slug === 'size' && attribute.useInVariants);
+  const variantDescription = [variant?.color ?? selectedColor, variant?.size ?? selectedSize].filter(Boolean).join(' · ');
   const variantContext: InquiryContext = {
     productTitle: product.title,
     productSlug: product.slug,
     storeName: store.name,
-    variantLabel: variant ? `${variant.sku}${variantDescription ? ` — ${variantDescription}` : ''}` : undefined,
+    variantLabel: `${variant?.sku ?? ''}${variantDescription ? `${variant?.sku ? ' — ' : ''}${variantDescription}` : ''}` || undefined,
   };
   const inquiryUrl = buildInquiryUrl(inquiry.channels, variantContext, '', undefined, whatsappTemplate);
-  const activeImage = images[selectedImage] ?? images[0];
+  const colorImages = selectedColor ? images.filter((image) => image.colorValue === selectedColor) : [];
+  const commonImages = images.filter((image) => !image.colorValue && !image.variantId);
+  const visibleImages = colorImages.length ? colorImages : commonImages.length ? commonImages : images;
+  const activeImage = visibleImages[selectedImage] ?? visibleImages[0];
 
   return (
     <section className="product-detail">
@@ -116,11 +123,11 @@ export default function ProductPage() {
             ) : (
               <div className="product-image-empty" role="img" aria-label="لا تتوفر صورة لهذا المنتج"><span aria-hidden="true">M</span><small>لا توجد صورة للمنتج</small></div>
             )}
-            {images.length > 1 && <span className="product-image-counter" dir="ltr">{formatNumber(selectedImage + 1)} / {formatNumber(images.length)}</span>}
+            {visibleImages.length > 1 && <span className="product-image-counter" dir="ltr">{formatNumber(selectedImage + 1)} / {formatNumber(visibleImages.length)}</span>}
           </div>
-          {images.length > 1 && (
+          {visibleImages.length > 1 && (
             <div className="product-thumbnails" role="group" aria-label="صور المنتج">
-              {images.map((image, index) => (
+              {visibleImages.map((image, index) => (
                 <button
                   key={`${image.path}-${image.position}`}
                   type="button"
@@ -147,6 +154,8 @@ export default function ProductPage() {
             {product.availabilityState === 'coming_soon' && <span className="badge warn">قادم قريباً</span>}
             {product.availabilityState === 'available' && <span className="badge ok">متاح في الكتالوج</span>}
           </div>
+          {product.productType === 'simple' && colorAttribute && <fieldset className="product-option-selector"><legend>{colorAttribute.name}</legend><div className={`product-option-values swatch-${colorAttribute.swatchSize}`}>{colorAttribute.values.map((value) => <label className={`product-option-value${selectedColor === value ? ' is-selected' : ''}`} key={value}><input type="radio" name="product-color" value={value} checked={selectedColor === value} onChange={() => { setSelectedColor(value); setSelectedImage(0); }} /><span>{colorAttribute.displayType === 'color' ? <i className="attribute-color-swatch" style={{ backgroundColor: colorAttribute.optionMetadata[value]?.colorHex ?? '#ddd' }} /> : colorAttribute.displayType === 'image' && colorAttribute.optionMetadata[value]?.imagePath ? <img src={`/${colorAttribute.optionMetadata[value]!.imagePath}`} alt="" /> : null}{value}</span></label>)}</div></fieldset>}
+          {product.productType === 'simple' && sizeAttribute && <fieldset className="product-option-selector"><legend>{sizeAttribute.name}</legend><div className="product-option-values">{sizeAttribute.values.map((value) => <label className={`product-option-value${selectedSize === value ? ' is-selected' : ''}`} key={value}><input type="radio" name="product-size" value={value} checked={selectedSize === value} onChange={() => setSelectedSize(value)} /><span>{value}</span></label>)}</div></fieldset>}
           {variant && (
             <div className="selected-variant" aria-live="polite">
               <span><small>المتغير المحدد</small><strong>{variant.sku}</strong></span>
@@ -156,7 +165,7 @@ export default function ProductPage() {
           )}
           {inquiryUrl ? (
             <InquiryAction
-              className="button product-primary-action"
+              className={`button product-primary-action${inquiry.channels.some((channel) => channel.type === 'whatsapp') ? ' is-whatsapp' : ''}`}
               channels={inquiry.channels}
               context={variantContext}
               label={inquiry.channels[0]?.type === 'whatsapp' ? 'استفسر عبر واتساب' : 'تواصل مع المتجر'}
@@ -172,7 +181,7 @@ export default function ProductPage() {
         <section className="product-attributes" aria-label="تفاصيل المنتج">
           <h2>المواصفات</h2>
           <dl>{product.unit && <div><dt>وحدة القياس</dt><dd>{product.unit.name} ({product.unit.symbol})</dd></div>}
-            {product.attributes.map((attribute) => <div key={attribute.slug}><dt>{attribute.name}</dt><dd>{attribute.value}</dd></div>)}
+            {product.attributes.filter((attribute) => attribute.showOnProduct && attribute.slug !== 'color' && attribute.slug !== 'size').map((attribute) => <div key={attribute.slug}><dt>{attribute.name}</dt><dd>{attribute.values.join('، ')}</dd></div>)}
           </dl>
         </section>
       )}
@@ -185,7 +194,7 @@ export default function ProductPage() {
           <legend className="sr-only">اختر خيار المنتج</legend>
           {variants.map((v, i) => (
             <label key={v.sku} className={`variant-choice${i === selected ? ' is-selected' : ''}`}>
-              <input type="radio" name="variant" checked={i === selected} onChange={() => setSelected(i)} aria-label={`اختيار ${v.sku}`} />
+              <input type="radio" name="variant" checked={i === selected} onChange={() => { setSelected(i); if (v.color) { setSelectedColor(v.color); setSelectedImage(0); } if (v.size) setSelectedSize(v.size); }} aria-label={`اختيار ${v.sku}`} />
               <span className="variant-choice-check" aria-hidden="true">✓</span>
               <span className="variant-choice-main">
                 <strong className="variant-sku" dir="ltr">{v.sku}</strong>

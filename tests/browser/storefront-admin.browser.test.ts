@@ -94,7 +94,7 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     await expect(page.locator('.brand-asset-preview.is-icon img')).toBeVisible();
     await page.getByLabel('موضع الهيدر').selectOption('sticky');
     await page.getByLabel(/شفافية قبل التمرير/).fill('92');
-    await page.getByLabel('لون بعد التمرير').locator('input[type="color"]').fill('#183f33');
+    await page.getByLabel('لون بعد التمرير').fill('#183f33');
     await page.getByLabel('لون النص بعد التمرير').selectOption('light');
 
     await page.getByRole('button', { name: 'واجهة رئيسية', exact: true }).click();
@@ -213,7 +213,8 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     const attributes = (await h.app.inject({ method: 'GET', url: '/api/admin/attributes', headers: { cookie: world.adminCookie } })).json().attributes;
     const fabric = attributes.find((attribute: { slug: string }) => attribute.slug === 'browser-fabric');
     expect(fabric).toMatchObject({ displayType: 'image', swatchSize: 'large', useInFilters: true, useInVariants: true, categoryIds: [world.categoryId] });
-    expect(fabric.optionMetadata['قطن'].imagePath).toMatch(/^\/uploads\/attributes\//);
+    expect(fabric.optionMetadata['قطن'].imagePath).toMatch(/^uploads\/attributes\//);
+    expect((await fs.stat(resolveUploadPath(fabric.optionMetadata['قطن'].imagePath))).size).toBeGreaterThan(0);
 
     await page.goto(`${baseUrl}/admin/products`, { waitUntil: 'networkidle' });
     await page.getByRole('heading', { name: 'المنتجات' }).waitFor();

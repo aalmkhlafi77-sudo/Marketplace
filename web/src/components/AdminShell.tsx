@@ -80,20 +80,20 @@ export default function AdminShell({
       <aside id="admin-side-panel" className={`admin-sidebar${menuOpen ? ' is-open' : ''}`} aria-label="قائمة الإدارة">
         <Link className="admin-brand" to="/admin"><span className="brand-mark" aria-hidden="true">M</span><span><strong>Marketplace</strong><small>إدارة المنصة</small></span></Link>
         <nav className="admin-nav">
-          <Link className={`admin-nav-link${location.pathname === '/admin' ? ' is-active' : ''}`} to="/admin" onClick={() => setMenuOpen(false)}><span className="admin-nav-icon" aria-hidden="true">⌂</span>نظرة عامة</Link>
+          <Link className={`admin-nav-link${location.pathname === '/admin' ? ' is-active' : ''}`} aria-current={location.pathname === '/admin' ? 'page' : undefined} to="/admin" onClick={() => setMenuOpen(false)}><span className="admin-nav-icon" aria-hidden="true">⌂</span>نظرة عامة</Link>
           <div className="admin-nav-heading">إدارة الكتالوج</div>
-          {CATALOG_AREAS.map((area) => <Link className={`admin-nav-link${location.pathname === area.path ? ' is-active' : ''}`} key={area.path} to={area.path} onClick={() => setMenuOpen(false)}><span className="admin-nav-icon" aria-hidden="true">·</span>{area.label}</Link>)}
+          {CATALOG_AREAS.map((area) => <Link className={`admin-nav-link${location.pathname === area.path ? ' is-active' : ''}`} aria-current={location.pathname === area.path ? 'page' : undefined} key={area.path} to={area.path} onClick={() => setMenuOpen(false)}><span className="admin-nav-icon" aria-hidden="true">·</span>{area.label}</Link>)}
           <div className="admin-nav-heading">التشغيل</div>
-          {OPERATIONS_AREAS.map((area) => <Link className={`admin-nav-link${location.pathname === area.path ? ' is-active' : ''}`} key={area.path} to={area.path} onClick={() => setMenuOpen(false)}><span className="admin-nav-icon" aria-hidden="true">·</span>{area.label}<small>M02</small></Link>)}
+          {OPERATIONS_AREAS.map((area) => <Link className={`admin-nav-link${location.pathname === area.path ? ' is-active' : ''}`} aria-current={location.pathname === area.path ? 'page' : undefined} key={area.path} to={area.path} onClick={() => setMenuOpen(false)}><span className="admin-nav-icon" aria-hidden="true">·</span>{area.label}<small>M02</small></Link>)}
           <div className="admin-nav-heading">المنصة</div>
           {FUTURE_AREAS.map((area) => <span className="admin-nav-link is-disabled" key={area.label} aria-disabled="true" title={`واجهة ${area.label} ضمن ${area.stage}`}><span className="admin-nav-icon" aria-hidden="true">·</span>{area.label}<small>{area.stage}</small></span>)}
         </nav>
         <div className="admin-sidebar-note">إدارة الكتالوج مرتبطة بقاعدة البيانات؛ تظهر الأقسام المؤجلة بوضوح حتى تجهيزها.</div>
       </aside>
-      {menuOpen && <button className="admin-scrim" aria-label="إغلاق القائمة" onClick={() => setMenuOpen(false)} />}
+      {menuOpen && <button type="button" className="admin-scrim" aria-label="إغلاق القائمة" onClick={() => setMenuOpen(false)} />}
       <div className="admin-main-column">
         <header className="admin-topbar">
-          <button type="button" className="admin-menu-toggle" aria-expanded={menuOpen} aria-controls="admin-side-panel" onClick={() => setMenuOpen((value) => !value)}><span aria-hidden="true">☰</span><span className="sr-only">فتح قائمة الإدارة</span></button>
+          <button type="button" className="admin-menu-toggle" aria-label={menuOpen ? 'إغلاق قائمة الإدارة' : 'فتح قائمة الإدارة'} aria-expanded={menuOpen} aria-controls="admin-side-panel" onClick={() => setMenuOpen((value) => !value)}><span aria-hidden="true">☰</span></button>
           <div className="admin-breadcrumb"><span>لوحة الإدارة</span><span aria-hidden="true">/</span><strong>{currentTitle}</strong></div>
           <div className="admin-user"><span className="admin-user-avatar" aria-hidden="true">{user.displayName.slice(0, 1)}</span><span className="admin-user-name"><strong>{user.displayName}</strong><small>{user.email}</small></span></div>
           <Link className="admin-market-link" to="/">عرض السوق</Link>

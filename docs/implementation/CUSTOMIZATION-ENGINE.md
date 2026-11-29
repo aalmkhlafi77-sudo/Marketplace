@@ -27,7 +27,7 @@ Before using this code against an isolated database, review and explicitly apply
 
 ## Remaining A–F work / acceptance caveats
 
-This is an initial slice, not full acceptance of the broad market-design request. The admin editor currently covers token controls and homepage section composition; the broader multi-level header/Mega Menu and category tree UX, complete ad/banner and carousel controls, all page templates, product variant/attribute modeling and filtering enhancements, unified contact/WhatsApp template configuration, and configurable commercial footer remain subsequent implementation work. The current draft preview accurately shows copy/tokens and category names; product carousels are labeled as live catalog content rather than populated with fabricated preview records. No browser screenshot/device acceptance is claimed yet.
+This is an initial slice, not full acceptance of the broad market-design request. The admin editor now covers token controls, homepage section composition, root/child category Mega Menu visibility, and footer tagline/internal links. Remaining work includes richer campaign/banner scheduling and carousel merchandising controls, additional page templates, product variant/attribute modeling and filtering enhancements, and unified contact/WhatsApp message-template configuration. The current draft preview accurately shows copy/tokens and category names; product carousels are labeled as live catalog content rather than populated with fabricated preview records. No browser screenshot/device acceptance is claimed yet.
 
 ## Verification status
 

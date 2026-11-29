@@ -10,8 +10,21 @@ const tokenSchema = z.object({
   ink: color,
   muted: color,
   radius: z.enum(['8px', '12px', '16px', '20px']),
+  spacing: z.enum(['12px', '16px', '20px', '24px']).default('16px'),
+  contentWidth: z.enum(['1100px', '1200px', '1320px']).default('1200px'),
   font: z.enum(['system', 'noto-sans-arabic']),
 });
+const navigationSchema = z.object({
+  showProducts: z.boolean().default(true),
+  showStores: z.boolean().default(true),
+  showCategories: z.boolean().default(true),
+  megaMenu: z.boolean().default(true),
+  rootLimit: z.number().int().min(1).max(12).default(8),
+}).default({ showProducts: true, showStores: true, showCategories: true, megaMenu: true, rootLimit: 8 });
+const footerSchema = z.object({
+  tagline: z.string().trim().max(240).default('اكتشف منتجات المتاجر وتواصل معها مباشرة.'),
+  links: z.array(z.object({ label: z.string().trim().min(1).max(60), path: z.string().trim().max(300).refine((value) => value.startsWith('/') && !value.startsWith('//') && !value.includes('\\') && !value.includes('..')) })).max(8).default([]),
+}).default({ tagline: 'اكتشف منتجات المتاجر وتواصل معها مباشرة.', links: [] });
 
 const imageRef = z.string().trim().max(300).refine(
   (value) => value.startsWith('/uploads/storefront/') && !value.includes('..') && !value.includes('\\'),
@@ -34,6 +47,8 @@ export const sectionSchema = z.discriminatedUnion('type', [
 export const customizationDocumentSchema = z.object({
   schemaVersion: z.literal(1),
   tokens: tokenSchema,
+  navigation: navigationSchema,
+  footer: footerSchema,
   sections: z.array(sectionSchema).max(20),
 }).strict().superRefine((document, ctx) => {
   const ids = document.sections.map((section) => section.id);
@@ -46,8 +61,10 @@ export const DEFAULT_CUSTOMIZATION: CustomizationDocument = {
   schemaVersion: 1,
   tokens: {
     brand: '#245b48', brandDark: '#183f33', accent: '#c38b55', surface: '#ffffff',
-    surfaceSoft: '#f3f5f1', ink: '#202a25', muted: '#65736b', radius: '16px', font: 'system',
+    surfaceSoft: '#f3f5f1', ink: '#202a25', muted: '#65736b', radius: '16px', spacing: '16px', contentWidth: '1200px', font: 'system',
   },
+  navigation: { showProducts: true, showStores: true, showCategories: true, megaMenu: true, rootLimit: 8 },
+  footer: { tagline: 'اكتشف منتجات المتاجر وتواصل معها مباشرة.', links: [] },
   sections: [],
 };
 

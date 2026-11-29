@@ -18,8 +18,10 @@ interface Document {
   schemaVersion: 1;
   tokens: {
     brand: string; brandDark: string; accent: string; surface: string;
-    surfaceSoft: string; ink: string; muted: string; radius: string; font: string;
+    surfaceSoft: string; ink: string; muted: string; radius: string; spacing: string; contentWidth: string; font: string;
   };
+  navigation: { showProducts: boolean; showStores: boolean; showCategories: boolean; megaMenu: boolean; rootLimit: number };
+  footer: { tagline: string; links: Array<{ label: string; path: string }> };
   sections: Section[];
 }
 interface HistoryItem { id: string; revision: number; status: string; createdAt: string; publishedAt: string | null }
@@ -32,7 +34,9 @@ interface State {
 
 const fallback: Document = {
   schemaVersion: 1,
-  tokens: { brand: '#245b48', brandDark: '#183f33', accent: '#c38b55', surface: '#ffffff', surfaceSoft: '#f3f5f1', ink: '#202a25', muted: '#65736b', radius: '16px', font: 'system' },
+  tokens: { brand: '#245b48', brandDark: '#183f33', accent: '#c38b55', surface: '#ffffff', surfaceSoft: '#f3f5f1', ink: '#202a25', muted: '#65736b', radius: '16px', spacing: '16px', contentWidth: '1200px', font: 'system' },
+  navigation: { showProducts: true, showStores: true, showCategories: true, megaMenu: true, rootLimit: 8 },
+  footer: { tagline: 'اكتشف منتجات المتاجر وتواصل معها مباشرة.', links: [] },
   sections: [],
 };
 const tokenLabels: Array<[keyof Document['tokens'], string]> = [
@@ -142,6 +146,7 @@ export default function AdminCustomization() {
     '--preview-accent': document.tokens.accent, '--preview-surface': document.tokens.surface,
     '--preview-surface-soft': document.tokens.surfaceSoft, '--preview-ink': document.tokens.ink,
     '--preview-muted': document.tokens.muted, '--preview-radius': document.tokens.radius,
+    '--preview-spacing': document.tokens.spacing, '--preview-content-width': document.tokens.contentWidth,
     fontFamily: document.tokens.font === 'noto-sans-arabic' ? '"Noto Sans Arabic", Tahoma, sans-serif' : 'Tahoma, "Segoe UI", Arial, sans-serif',
   } as CSSProperties;
 
@@ -160,6 +165,17 @@ export default function AdminCustomization() {
             </div>
             <label className="form-field"><span>استدارة البطاقات</span><select value={document.tokens.radius} onChange={(event) => updateToken('radius', event.target.value)}><option value="8px">ناعمة — 8</option><option value="12px">متوسطة — 12</option><option value="16px">واسعة — 16</option><option value="20px">بارزة — 20</option></select></label>
             <label className="form-field"><span>الخط</span><select value={document.tokens.font} onChange={(event) => updateToken('font', event.target.value)}><option value="system">خط النظام</option><option value="noto-sans-arabic">Noto Sans Arabic</option></select></label>
+            <label className="form-field"><span>المسافة بين العناصر</span><select value={document.tokens.spacing} onChange={(event) => updateToken('spacing', event.target.value)}>{['12px', '16px', '20px', '24px'].map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
+            <label className="form-field"><span>عرض محتوى الصفحة</span><select value={document.tokens.contentWidth} onChange={(event) => updateToken('contentWidth', event.target.value)}>{['1100px', '1200px', '1320px'].map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
+            <h2 className="customization-subheading">التنقل الرئيسي</h2>
+            <div className="customization-settings-grid">
+              {([['showProducts', 'إظهار رابط المنتجات'], ['showStores', 'إظهار رابط المتاجر'], ['showCategories', 'إظهار التصنيفات'], ['megaMenu', 'استخدام القائمة متعددة الأعمدة']] as const).map(([key, label]) => <label className="checkbox-field" key={key}><input type="checkbox" checked={document.navigation[key]} onChange={(event) => setDocument((current) => ({ ...current, navigation: { ...current.navigation, [key]: event.target.checked } }))} /><span>{label}</span></label>)}
+            </div>
+            <label className="form-field"><span>عدد التصنيفات الرئيسية في القائمة</span><select value={document.navigation.rootLimit} onChange={(event) => setDocument((current) => ({ ...current, navigation: { ...current.navigation, rootLimit: Number(event.target.value) } }))}>{[4, 6, 8, 10, 12].map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
+            <h2 className="customization-subheading">تذييل السوق</h2>
+            <label className="form-field"><span>وصف السوق</span><textarea maxLength={240} value={document.footer.tagline} onChange={(event) => setDocument((current) => ({ ...current, footer: { ...current.footer, tagline: event.target.value } }))} /></label>
+            {document.footer.links.map((link, index) => <div className="customization-footer-link" key={index}><label className="form-field"><span>عنوان الرابط</span><input maxLength={60} value={link.label} onChange={(event) => setDocument((current) => ({ ...current, footer: { ...current.footer, links: current.footer.links.map((item, itemIndex) => itemIndex === index ? { ...item, label: event.target.value } : item) } }))} /></label><label className="form-field"><span>مسار داخلي</span><input dir="ltr" maxLength={300} value={link.path} onChange={(event) => setDocument((current) => ({ ...current, footer: { ...current.footer, links: current.footer.links.map((item, itemIndex) => itemIndex === index ? { ...item, path: event.target.value } : item) } }))} /></label><button type="button" className="text-button" onClick={() => setDocument((current) => ({ ...current, footer: { ...current.footer, links: current.footer.links.filter((_, itemIndex) => itemIndex !== index) } }))}>حذف الرابط</button></div>)}
+            <button className="button button-outline" type="button" disabled={document.footer.links.length >= 8} onClick={() => setDocument((current) => ({ ...current, footer: { ...current.footer, links: [...current.footer.links, { label: '', path: '/products' }] } }))}>إضافة رابط داخلي</button>
             <h2 className="customization-subheading">أقسام الرئيسية</h2>
             <p className="muted">أضف أقساماً نصية أو بطاقات مهيكلة. لا يسمح بإدخال HTML أو سكربت.</p>
             <div className="customization-section-list">
@@ -186,7 +202,7 @@ export default function AdminCustomization() {
           <aside className="customization-preview-column">
             <section className="panel customization-preview" style={previewStyle} aria-label="معاينة المسودة">
               <div className="preview-toolbar"><span className="eyebrow">معاينة المسودة</span><span className="preview-pill">غير منشورة</span></div>
-              <div className="preview-mini-header"><strong>Marketplace</strong><span>الرئيسية　 المنتجات　 المتاجر</span></div>
+              <div className="preview-mini-header"><strong>Marketplace</strong><span>الرئيسية{document.navigation.showProducts ? '　 المنتجات' : ''}{document.navigation.showStores ? '　 المتاجر' : ''}{document.navigation.showCategories ? '　 التصنيفات' : ''}</span></div>
               {document.sections.filter((section) => section.enabled).map((section) => <article className={`preview-section preview-${section.type}`} key={section.id}>
                 {section.image && <img className="preview-section-image" src={section.image} alt="" />}
                 {section.title && <h3>{section.title}</h3>}{'body' in section && section.body && <p>{section.body}</p>}
@@ -195,7 +211,7 @@ export default function AdminCustomization() {
                 {section.type === 'product-carousel' && <span className="preview-live-note">يعرض هذا القسم المنتجات المنشورة المطابقة من الكتالوج.</span>}
               </article>)}
               {document.sections.filter((section) => section.enabled).length === 0 && <div className="preview-empty"><span>معاينة الألوان</span><h3>لا توجد أقسام مخصصة</h3><p>ستبقى الصفحة الرئيسية الحالية كما هي حتى تضيف أقساماً وتنشرها.</p></div>}
-              <div className="preview-mini-footer">معاينة مرئية للألوان والمحتوى النصي</div>
+              <div className="preview-mini-footer">{document.footer.tagline}{document.footer.links.some((link) => link.label.trim()) && <span className="preview-footer-links">　{document.footer.links.filter((link) => link.label.trim()).map((link) => link.label).join('　')}</span>}</div>
             </section>
             <section className="panel customization-history"><h2>الإصدارات المنشورة</h2>{!state?.history.length ? <p className="muted">لا توجد إصدارات منشورة بعد.</p> : <ol>{state.history.map((item) => <li key={item.id}><span><strong>الإصدار {item.revision}</strong><small>{item.status === 'published' ? 'منشور حالياً' : 'إصدار سابق'}</small></span><button type="button" className="button button-outline button-compact" disabled={busy} onClick={() => void restore(item.id)}>استعادة كمسودة</button></li>)}</ol>}</section>
           </aside>

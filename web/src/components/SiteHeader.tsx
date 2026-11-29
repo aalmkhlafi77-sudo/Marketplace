@@ -10,6 +10,15 @@ interface Category {
   name: string;
   slug: string;
 }
+interface NavigationSettings { showProducts: boolean; showStores: boolean; showCategories: boolean; megaMenu: boolean; rootLimit: number }
+const defaultNavigation: NavigationSettings = { showProducts: true, showStores: true, showCategories: true, megaMenu: true, rootLimit: 8 };
+
+function CategoryBranch({ category, all, ancestors = new Set<string>() }: { category: Category; all: Category[]; ancestors?: Set<string> }) {
+  if (ancestors.has(category.id)) return null;
+  const nextAncestors = new Set(ancestors).add(category.id);
+  const children = all.filter((item) => item.parentId === category.id);
+  return <div className="mega-menu-branch"><Link to={categoryBrowseHref(category.slug)}>{category.name}</Link>{children.length > 0 && <div className="mega-menu-children">{children.map((child) => <CategoryBranch key={child.id} category={child} all={all} ancestors={nextAncestors} />)}</div>}</div>;
+}
 
 export default function SiteHeader({
   user,
@@ -23,6 +32,7 @@ export default function SiteHeader({
   const navigate = useNavigate();
   const location = useLocation();
   const [categories, setCategories] = useState<Category[]>([]);
+  const [navigation, setNavigation] = useState<NavigationSettings>(defaultNavigation);
   const [query, setQuery] = useState(() => new URLSearchParams(location.search).get('q') ?? '');
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -34,6 +44,14 @@ export default function SiteHeader({
     return () => {
       active = false;
     };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    api<{ customization: { navigation: NavigationSettings } }>('GET', '/api/storefront/customization')
+      .then((result) => active && setNavigation(result.customization.navigation))
+      .catch(() => active && setNavigation(defaultNavigation));
+    return () => { active = false; };
   }, []);
 
   useEffect(() => {
@@ -56,7 +74,7 @@ export default function SiteHeader({
     }
   }
 
-  const roots = categories.filter((category) => category.parentId === null).slice(0, 8);
+  const roots = categories.filter((category) => category.parentId === null).slice(0, navigation.rootLimit);
 
   return (
     <header className="site-header">
@@ -121,21 +139,15 @@ export default function SiteHeader({
       <div className={`navigation-wrap${menuOpen ? ' is-open' : ''}`}>
         <nav id="primary-navigation" className="site-container primary-navigation" aria-label="التنقل الرئيسي">
           <Link to="/" className={location.pathname === '/' ? 'is-current' : undefined} aria-current={location.pathname === '/' ? 'page' : undefined}>الرئيسية</Link>
-          <Link to="/products" className={location.pathname.startsWith('/products') ? 'is-current' : undefined} aria-current={location.pathname.startsWith('/products') ? 'page' : undefined}>المنتجات</Link>
-          <Link to="/stores" className={location.pathname.startsWith('/stores') ? 'is-current' : undefined} aria-current={location.pathname.startsWith('/stores') ? 'page' : undefined}>المتاجر</Link>
-          {roots.length > 0 ? (
-            <details className="category-menu">
+          {navigation.showProducts && <Link to="/products" className={location.pathname.startsWith('/products') ? 'is-current' : undefined} aria-current={location.pathname.startsWith('/products') ? 'page' : undefined}>المنتجات</Link>}
+          {navigation.showStores && <Link to="/stores" className={location.pathname.startsWith('/stores') ? 'is-current' : undefined} aria-current={location.pathname.startsWith('/stores') ? 'page' : undefined}>المتاجر</Link>}
+          {navigation.showCategories && roots.length > 0 && (
+            <details className={`category-menu${navigation.megaMenu ? ' has-mega-menu' : ''}`}>
               <summary>التصنيفات</summary>
-              <div className="category-popover">
-                {roots.map((category) => (
-                  <Link key={category.id} to={categoryBrowseHref(category.slug)}>
-                    {category.name}
-                  </Link>
-                ))}
+              <div className={`category-popover${navigation.megaMenu ? ' is-mega-menu' : ' is-simple'}`}>
+                {roots.map((category) => <CategoryBranch key={category.id} category={category} all={categories} />)}
               </div>
             </details>
-          ) : (
-            <Link to="/products">استكشف التصنيفات</Link>
           )}
           {!authLoading && !user && <Link to="/register">إنشاء حساب عميل</Link>}
           {!authLoading && user?.role !== 'vendor' && <Link to="/register/vendor">التسجيل كتاجر</Link>}

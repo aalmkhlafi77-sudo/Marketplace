@@ -9,9 +9,12 @@ interface Category {
   name: string;
   slug: string;
 }
+interface FooterSettings { tagline: string; links: Array<{ label: string; path: string }> }
+const defaultFooter: FooterSettings = { tagline: 'اكتشف منتجات المتاجر وتواصل معها مباشرة.', links: [] };
 
 export default function SiteFooter() {
   const [categories, setCategories] = useState<Category[]>([]);
+  const [footer, setFooter] = useState<FooterSettings>(defaultFooter);
   useEffect(() => {
     let active = true;
     api<{ categories: Category[] }>('GET', '/api/categories')
@@ -20,6 +23,13 @@ export default function SiteFooter() {
     return () => {
       active = false;
     };
+  }, []);
+  useEffect(() => {
+    let active = true;
+    api<{ customization: { footer: FooterSettings } }>('GET', '/api/storefront/customization')
+      .then((result) => active && setFooter(result.customization.footer))
+      .catch(() => active && setFooter(defaultFooter));
+    return () => { active = false; };
   }, []);
 
   return (
@@ -30,7 +40,7 @@ export default function SiteFooter() {
             <span className="brand-mark" aria-hidden="true">M</span>
             <span className="brand-name">Marketplace</span>
           </Link>
-          <p>اكتشف منتجات المتاجر وتواصل معها مباشرة.</p>
+          <p>{footer.tagline}</p>
         </section>
         <nav aria-label="روابط السوق">
           <h2>السوق</h2>
@@ -39,6 +49,7 @@ export default function SiteFooter() {
           <Link to="/register">إنشاء حساب عميل</Link>
           <Link to="/register/vendor">التسجيل كتاجر</Link>
         </nav>
+        {footer.links.length > 0 && <nav aria-label="روابط إضافية">{footer.links.map((link, index) => <Link key={`${link.label}:${link.path}:${index}`} to={link.path}>{link.label}</Link>)}</nav>}
         {categories.length > 0 && (
           <nav aria-label="التصنيفات الرئيسية">
             <h2>تصنيفات</h2>

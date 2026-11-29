@@ -75,7 +75,7 @@ export default function App() {
 
   useEffect(() => {
     let active = true;
-    api<{ customization: { tokens: { brand: string; brandDark: string; accent: string; surface: string; surfaceSoft: string; ink: string; muted: string; radius: string; font: string } } }>('GET', '/api/storefront/customization')
+    api<{ customization: { tokens: { brand: string; brandDark: string; accent: string; surface: string; surfaceSoft: string; ink: string; muted: string; radius: string; spacing: string; contentWidth: string; font: string } } }>('GET', '/api/storefront/customization')
       .then(({ customization }) => {
         if (!active) return;
         const root = document.documentElement;
@@ -88,6 +88,8 @@ export default function App() {
         root.style.setProperty('--ink', tokens.ink);
         root.style.setProperty('--muted', tokens.muted);
         root.style.setProperty('--radius-md', tokens.radius);
+        root.style.setProperty('--space-4', tokens.spacing);
+        root.style.setProperty('--content-width', tokens.contentWidth);
         root.style.setProperty('--brand-soft', `color-mix(in srgb, ${tokens.brand} 10%, white)`);
         root.style.setProperty('--accent-soft', `color-mix(in srgb, ${tokens.accent} 12%, white)`);
         root.style.fontFamily = tokens.font === 'noto-sans-arabic' ? '"Noto Sans Arabic", Tahoma, sans-serif' : 'Tahoma, "Segoe UI", Arial, sans-serif';

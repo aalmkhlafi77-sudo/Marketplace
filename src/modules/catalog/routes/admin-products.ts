@@ -2,12 +2,13 @@ import { createHash, randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
-import { and, asc, count, desc, eq, inArray, or } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import {
   brands,
   catalogAttributes,
   categories,
+  categoryAttributes,
   measurementUnits,
   orderItems,
   productAttributeValues,
@@ -175,6 +176,18 @@ async function validateVariantAttributes(app: FastifyInstance, variantsInput: Ar
   const rows = await app.db.select().from(catalogAttributes).where(inArray(catalogAttributes.id, attributeIds));
   if (rows.some((attribute) => !attribute.useInVariants)) throw badRequest('ATTRIBUTE_NOT_VARIANT', 'variant dimensions must be marked for variant use');
 }
+async function validateAttributeCategoryScope(app: FastifyInstance, categoryId: string | null | undefined, values: Array<{ attributeId: string; value: string }>) {
+  const attributeIds = [...new Set(values.map((item) => item.attributeId))];
+  if (!attributeIds.length) return;
+  const mappings = await app.db.select().from(categoryAttributes).where(inArray(categoryAttributes.attributeId, attributeIds));
+  const restrictedIds = [...new Set(mappings.map((mapping) => mapping.attributeId))];
+  if (!restrictedIds.length) return;
+  if (!categoryId) throw badRequest('ATTRIBUTE_CATEGORY_MISMATCH', 'category-scoped attributes require a matching product category');
+  const ancestry = await app.db.execute(sql`WITH RECURSIVE category_ancestry(id, parent_id) AS (SELECT id, parent_id FROM categories WHERE id = ${categoryId} UNION ALL SELECT parent.id, parent.parent_id FROM categories AS parent INNER JOIN category_ancestry AS child ON parent.id = child.parent_id) SELECT id FROM category_ancestry`);
+  const [ancestryRows] = ancestry as unknown as [Array<{ id: string }>, unknown];
+  const ancestryIds = new Set(ancestryRows.map((row) => row.id));
+  if (restrictedIds.some((attributeId) => !mappings.some((mapping) => mapping.attributeId === attributeId && ancestryIds.has(mapping.categoryId)))) throw badRequest('ATTRIBUTE_CATEGORY_MISMATCH', 'one or more attributes are not assigned to this product category');
+}
 
 function productValues(input: z.infer<typeof productInput>, slug: string) {
   return {
@@ -261,6 +274,7 @@ export function registerAdminProductRoutes(app: FastifyInstance): void {
     await assertReferences(app, input);
     await validateAttributes(app, input.attributeValues);
     await validateVariantAttributes(app, input.variants);
+    await validateAttributeCategoryScope(app, input.categoryId, [...input.attributeValues, ...input.variants.flatMap((variant) => variant.attributeValues)]);
     const store = (await app.db.select().from(stores).where(eq(stores.id, input.storeId)).limit(1))[0]!;
     if (input.editorialStatus === 'published') assertStoreCanPublish(store.status);
     const stocks = input.variants.map((variant) => assertVariantStock(profile, variant.stockOnHand));
@@ -307,6 +321,7 @@ export function registerAdminProductRoutes(app: FastifyInstance): void {
     await assertReferences(app, merged);
     await validateAttributes(app, merged.attributeValues);
     await validateVariantAttributes(app, merged.variants);
+    await validateAttributeCategoryScope(app, merged.categoryId, [...merged.attributeValues, ...merged.variants.flatMap((variant) => variant.attributeValues)]);
     const currentVariantIds = new Set(currentVariants.map((variant) => variant.id));
     if (merged.variants.some((variant) => variant.id && !currentVariantIds.has(variant.id))) throw badRequest('INVALID_VARIANT_ID', 'variant id does not belong to this product');
     const variantIds = merged.variants.flatMap((variant) => variant.id ? [variant.id] : []);

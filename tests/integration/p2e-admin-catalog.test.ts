@@ -161,6 +161,9 @@ describe('M02 admin catalog management', () => {
     expect(detail.json().product.showPrice).toBe(false);
     expect(detail.json().product.attributeValues).toEqual([]);
     expect(detail.json().product.variants.flatMap((item: { attributeValues: Array<{ value: string }> }) => item.attributeValues.map((attribute) => attribute.value)).sort()).toEqual(['آلي', 'محلي', 'مستورد', 'يدوي']);
+    const wrongCategory = await h.app.inject({ method: 'PATCH', url: `/api/admin/products/${productId}`, headers: { cookie: world.adminCookie }, payload: { categoryId: world.categoryId } });
+    expect(wrongCategory.statusCode).toBe(400);
+    expect(wrongCategory.json().error.code).toBe('ATTRIBUTE_CATEGORY_MISMATCH');
     const variantImage = multipartFile('file', 'variant-rug.png', 'image/png', PNG_BYTES);
     const variantImageResponse = await h.app.inject({ method: 'POST', url: `/api/admin/products/${productId}/images?variantId=${detail.json().product.variants[0].id}`, headers: { ...variantImage.headers, cookie: world.adminCookie }, payload: variantImage.payload });
     expect(variantImageResponse.statusCode).toBe(201);

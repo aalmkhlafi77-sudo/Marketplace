@@ -169,7 +169,7 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     await page.getByRole('button', { name: 'حفظ ونشر' }).click();
     await expect(page.locator('p.success[role="status"]')).toContainText('نُشرت الإعدادات الجديدة');
     await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
-    await expect(page.locator('.brand-name')).toHaveText('سوق الاختبار المرئي');
+    await expect(page.locator('.site-header .brand-name')).toHaveText('سوق الاختبار المرئي');
     await expect(page.locator('.brand-logo')).toBeVisible();
     await expect(page.locator('.site-header')).toHaveCSS('position', 'sticky');
     await expect(page.getByRole('heading', { name: 'واجهة السوق الحقيقية' })).toBeVisible();

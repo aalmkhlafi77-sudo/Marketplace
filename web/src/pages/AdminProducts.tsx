@@ -174,9 +174,8 @@ export default function AdminProducts() {
       };
       const result = await api<{ product: { id: string } }>(selectedId ? 'PATCH' : 'POST', selectedId ? `/api/admin/products/${selectedId}` : '/api/admin/products', payload);
       const id = selectedId ?? result.product.id;
-      setSelectedId(id);
-      setNotice('تم حفظ بيانات المنتج والخيارات بنجاح.');
       await loadProduct(id);
+      setNotice('تم حفظ بيانات المنتج والخيارات بنجاح.');
       setReload((value) => value + 1);
     } catch (cause) {
       setError(cause instanceof RequestError ? cause.message : (cause as Error).message || 'تعذر حفظ المنتج.');

@@ -12,7 +12,8 @@
   "include": [
     "src/**/*.ts",
     "scripts/migrate-mysql.ts",
-    "scripts/check-mysql-schema.ts"
+    "scripts/check-mysql-schema.ts",
+    "scripts/smoke-built-server.ts"
   ],
   "exclude": ["node_modules", "dist", "tests", "web"]
 }

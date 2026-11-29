@@ -49,16 +49,4 @@ jobs:
           PORT: 4011
         run: |
           timeout 45s npm run db:mysql:migrate:built
-          node dist/src/server/main.js > "$RUNNER_TEMP/marketplace-server.log" 2>&1 &
-          server_pid=$!
-          trap 'kill -KILL "$server_pid" 2>/dev/null || true' EXIT
-          ready=false
-          for attempt in $(seq 1 20); do
-            if curl --fail --silent --connect-timeout 1 --max-time 2 http://127.0.0.1:4011/health > "$RUNNER_TEMP/health.json"; then ready=true; break; fi
-            sleep 1
-          done
-          if [ "$ready" != true ]; then cat "$RUNNER_TEMP/marketplace-server.log"; exit 1; fi
-          cat "$RUNNER_TEMP/health.json"
-          curl --fail --silent --connect-timeout 1 --max-time 3 http://127.0.0.1:4011/ > /dev/null
-          kill -KILL "$server_pid" 2>/dev/null || true
-          wait "$server_pid" 2>/dev/null || true
+          timeout 30s node dist/scripts/smoke-built-server.js

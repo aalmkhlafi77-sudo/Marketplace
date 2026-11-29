@@ -138,3 +138,12 @@
 - `npm run typecheck` PASS; `npm run build` PASS.
 - `npm test -- --reporter=dot tests/unit/navigation.test.ts tests/integration/p1-core.test.ts tests/integration/p2-vendors.test.ts` PASS (23/23 across 3 files).
 - Tests cover safe same-origin return path normalization and existing account/vendor/admin API behavior. Form submission, responsive form rendering, and keyboard-only browser checks remain unverified (G-02).
+
+### M01 source-level checkpoint on `a5e3ef1b4ec8b77d78e252754d3481b688604636`
+
+- `npm run typecheck` PASS.
+- `npm test -- --reporter=dot` PASS: 132/132 tests across 16 files.
+- `npm run build` PASS.
+- `git diff --check` PASS.
+- CI push run `46240522191` on the exact SHA: success.
+- **Not M01 acceptance:** browser rendering, viewport interaction, screenshots, console/network review, and accessibility inspection remain unperformed because Chromium cannot launch without `libnspr4.so` and `libnss3.so` in this restricted environment. Do not advance to M02 on this checkpoint.

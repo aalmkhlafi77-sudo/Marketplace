@@ -111,3 +111,10 @@
 - Added an admin login return path with same-origin URL validation and tests rejecting external/protocol-relative/backslash redirect forms. Added keyboard-visible skip-to-content link.
 - Typecheck/build PASS; focused auth/vendor/navigation suite PASS (23/23 across 3 files). No browser verification is available; form interaction/keyboard screenshots remain unverified.
 - M01 remains active pending inventory of page-level gaps and real visual gate. Do not start M02 or M03 without M01 gate, especially the blocked desktop/tablet/mobile/RTL visual checks.
+
+### M01 source-level checkpoint (2026-11-29 UTC)
+
+- Current pushed head at check: `a5e3ef1b4ec8b77d78e252754d3481b688604636` on `arena/c0d47223-marketplace`; M00 base/main is `d1d85490261af2ab6a98bc08a6f4812a915b6218`. Each stable E01/M01 batch has a separate commit pushed. No force push or PR for package 01 yet.
+- Full local regression gate after the M01 source batches: typecheck PASS; **132/132 tests across 16 files** PASS; build PASS; `git diff --check` PASS. The integration harness's shutdown emits its known PostgreSQL connection-termination trace but exits 0.
+- GitHub Actions CI push run `46240522191` on exact `a5e3ef1…` completed success. Earlier per-batch push runs also passed.
+- This is not M01 acceptance: no genuine browser session, viewports, screenshots, console/network review, or interaction walkthrough. G-02 remains a hard blocker. Continue only with M01 polish/independent work; no M02, M03, or final PR until actual M01 visual acceptance is completed.

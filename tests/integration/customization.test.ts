@@ -12,6 +12,7 @@ let h: Harness;
 let adminCookie: string;
 const headers = () => ({ cookie: adminCookie });
 const heroId = '2c63701d-1e29-49b4-bd4e-485b3d31a0d7';
+const retainedMediaPaths: string[] = [];
 
 beforeAll(async () => {
   h = await createHarness();
@@ -19,7 +20,10 @@ beforeAll(async () => {
   adminCookie = await foundProfile(h, { commerceMode: 'direct_contact', revenueMode: 'subscription', shippingEnabled: false, paymentMethods: [], commissionBps: null });
 });
 
-afterAll(async () => h.close());
+afterAll(async () => {
+  for (const mediaPath of retainedMediaPaths) await fs.rm(resolveUploadPath(mediaPath.slice(1)), { force: true });
+  await h.close();
+});
 
 describe('persistent storefront customization revisions', () => {
   it('stores authorized image uploads under UPLOAD_ROOT and returns only a managed media path', async () => {
@@ -32,6 +36,23 @@ describe('persistent storefront customization revisions', () => {
     expect(imagePath).toMatch(/^\/uploads\/storefront\/[a-f0-9-]+\.png$/);
     const storedPath = resolveUploadPath(imagePath.slice(1));
     expect(await fs.readFile(storedPath)).toEqual(PNG_BYTES);
+    await fs.rm(storedPath, { force: true });
+  });
+
+  it('stores validated MP4 hero media persistently under UPLOAD_ROOT and rejects mismatched signatures', async () => {
+    const mp4Bytes = Buffer.alloc(24);
+    mp4Bytes.writeUInt32BE(mp4Bytes.length, 0); mp4Bytes.write('ftyp', 4, 'ascii'); mp4Bytes.write('isom', 8, 'ascii');
+    const upload = multipartFile('file', 'hero.mp4', 'video/mp4', mp4Bytes);
+    const unauthorized = await h.app.inject({ method: 'POST', url: '/api/admin/storefront-customization/media/video', headers: upload.headers, payload: upload.payload });
+    expect(unauthorized.statusCode).toBe(401);
+    const response = await h.app.inject({ method: 'POST', url: '/api/admin/storefront-customization/media/video', headers: { ...upload.headers, cookie: adminCookie }, payload: upload.payload });
+    expect(response.statusCode).toBe(200);
+    const videoPath = response.json().videoPath as string;
+    expect(videoPath).toMatch(/^\/uploads\/storefront\/[a-f0-9-]+\.mp4$/);
+    const storedPath = resolveUploadPath(videoPath.slice(1));
+    expect(await fs.readFile(storedPath)).toEqual(mp4Bytes);
+    const forged = multipartFile('file', 'fake.mp4', 'video/mp4', Buffer.from('not an mp4 container'));
+    expect((await h.app.inject({ method: 'POST', url: '/api/admin/storefront-customization/media/video', headers: { ...forged.headers, cookie: adminCookie }, payload: forged.payload })).statusCode).toBe(400);
     await fs.rm(storedPath, { force: true });
   });
 
@@ -59,12 +80,21 @@ describe('persistent storefront customization revisions', () => {
     });
     expect(missingCategory.statusCode).toBe(400);
 
+    const videoBytes = Buffer.alloc(24);
+    videoBytes.writeUInt32BE(videoBytes.length, 0); videoBytes.write('ftyp', 4, 'ascii'); videoBytes.write('isom', 8, 'ascii');
+    const videoUpload = multipartFile('file', 'campaign.mp4', 'video/mp4', videoBytes);
+    const uploadedVideo = await h.app.inject({ method: 'POST', url: '/api/admin/storefront-customization/media/video', headers: { ...videoUpload.headers, cookie: adminCookie }, payload: videoUpload.payload });
+    expect(uploadedVideo.statusCode).toBe(200);
+    const heroVideoPath = uploadedVideo.json().videoPath as string;
+    retainedMediaPaths.push(heroVideoPath);
+
     const firstDocument = {
       ...DEFAULT_CUSTOMIZATION,
+      brandIdentity: { ...DEFAULT_CUSTOMIZATION.brandIdentity, headerBackground: '#ffffff', headerScrolledBackground: '#183f33', headerOpacity: 84, headerScrolledOpacity: 100, headerForeground: 'dark', headerScrolledForeground: 'light', headerPosition: 'sticky', headerZIndex: '50' },
       tokens: { ...DEFAULT_CUSTOMIZATION.tokens, brand: '#35694f' },
       contact: { whatsappTemplate: 'استفسار عن {{productTitle}} — {{variant}} — {{productUrl}}' },
       sections: [
-        { id: heroId, enabled: true, title: 'اكتشف الجديد', type: 'hero', body: 'تسوق من المتاجر المحلية', image: null, actionLabel: 'تصفح المنتجات', actionPath: '/products' },
+        { id: heroId, enabled: true, title: 'اكتشف الجديد', type: 'hero', body: 'تسوق من المتاجر المحلية', image: null, mediaItems: [{ type: 'video', path: heroVideoPath, alt: 'عرض المتجر' }], heroMode: 'carousel', intervalSeconds: 5, actionLabel: 'تصفح المنتجات', actionPath: '/products' },
         { id: 'd8896fc8-d335-4e87-8fd4-c8a4c39a462c', enabled: true, title: 'حملة مجدولة', type: 'promo-banner', body: 'نافذة زمنية لحملة فعلية', image: null, actionLabel: 'اكتشف', actionPath: '/products', startsAt: '2027-01-10T12:00:00.000Z', endsAt: '2027-01-20T12:00:00.000Z' },
       ],
     };

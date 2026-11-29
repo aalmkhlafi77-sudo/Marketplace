@@ -2,6 +2,8 @@ import { FormEvent, useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
 import { api } from '../api';
 import ProductCard, { PriceRange, type ProductListItem } from '../components/ProductCard';
+import HeroMedia, { type HeroMediaItem } from '../components/HeroMedia';
+import CarouselRail from '../components/CarouselRail';
 import { formatNumber } from '../lib/catalog';
 import { categoryBrowseHref, productSearchHref } from '../lib/navigation';
 import { isSectionActive } from '../lib/customization';
@@ -12,9 +14,13 @@ interface Profile {
 
 interface CustomSection {
   id: string; enabled: boolean; title: string;
-  type: 'hero' | 'promo-banner' | 'category-grid' | 'product-carousel' | 'text';
+  type: 'hero' | 'promo-banner' | 'category-grid' | 'category-carousel' | 'product-carousel' | 'partner-carousel' | 'banner-carousel' | 'announcement-ticker' | 'text';
   body?: string; image?: string | null; actionLabel?: string; actionPath?: string | null;
   categoryIds?: string[]; categoryId?: string | null; limit?: number; startsAt?: string | null; endsAt?: string | null;
+  mediaItems?: HeroMediaItem[]; heroMode?: 'split' | 'background' | 'carousel'; intervalSeconds?: number;
+  speedSeconds?: '8' | '12' | '16' | '20' | '30' | '45'; pauseOnHover?: boolean;
+  itemsPerView?: string; gap?: string; autoplay?: boolean;
+  slides?: Array<{ id: string; enabled: boolean; image: string | null; title: string; body: string; actionLabel: string; actionPath: string | null }>;
 }
 interface Customization { schemaVersion: 1; tokens: Record<string, string>; sections: CustomSection[] }
 
@@ -26,6 +32,14 @@ interface Category {
   icon: string | null;
   imagePath: string | null;
 }
+interface PartnerStore { id: string; name: string; slug: string; description: string; status: string; city: { name: string; slug: string } | null }
+
+function AnnouncementTicker({ text, speedSeconds = '20', pauseOnHover = true }: { text: string; speedSeconds?: string; pauseOnHover?: boolean }) {
+  return <section className={`custom-announcement-ticker${pauseOnHover ? ' pause-on-hover' : ''}`} aria-label="إعلان متحرك">
+    <span className="sr-only">{text}</span>
+    <div className="custom-announcement-ticker-track" aria-hidden="true" style={{ animationDuration: `${speedSeconds}s` }}><span>{text}</span><span>{text}</span></div>
+  </section>;
+}
 
 export default function Home() {
   const navigate = useNavigate();
@@ -36,6 +50,7 @@ export default function Home() {
   const [customization, setCustomization] = useState<Customization | null>(null);
   const [carouselProducts, setCarouselProducts] = useState<Record<string, ProductListItem[]>>({});
   const [carouselErrors, setCarouselErrors] = useState<Record<string, boolean>>({});
+  const [partnerStores, setPartnerStores] = useState<PartnerStore[]>([]);
   const [query, setQuery] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -81,7 +96,10 @@ export default function Home() {
   useEffect(() => {
     let active = true;
     const sections = customization?.sections.filter((section) => section.enabled && section.type === 'product-carousel') ?? [];
+    const partnerSections = customization?.sections.filter((section) => section.enabled && section.type === 'partner-carousel') ?? [];
     setCarouselProducts({}); setCarouselErrors({});
+    if (partnerSections.length) api<{ stores: PartnerStore[] }>('GET', '/api/stores?limit=24&offset=0').then((result) => active && setPartnerStores(result.stores)).catch(() => active && setPartnerStores([]));
+    else setPartnerStores([]);
     if (!sections.length || !categories.length) { return () => { active = false; }; }
     void Promise.all(sections.map(async (section) => {
       const categorySlug = section.categoryId ? categories.find((category) => category.id === section.categoryId)?.slug : undefined;
@@ -167,24 +185,37 @@ export default function Home() {
       {customSections.length > 0 ? <div className="site-container home-content custom-home-content">
         {error && <div className="state-panel state-error" role="alert"><div><strong>تعذر تحميل محتوى السوق</strong><p className="muted">{error}</p></div><button className="button button-outline" onClick={() => setReload((value) => value + 1)}>إعادة المحاولة</button></div>}
         {customSections.map((section) => {
-          if (section.type === 'hero') return <section className="custom-home-section custom-home-hero" key={section.id}>
-            {section.image && <img className="custom-home-image" src={section.image} alt="" />}
+          if (section.type === 'hero') return <section className={`custom-home-section custom-home-hero hero-mode-${section.heroMode ?? 'split'}`} key={section.id}>
+            <HeroMedia items={section.mediaItems ?? []} legacyImage={section.image} mode={section.heroMode ?? 'split'} intervalSeconds={section.intervalSeconds} />
             <div className="custom-home-copy">{section.title && <h1>{section.title}</h1>}{section.body && <p>{section.body}</p>}{section.actionLabel && section.actionPath && <Link className="button" to={section.actionPath}>{section.actionLabel}</Link>}</div>
           </section>;
           if (section.type === 'promo-banner') return <section className="custom-home-section custom-home-promo" key={section.id}>
             {section.image && <img className="custom-home-image" src={section.image} alt="" />}
             <div className="custom-home-copy">{section.title && <h2>{section.title}</h2>}{section.body && <p>{section.body}</p>}{section.actionLabel && section.actionPath && <Link className="button button-outline" to={section.actionPath}>{section.actionLabel}</Link>}</div>
           </section>;
+          if (section.type === 'announcement-ticker') return <AnnouncementTicker key={section.id} text={section.body ?? ''} speedSeconds={section.speedSeconds} pauseOnHover={section.pauseOnHover} />;
           if (section.type === 'category-grid') {
             const selected = categories.filter((category) => section.categoryIds?.includes(category.id));
             return <section className="content-section" key={section.id}><div className="section-heading"><div><span className="eyebrow">استكشف السوق</span><h2>{section.title || 'تصفح حسب التصنيف'}</h2></div></div>
               {loading ? <div className="category-skeletons" role="status" aria-label="جارٍ تحميل التصنيفات"><span /><span /><span /><span /></div> : selected.length ? <div className={`category-chips count-${Math.min(selected.length, 4)}`}>{selected.map((category, index) => <Link className={`category-chip chip-tone-${index % 4}`} key={category.id} to={categoryBrowseHref(category.slug)}>{category.imagePath ? <img className="category-chip-image" src={`/${category.imagePath}`} alt="" loading="lazy" /> : <span className="category-chip-icon" aria-hidden="true">{category.icon || '◇'}</span>}<span className="category-chip-name">{category.name}</span><span className="chip-arrow" aria-hidden="true">↗</span></Link>)}</div> : <div className="empty-state compact-empty"><strong>لا توجد تصنيفات متاحة في هذا القسم</strong><p>اختر تصنيفات منشورة في إعدادات القسم.</p></div>}
             </section>;
           }
+          if (section.type === 'category-carousel') {
+            const selected = categories.filter((category) => section.categoryIds?.includes(category.id)).slice(0, section.limit ?? 12);
+            return <section className="content-section" key={section.id}><div className="section-heading"><div><span className="eyebrow">استكشف السوق</span><h2>{section.title || 'تصنيفات مختارة'}</h2></div></div><CarouselRail label={section.title || 'تصنيفات مختارة'} itemsPerView={Number(section.itemsPerView ?? 4)} gap={Number(section.gap ?? 16)} intervalSeconds={section.intervalSeconds} autoplay={section.autoplay}>{selected.map((category, index) => <Link className={`category-chip chip-tone-${index % 4} custom-carousel-item`} key={category.id} to={categoryBrowseHref(category.slug)}>{category.imagePath ? <img className="category-chip-image" src={`/${category.imagePath}`} alt="" loading="lazy" /> : <span className="category-chip-icon" aria-hidden="true">{category.icon || '◇'}</span>}<span className="category-chip-name">{category.name}</span></Link>)}</CarouselRail></section>;
+          }
+          if (section.type === 'partner-carousel') {
+            const items = partnerStores.slice(0, section.limit ?? 12);
+            return <section className="content-section" key={section.id}><div className="section-heading"><div><span className="eyebrow">متاجر السوق</span><h2>{section.title || 'شركاؤنا'}</h2></div><Link to="/stores">عرض الكل</Link></div>{items.length ? <CarouselRail label={section.title || 'متاجر السوق'} itemsPerView={Number(section.itemsPerView ?? 4)} gap={Number(section.gap ?? 16)} intervalSeconds={section.intervalSeconds} autoplay={section.autoplay}>{items.map((store) => <Link className="store-card custom-carousel-item" key={store.id} to={`/stores/${store.slug}`}><strong>{store.name}</strong><p>{store.description}</p>{store.city && <small>{store.city.name}</small>}</Link>)}</CarouselRail> : <div className="empty-state compact-empty">ستظهر المتاجر المعتمدة هنا.</div>}</section>;
+          }
+          if (section.type === 'banner-carousel') {
+            const slides = (section.slides ?? []).filter((slide) => slide.enabled);
+            return <section className="content-section" key={section.id}><div className="section-heading"><div><span className="eyebrow">عروض السوق</span><h2>{section.title || 'عروض مختارة'}</h2></div></div><CarouselRail label={section.title || 'عروض مختارة'} itemsPerView={Number(section.itemsPerView ?? 1)} gap={Number(section.gap ?? 16)} intervalSeconds={section.intervalSeconds} autoplay={section.autoplay}>{slides.map((slide) => <article className="custom-home-section custom-home-promo custom-carousel-item" key={slide.id}>{slide.image && <img className="custom-home-image" src={slide.image} alt="" loading="lazy" />}<div className="custom-home-copy">{slide.title && <h3>{slide.title}</h3>}{slide.body && <p>{slide.body}</p>}{slide.actionLabel && slide.actionPath && <Link className="button button-outline" to={slide.actionPath}>{slide.actionLabel}</Link>}</div></article>)}</CarouselRail></section>;
+          }
           if (section.type === 'product-carousel') {
             const items = carouselProducts[section.id];
             return <section className="content-section" key={section.id}><div className="section-heading"><div><span className="eyebrow">من الكتالوج</span><h2>{section.title || 'منتجات مختارة'}</h2></div><Link to="/products">عرض الكل <span aria-hidden="true">←</span></Link></div>
-              {carouselErrors[section.id] ? <div className="state-panel state-error" role="alert"><p>تعذر تحميل منتجات هذا القسم.</p><button className="button button-outline" onClick={() => setReload((value) => value + 1)}>إعادة المحاولة</button></div> : !items ? <div className="product-skeleton-grid" role="status" aria-label="جارٍ تحميل المنتجات"><span /><span /><span /><span /></div> : items.length ? <div className="product-grid">{items.map((product) => <ProductCard key={product.slug} item={product} />)}</div> : <div className="empty-state compact-empty"><strong>لا توجد منتجات متاحة في هذا القسم حالياً</strong><p>ستظهر المنتجات المنشورة المطابقة هنا.</p></div>}
+              {carouselErrors[section.id] ? <div className="state-panel state-error" role="alert"><p>تعذر تحميل منتجات هذا القسم.</p><button className="button button-outline" onClick={() => setReload((value) => value + 1)}>إعادة المحاولة</button></div> : !items ? <div className="product-skeleton-grid" role="status" aria-label="جارٍ تحميل المنتجات"><span /><span /><span /><span /></div> : items.length ? <CarouselRail label={section.title || 'منتجات مختارة'} itemsPerView={Number(section.itemsPerView ?? 4)} gap={Number(section.gap ?? 16)} intervalSeconds={section.intervalSeconds} autoplay={section.autoplay}>{items.map((product) => <div className="custom-carousel-item" key={product.slug}><ProductCard item={product} /></div>)}</CarouselRail> : <div className="empty-state compact-empty"><strong>لا توجد منتجات متاحة في هذا القسم حالياً</strong><p>ستظهر المنتجات المنشورة المطابقة هنا.</p></div>}
             </section>;
           }
           return <section className="custom-home-section custom-home-text" key={section.id}>{section.title && <h2>{section.title}</h2>}{section.body && <p>{section.body}</p>}</section>;

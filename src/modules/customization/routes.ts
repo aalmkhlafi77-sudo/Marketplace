@@ -48,14 +48,18 @@ function documentOf(revision: Revision | undefined): CustomizationDocument | nul
 }
 
 async function validateReferences(db: any, document: CustomizationDocument): Promise<void> {
-  const categoryIds = [...new Set(document.sections.flatMap((section) => section.type === 'category-grid'
+  const categoryIds = [...new Set(document.sections.flatMap((section) => section.type === 'category-grid' || section.type === 'category-carousel'
     ? section.categoryIds
     : section.type === 'product-carousel' && section.categoryId ? [section.categoryId] : []))];
   if (categoryIds.length) {
     const found = await db.select({ id: categories.id }).from(categories).where(inArray(categories.id, categoryIds));
     if (found.length !== categoryIds.length) throw badRequest('CUSTOMIZATION_CATEGORY_NOT_FOUND', 'one or more selected categories no longer exist');
   }
-  const imageRefs = [document.brandIdentity.logoPath, document.brandIdentity.iconPath, ...document.sections.flatMap((section) => (section.type === 'hero' || section.type === 'promo-banner') && section.image ? [section.image] : [])].filter((path): path is string => Boolean(path));
+  const imageRefs = [document.brandIdentity.logoPath, document.brandIdentity.iconPath, ...document.sections.flatMap((section) => {
+    if (section.type === 'hero') return [...(section.image ? [section.image] : []), ...section.mediaItems.map((item) => item.path)];
+    if (section.type === 'banner-carousel') return section.slides.flatMap((slide) => slide.image ? [slide.image] : []);
+    return section.type === 'promo-banner' && section.image ? [section.image] : [];
+  })].filter((mediaPath): mediaPath is string => Boolean(mediaPath));
   for (const imageRef of imageRefs) {
     try { await fs.access(resolveUploadPath(imageRef.slice(1))); }
     catch { throw badRequest('CUSTOMIZATION_IMAGE_NOT_FOUND', 'one or more selected images are unavailable'); }
@@ -83,6 +87,26 @@ async function saveCustomizationImage(req: FastifyRequest): Promise<string> {
   return `/${relativePath}`;
 }
 
+async function saveCustomizationVideo(req: FastifyRequest): Promise<string> {
+  let part: Awaited<ReturnType<typeof req.file>>;
+  try { part = await req.file({ limits: { fileSize: 40 * 1024 * 1024, files: 1 } }); }
+  catch { throw badRequest('UPLOAD_FAILED', 'could not read video upload'); }
+  if (!part) throw badRequest('NO_FILE', 'multipart field "file" is required');
+  const extensions: Record<string, string> = { 'video/mp4': '.mp4', 'video/webm': '.webm' };
+  const ext = extensions[part.mimetype];
+  if (!ext) throw badRequest('UNSUPPORTED_VIDEO', 'only MP4 and WebM videos are accepted');
+  let buffer: Buffer;
+  try { buffer = await part.toBuffer(); }
+  catch { throw badRequest('VIDEO_TOO_LARGE', 'video exceeds 40 MB'); }
+  const isMp4 = part.mimetype === 'video/mp4' && buffer.length > 12 && buffer.toString('ascii', 4, 8) === 'ftyp' && buffer.readUInt32BE(0) <= buffer.length;
+  const isWebm = part.mimetype === 'video/webm' && buffer.length > 4 && buffer.subarray(0, 4).toString('hex') === '1a45dfa3';
+  if (part.file.truncated || buffer.length === 0 || !(isMp4 || isWebm)) throw badRequest('VIDEO_CONTENT_MISMATCH', 'file content does not match its declared video type');
+  const relativePath = uploadKey('storefront', `${randomUUID()}${ext}`);
+  await fs.mkdir(path.dirname(resolveUploadPath(relativePath)), { recursive: true });
+  await fs.writeFile(resolveUploadPath(relativePath), buffer, { flag: 'wx' });
+  return `/${relativePath}`;
+}
+
 export function registerCustomizationRoutes(app: FastifyInstance): void {
   app.post('/admin/storefront-customization/media', async (req) => {
     const auth = requireRole(req, 'admin');
@@ -94,6 +118,18 @@ export function registerCustomizationRoutes(app: FastifyInstance): void {
       throw error;
     }
     return { imagePath };
+  });
+
+  app.post('/admin/storefront-customization/media/video', async (req) => {
+    const auth = requireRole(req, 'admin');
+    const videoPath = await saveCustomizationVideo(req);
+    try {
+      await writeAudit(app.db, { actorUserId: auth.user.id, action: 'storefront_customization.video_uploaded', entity: 'storefront_customization_media', entityId: videoPath, ip: auditIp(req) });
+    } catch (error) {
+      await fs.rm(resolveUploadPath(videoPath.slice(1)), { force: true });
+      throw error;
+    }
+    return { videoPath };
   });
 
   app.get('/admin/storefront-customization', async (req) => {

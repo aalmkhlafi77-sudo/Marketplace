@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { api } from '../api';
 import type { User } from '../App';
@@ -11,9 +11,16 @@ interface Category {
   slug: string;
 }
 interface NavigationSettings { showProducts: boolean; showStores: boolean; showCategories: boolean; megaMenu: boolean; rootLimit: number }
-interface BrandIdentity { businessName: string; logoPath: string | null; iconPath: string | null; headerBackground: string; headerForeground: 'light' | 'dark'; footerBackground: string; footerForeground: 'light' | 'dark' }
+interface BrandIdentity { businessName: string; logoPath: string | null; iconPath: string | null; headerBackground: string; headerScrolledBackground: string; headerOpacity: number; headerScrolledOpacity: number; headerForeground: 'light' | 'dark'; headerScrolledForeground: 'light' | 'dark'; headerPosition: 'static' | 'sticky' | 'fixed'; headerZIndex: '10' | '20' | '30' | '50' | '100'; footerBackground: string; footerForeground: 'light' | 'dark' }
 const defaultNavigation: NavigationSettings = { showProducts: true, showStores: true, showCategories: true, megaMenu: true, rootLimit: 8 };
-const defaultIdentity: BrandIdentity = { businessName: 'Marketplace', logoPath: null, iconPath: null, headerBackground: '#ffffff', headerForeground: 'dark', footerBackground: '#183f33', footerForeground: 'light' };
+const defaultIdentity: BrandIdentity = { businessName: 'Marketplace', logoPath: null, iconPath: null, headerBackground: '#ffffff', headerScrolledBackground: '#ffffff', headerOpacity: 100, headerScrolledOpacity: 100, headerForeground: 'dark', headerScrolledForeground: 'dark', headerPosition: 'static', headerZIndex: '30', footerBackground: '#183f33', footerForeground: 'light' };
+
+function rgba(hex: string, opacityPercent: number): string {
+  const match = /^#([0-9a-f]{6})$/i.exec(hex);
+  if (!match) return '#ffffff';
+  const value = match[1]!;
+  return `rgba(${Number.parseInt(value.slice(0, 2), 16)}, ${Number.parseInt(value.slice(2, 4), 16)}, ${Number.parseInt(value.slice(4, 6), 16)}, ${Math.max(0, Math.min(100, opacityPercent)) / 100})`;
+}
 
 function CategoryBranch({ category, all, ancestors = new Set<string>() }: { category: Category; all: Category[]; ancestors?: Set<string> }) {
   if (ancestors.has(category.id)) return null;
@@ -36,6 +43,9 @@ export default function SiteHeader({
   const [categories, setCategories] = useState<Category[]>([]);
   const [navigation, setNavigation] = useState<NavigationSettings>(defaultNavigation);
   const [identity, setIdentity] = useState<BrandIdentity>(defaultIdentity);
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [headerHeight, setHeaderHeight] = useState(174);
+  const headerRef = useRef<HTMLElement>(null);
   const [query, setQuery] = useState(() => new URLSearchParams(location.search).get('q') ?? '');
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -56,6 +66,23 @@ export default function SiteHeader({
       .catch(() => { if (active) { setNavigation(defaultNavigation); setIdentity(defaultIdentity); } });
     return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    const updateScrollState = () => setIsScrolled(window.scrollY > 12);
+    updateScrollState();
+    window.addEventListener('scroll', updateScrollState, { passive: true });
+    return () => window.removeEventListener('scroll', updateScrollState);
+  }, []);
+
+  useLayoutEffect(() => {
+    if (identity.headerPosition !== 'fixed' || !headerRef.current) return;
+    const element = headerRef.current;
+    const updateHeight = () => setHeaderHeight(element.getBoundingClientRect().height);
+    updateHeight();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(updateHeight);
+    observer?.observe(element);
+    return () => observer?.disconnect();
+  }, [identity.headerPosition, menuOpen, navigation]);
 
   useEffect(() => {
     let link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
@@ -85,9 +112,19 @@ export default function SiteHeader({
   }
 
   const roots = categories.filter((category) => category.parentId === null).slice(0, navigation.rootLimit);
+  const foreground = isScrolled ? identity.headerScrolledForeground : identity.headerForeground;
+  const headerStyle = {
+    backgroundColor: rgba(isScrolled ? identity.headerScrolledBackground : identity.headerBackground, isScrolled ? identity.headerScrolledOpacity : identity.headerOpacity),
+    zIndex: Number(identity.headerZIndex),
+    position: identity.headerPosition === 'static' ? undefined : identity.headerPosition,
+    top: identity.headerPosition === 'static' ? undefined : 0,
+    insetInline: identity.headerPosition === 'fixed' ? 0 : undefined,
+  } as const;
 
   return (
-    <header className={`site-header brand-header-${identity.headerForeground}`} style={{ backgroundColor: identity.headerBackground }}>
+    <>
+    {identity.headerPosition === 'fixed' && <div className="site-header-spacer" style={{ height: headerHeight }} aria-hidden="true" />}
+    <header ref={headerRef} className={`site-header brand-header-${foreground}${identity.headerPosition === 'sticky' ? ' is-sticky' : identity.headerPosition === 'fixed' ? ' is-fixed' : ''}${isScrolled ? ' is-scrolled' : ''}`} style={headerStyle}>
       <div className="utility-bar">
         <div className="site-container utility-inner">
           <span>اكتشف منتجات المتاجر المحلية</span>
@@ -164,5 +201,6 @@ export default function SiteHeader({
         </nav>
       </div>
     </header>
+    </>
   );
 }

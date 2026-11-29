@@ -36,30 +36,52 @@ const contactSchema = z.object({
   }, 'template contains an unsupported placeholder').default(contactTemplateDefault),
 }).default({ whatsappTemplate: contactTemplateDefault });
 
-const imageRef = z.string().trim().max(300).refine(
+const managedMediaPath = z.string().trim().max(300).refine(
   (value) => value.startsWith('/uploads/storefront/') && !value.includes('..') && !value.includes('\\'),
-  'image must reference a managed upload',
+  'media must reference a managed upload',
 );
+const imageRef = managedMediaPath.refine((value) => /\.(png|jpe?g|webp)$/i.test(value), 'image path must use an allowed image extension');
+const videoRef = managedMediaPath.refine((value) => /\.(mp4|webm)$/i.test(value), 'video path must use MP4 or WebM');
+const heroMediaSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('image'), path: imageRef, alt: z.string().trim().max(160).default('') }),
+  z.object({ type: z.literal('video'), path: videoRef, alt: z.string().trim().max(160).default('') }),
+]);
 const brandIdentitySchema = z.object({
   businessName: z.string().trim().min(1).max(100).default('Marketplace'),
   logoPath: imageRef.nullable().default(null),
   iconPath: imageRef.nullable().default(null),
   headerBackground: color.default('#ffffff'),
+  headerScrolledBackground: color.default('#ffffff'),
+  headerOpacity: z.number().int().min(0).max(100).default(100),
+  headerScrolledOpacity: z.number().int().min(0).max(100).default(100),
   headerForeground: z.enum(['dark', 'light']).default('dark'),
+  headerScrolledForeground: z.enum(['dark', 'light']).default('dark'),
+  headerPosition: z.enum(['static', 'sticky', 'fixed']).default('static'),
+  headerZIndex: z.enum(['10', '20', '30', '50', '100']).default('30'),
   footerBackground: color.default('#183f33'),
   footerForeground: z.enum(['dark', 'light']).default('light'),
-}).default({ businessName: 'Marketplace', logoPath: null, iconPath: null, headerBackground: '#ffffff', headerForeground: 'dark', footerBackground: '#183f33', footerForeground: 'light' });
+}).default({ businessName: 'Marketplace', logoPath: null, iconPath: null, headerBackground: '#ffffff', headerScrolledBackground: '#ffffff', headerOpacity: 100, headerScrolledOpacity: 100, headerForeground: 'dark', headerScrolledForeground: 'dark', headerPosition: 'static', headerZIndex: '30', footerBackground: '#183f33', footerForeground: 'light' });
 const safePath = z.string().trim().max(300).refine(
   (value) => value.startsWith('/') && !value.startsWith('//') && !value.includes('\\') && !value.includes('..'),
   'link must be an internal path',
 );
 const sectionBase = { id: z.string().uuid(), enabled: z.boolean(), title: z.string().trim().max(120).default('') };
+const carouselGap = z.enum(['8', '12', '16', '20', '24']).default('16');
+const carouselSlides = z.array(z.object({
+  id: z.string().uuid(), enabled: z.boolean().default(true), image: imageRef.nullable().default(null),
+  title: z.string().trim().max(120).default(''), body: z.string().trim().max(300).default(''),
+  actionLabel: z.string().trim().max(60).default(''), actionPath: safePath.nullable().default(null),
+})).min(1).max(12);
 
 export const sectionSchema = z.discriminatedUnion('type', [
-  z.object({ ...sectionBase, type: z.literal('hero'), body: z.string().trim().max(500), image: imageRef.nullable(), actionLabel: z.string().trim().max(60), actionPath: safePath.nullable() }),
+  z.object({ ...sectionBase, type: z.literal('hero'), body: z.string().trim().max(500), image: imageRef.nullable(), mediaItems: z.array(heroMediaSchema).max(12).default([]), heroMode: z.enum(['split', 'background', 'carousel']).default('split'), intervalSeconds: z.number().int().min(3).max(60).default(8), actionLabel: z.string().trim().max(60), actionPath: safePath.nullable() }),
   z.object({ ...sectionBase, type: z.literal('promo-banner'), body: z.string().trim().max(300), image: imageRef.nullable(), actionLabel: z.string().trim().max(60), actionPath: safePath.nullable(), startsAt: z.string().datetime({ offset: true }).nullable().default(null), endsAt: z.string().datetime({ offset: true }).nullable().default(null) }),
   z.object({ ...sectionBase, type: z.literal('category-grid'), categoryIds: z.array(z.string().uuid()).max(24) }),
-  z.object({ ...sectionBase, type: z.literal('product-carousel'), categoryId: z.string().uuid().nullable(), limit: z.number().int().min(1).max(24) }),
+  z.object({ ...sectionBase, type: z.literal('category-carousel'), categoryIds: z.array(z.string().uuid()).max(24), limit: z.number().int().min(2).max(24).default(12), itemsPerView: z.enum(['2', '3', '4', '5', '6']).default('4'), gap: carouselGap, intervalSeconds: z.number().int().min(3).max(60).default(8), autoplay: z.boolean().default(false) }),
+  z.object({ ...sectionBase, type: z.literal('product-carousel'), categoryId: z.string().uuid().nullable(), limit: z.number().int().min(1).max(24), itemsPerView: z.enum(['2', '3', '4', '5', '6']).default('4'), gap: carouselGap, intervalSeconds: z.number().int().min(3).max(60).default(8), autoplay: z.boolean().default(false) }),
+  z.object({ ...sectionBase, type: z.literal('partner-carousel'), limit: z.number().int().min(2).max(24).default(12), itemsPerView: z.enum(['2', '3', '4', '5', '6']).default('4'), gap: carouselGap, intervalSeconds: z.number().int().min(3).max(60).default(10), autoplay: z.boolean().default(false) }),
+  z.object({ ...sectionBase, type: z.literal('banner-carousel'), slides: carouselSlides, itemsPerView: z.enum(['1', '2', '3', '4']).default('1'), gap: carouselGap, intervalSeconds: z.number().int().min(3).max(60).default(8), autoplay: z.boolean().default(true) }),
+  z.object({ ...sectionBase, type: z.literal('announcement-ticker'), body: z.string().trim().min(1).max(300), speedSeconds: z.enum(['8', '12', '16', '20', '30', '45']).default('20'), pauseOnHover: z.boolean().default(true) }),
   z.object({ ...sectionBase, type: z.literal('text'), body: z.string().trim().max(1200) }),
 ]).superRefine((section, ctx) => {
   if (section.type === 'promo-banner' && section.startsAt && section.endsAt && Date.parse(section.startsAt) >= Date.parse(section.endsAt)) {
@@ -81,6 +103,15 @@ function contrastRatio(first: string, second: string): number {
   const values = [relativeLuminance(first), relativeLuminance(second)].sort((a, b) => b - a);
   return ((values[0] ?? 0) + 0.05) / ((values[1] ?? 0) + 0.05);
 }
+function compositeHex(foreground: string, background: string, opacity: number): string {
+  const alpha = opacity / 100;
+  const channels = [1, 3, 5].map((index) => {
+    const top = Number.parseInt(foreground.slice(index, index + 2), 16);
+    const bottom = Number.parseInt(background.slice(index, index + 2), 16);
+    return Math.round(top * alpha + bottom * (1 - alpha)).toString(16).padStart(2, '0');
+  });
+  return `#${channels.join('')}`;
+}
 
 export const customizationDocumentSchema = z.object({
   schemaVersion: z.literal(1),
@@ -98,13 +129,15 @@ export const customizationDocumentSchema = z.object({
       ctx.addIssue({ code: 'custom', path: ['tokens', key], message: 'color contrast against the surface must be at least 4.5:1' });
     }
   }
-  for (const [key, background, foreground] of [
-    ['header', document.brandIdentity.headerBackground, document.brandIdentity.headerForeground],
-    ['footer', document.brandIdentity.footerBackground, document.brandIdentity.footerForeground],
+  for (const [key, background, opacity, foreground, issueKey] of [
+    ['header', document.brandIdentity.headerBackground, document.brandIdentity.headerOpacity, document.brandIdentity.headerForeground, 'headerForeground'],
+    ['headerScrolled', document.brandIdentity.headerScrolledBackground, document.brandIdentity.headerScrolledOpacity, document.brandIdentity.headerScrolledForeground, 'headerScrolledForeground'],
+    ['footer', document.brandIdentity.footerBackground, 100, document.brandIdentity.footerForeground, 'footerForeground'],
   ] as const) {
     const textColor = foreground === 'light' ? '#ffffff' : '#202a25';
-    if (contrastRatio(background, textColor) < 4.5) {
-      ctx.addIssue({ code: 'custom', path: ['brandIdentity', `${key}Foreground`], message: `${key} text/background contrast must be at least 4.5:1` });
+    const worstCaseContrast = ['#000000', '#ffffff'].reduce((minimum, backdrop) => Math.min(minimum, contrastRatio(compositeHex(background, backdrop, opacity), textColor)), Number.POSITIVE_INFINITY);
+    if (worstCaseContrast < 4.5) {
+      ctx.addIssue({ code: 'custom', path: ['brandIdentity', issueKey], message: `${key} text must keep 4.5:1 contrast over light and dark content at the selected opacity` });
     }
   }
 });
@@ -117,7 +150,7 @@ export const DEFAULT_CUSTOMIZATION: CustomizationDocument = {
     brand: '#245b48', brandDark: '#183f33', accent: '#c38b55', surface: '#ffffff',
     surfaceSoft: '#f3f5f1', ink: '#202a25', muted: '#65736b', radius: '16px', spacing: '16px', contentWidth: '1200px', font: 'system',
   },
-  brandIdentity: { businessName: 'Marketplace', logoPath: null, iconPath: null, headerBackground: '#ffffff', headerForeground: 'dark', footerBackground: '#183f33', footerForeground: 'light' },
+  brandIdentity: { businessName: 'Marketplace', logoPath: null, iconPath: null, headerBackground: '#ffffff', headerScrolledBackground: '#ffffff', headerOpacity: 100, headerScrolledOpacity: 100, headerForeground: 'dark', headerScrolledForeground: 'dark', headerPosition: 'static', headerZIndex: '30', footerBackground: '#183f33', footerForeground: 'light' },
   navigation: { showProducts: true, showStores: true, showCategories: true, megaMenu: true, rootLimit: 8 },
   footer: { tagline: 'اكتشف منتجات المتاجر وتواصل معها مباشرة.', links: [] },
   contact: { whatsappTemplate: contactTemplateDefault },

@@ -5,7 +5,7 @@ import { createDb, createPool, runMigrations } from './db.js';
 const config = loadConfig();
 
 console.log(
-  `[main] env=${config.env} db=${config.databaseUrl.replace(/:[^:@/]+@/, ':***@')} sessionTtlDays=${config.sessionTtlDays} cookieSameSite=${config.sessionCookieSameSite} cookieSecure=${config.sessionCookieSecure} cookiePartitioned=${config.sessionCookiePartitioned}`,
+  `[main] env=${config.env} db=${config.databaseUrl.replace(/:[^:@/]+@/, ':***@')} sessionTtlDays=${config.sessionTtlDays} cookieSameSite=${config.sessionCookieSameSite} cookieSecure=${config.sessionCookieSecure} cookiePartitioned=${config.sessionCookiePartitioned} sessionDiagnostics=${config.sessionDiagnostics}`,
 );
 await runMigrations(config.databaseUrl);
 console.log('[main] migrations applied');

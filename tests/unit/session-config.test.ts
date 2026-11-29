@@ -7,6 +7,8 @@ describe('session configuration', () => {
     expect(config.sessionTtlDays).toBe(14);
     expect(config.sessionCookiePartitioned).toBe(true);
     expect(config.sessionCookieSecure).toBe(true);
+    expect(config.sessionDiagnostics).toBe(false);
+    expect(loadConfig({ NODE_ENV: 'test', SESSION_DIAGNOSTICS: 'true' } as NodeJS.ProcessEnv).sessionDiagnostics).toBe(true);
   });
 
   it('rejects invalid or unbounded expiries and unsafe partition settings', () => {
@@ -15,5 +17,6 @@ describe('session configuration', () => {
     }
     expect(() => loadConfig({ NODE_ENV: 'test', SESSION_COOKIE_SAME_SITE: 'none', SESSION_COOKIE_SECURE: 'false' } as NodeJS.ProcessEnv)).toThrow(/SameSite=None/);
     expect(() => loadConfig({ NODE_ENV: 'test', SESSION_COOKIE_PARTITIONED: 'true' } as NodeJS.ProcessEnv)).toThrow(/Partitioned/);
+    expect(() => loadConfig({ NODE_ENV: 'test', SESSION_DIAGNOSTICS: 'yes' } as NodeJS.ProcessEnv)).toThrow(/SESSION_DIAGNOSTICS/);
   });
 });

@@ -7,6 +7,7 @@ export interface AppConfig {
   sessionCookieSameSite: 'lax' | 'strict' | 'none';
   sessionCookieSecure: boolean;
   sessionCookiePartitioned: boolean;
+  sessionDiagnostics: boolean;
 }
 
 /**
@@ -28,6 +29,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     ? sessionCookieSameSite === 'none'
     : env.SESSION_COOKIE_PARTITIONED === 'true';
   const sessionTtlDays = Number(env.SESSION_TTL_DAYS ?? 14);
+  const sessionDiagnostics = env.SESSION_DIAGNOSTICS === 'true';
+  if (env.SESSION_DIAGNOSTICS !== undefined && !['true', 'false'].includes(env.SESSION_DIAGNOSTICS)) {
+    throw new Error('SESSION_DIAGNOSTICS must be true or false');
+  }
   if (!Number.isSafeInteger(sessionTtlDays) || sessionTtlDays < 1 || sessionTtlDays > 90) {
     throw new Error('SESSION_TTL_DAYS must be a whole number from 1 to 90');
   }
@@ -64,6 +69,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       sessionCookieSameSite: sessionCookieSameSite as AppConfig['sessionCookieSameSite'],
       sessionCookieSecure,
       sessionCookiePartitioned,
+      sessionDiagnostics,
     };
   }
 
@@ -85,5 +91,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     sessionCookieSameSite: sessionCookieSameSite as AppConfig['sessionCookieSameSite'],
     sessionCookieSecure,
     sessionCookiePartitioned,
+    sessionDiagnostics,
   };
 }

@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import Fastify, { type FastifyInstance } from 'fastify';
+import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import cookie from '@fastify/cookie';
 import multipart from '@fastify/multipart';
 import fastifyStatic from '@fastify/static';
@@ -40,6 +40,7 @@ export interface AppDeps {
 }
 
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+const sessionDiagnosticStartedAt = new WeakMap<FastifyRequest, number>();
 
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const { config, db, pool } = deps;
@@ -72,6 +73,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   );
 
   app.addHook('onRequest', async (req) => {
+    if (config.sessionDiagnostics) sessionDiagnosticStartedAt.set(req, Date.now());
     if (MUTATING.has(req.method)) {
       const origin = req.headers.origin;
       // Cross-site iframe sessions require SameSite=None; in that mode every
@@ -93,6 +95,36 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       }
     }
     req.sessionResolution = await resolveSession(db, req, config.sessionTtlDays);
+  });
+
+  app.addHook('onResponse', async (req, reply) => {
+    if (!config.sessionDiagnostics) return;
+    const pathOnly = req.url.split('?')[0] ?? req.url;
+    if (pathOnly !== '/api/auth/login' && pathOnly !== '/api/auth/logout' && pathOnly !== '/api/auth/me' && !pathOnly.startsWith('/api/admin/')) return;
+    const origin = req.headers.origin;
+    let originMatchesHost: boolean | null = null;
+    if (origin) {
+      try { originMatchesHost = new URL(origin).host === req.headers.host; }
+      catch { originMatchesHost = false; }
+    }
+    const forwardedProtoHeader = req.headers['x-forwarded-proto'];
+    const forwardedProto = typeof forwardedProtoHeader === 'string' && /^(https?|wss?)$/i.test(forwardedProtoHeader)
+      ? forwardedProtoHeader.toLowerCase()
+      : 'absent_or_unrecognized';
+    const startedAt = sessionDiagnosticStartedAt.get(req);
+    req.log.info({
+      event: 'auth.session_diagnostic',
+      method: req.method,
+      route: req.routeOptions.url ?? pathOnly,
+      result: req.sessionResolution ?? 'unresolved',
+      status: reply.statusCode,
+      cookiePresent: Boolean(req.cookies[SESSION_COOKIE]),
+      sessionCookieIssued: Boolean(reply.getHeader('set-cookie')),
+      originPresent: Boolean(origin),
+      originMatchesHost,
+      forwardedProto,
+      elapsedMs: startedAt === undefined ? null : Math.max(0, Date.now() - startedAt),
+    }, 'safe session diagnostic');
   });
 
   app.setErrorHandler((err, req, reply) => {

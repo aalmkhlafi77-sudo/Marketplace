@@ -161,7 +161,7 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     const historicalRevision = page.locator('.customization-history li').filter({ hasText: `الإصدار ${firstRevision}` });
     await expect(historicalRevision).toBeVisible();
     await historicalRevision.getByRole('button', { name: 'استعادة كمسودة' }).click();
-    await expect(page.getByRole('status')).toContainText('استُعيد الإصدار كمسودة');
+    await expect(page.locator('p.success[role="status"]')).toContainText('استُعيد الإصدار كمسودة');
     const restored = (await h.app.inject({ method: 'GET', url: '/api/admin/storefront-customization', headers: { cookie: world.adminCookie } })).json();
     expect(restored.draft.brandIdentity.businessName).toBe('سوق الاختبار المرئي');
     expect(restored.published.brandIdentity.businessName).toBe('إصدار لاحق للاختبار');
@@ -224,7 +224,7 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     await page.getByRole('textbox', { name: 'اسم المنتج', exact: true }).fill('قميص واجهة متصفح');
     await page.getByLabel('الرابط اللاتيني (اختياري)').fill('browser-ui-simple-shirt');
     await page.getByLabel('متجر مؤهّل للنشر').selectOption(storeId);
-    await page.getByLabel('التصنيف', { exact: true }).selectOption(world.categoryId);
+    await page.locator('.admin-product-form').getByLabel('التصنيف').selectOption(world.categoryId);
     await page.getByLabel('العلامة التجارية').selectOption(brandId);
     await page.getByRole('tab', { name: 'المتغيرات والسمات' }).click();
     const colorOptions = page.locator('.admin-attribute-values').filter({ hasText: 'اللون' });
@@ -270,7 +270,7 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     await page.getByRole('textbox', { name: 'اسم المنتج', exact: true }).fill('Browser UI Variable Coat');
     await page.getByLabel('الرابط اللاتيني (اختياري)').fill('browser-ui-variable-coat');
     await page.getByLabel('متجر مؤهّل للنشر').selectOption(storeId);
-    await page.getByLabel('التصنيف', { exact: true }).selectOption(world.categoryId);
+    await page.locator('.admin-product-form').getByLabel('التصنيف').selectOption(world.categoryId);
     await page.getByLabel('العلامة التجارية').selectOption(brandId);
     await page.getByLabel('الوصف').fill('وصف مفصل للمعطف مع معلومات الخامة والعناية به.\nيظهر هذا النص داخل صندوق واضح على الجوال وسطح المكتب.');
     await page.getByRole('tab', { name: 'المتغيرات والسمات' }).click();

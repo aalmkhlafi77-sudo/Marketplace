@@ -1,7 +1,7 @@
 CREATE TABLE `storefront_customization_revisions` (
 	`id` varchar(36) NOT NULL,
 	`revision` int NOT NULL,
-	`status` text NOT NULL,
+	`status` varchar(16) NOT NULL,
 	`document` json NOT NULL,
 	`created_by` varchar(36) NOT NULL,
 	`created_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),

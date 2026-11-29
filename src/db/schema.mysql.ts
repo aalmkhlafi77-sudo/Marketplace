@@ -257,7 +257,7 @@ export const storefrontCustomizationRevisions = mysqlTable(
   {
     id: varchar('id', { length: 36 }).primaryKey().$defaultFn(() => randomUUID()),
     revision: int('revision').notNull().unique(),
-    status: text('status').notNull(),
+    status: varchar('status', { length: 16 }).notNull(),
     document: json('document').$type<Record<string, unknown>>().notNull(),
     createdBy: varchar('created_by', { length: 36 }).notNull().references(() => users.id, { onDelete: 'restrict' }),
     createdAt: datetime('created_at', { mode: 'date', fsp: 3 }).notNull().default(sql`CURRENT_TIMESTAMP(3)`),

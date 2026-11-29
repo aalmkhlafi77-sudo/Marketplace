@@ -16,8 +16,12 @@ async function main() {
     if (!server || !server.charset.toLowerCase().startsWith('utf8mb4')) {
       throw new Error(`expected utf8mb4 database charset; got ${server?.charset ?? 'missing'}`);
     }
-    if (!/^10\.11\./.test(server.version) || !server.version.toLowerCase().includes('mariadb')) {
-      throw new Error(`expected MariaDB 10.11 CI target; got ${server.version}`);
+    const expectedVersion = process.env.EXPECTED_MARIADB_VERSION;
+    if (!server.version.toLowerCase().includes('mariadb')) {
+      throw new Error(`expected MariaDB; got ${server.version}`);
+    }
+    if (expectedVersion && !server.version.startsWith(`${expectedVersion}.`)) {
+      throw new Error(`expected MariaDB ${expectedVersion}; got ${server.version}`);
     }
     if (server.timezone !== '+00:00') throw new Error(`expected UTC session; got ${server.timezone}`);
 

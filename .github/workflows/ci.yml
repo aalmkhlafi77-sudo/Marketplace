@@ -7,13 +7,19 @@ on:
 
 jobs:
   test:
+    name: test (MariaDB ${{ matrix.mariadb }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        mariadb: ['10.5', '10.11']
     env:
       MYSQL_DATABASE_URL: mysql://marketplace:marketplace@127.0.0.1:3306/marketplace_test
       UPLOAD_ROOT: /tmp/marketplace-uploads
+      EXPECTED_MARIADB_VERSION: ${{ matrix.mariadb }}
     services:
       mariadb:
-        image: mariadb:10.11
+        image: mariadb:${{ matrix.mariadb }}
         env:
           MARIADB_ROOT_PASSWORD: local-root-only
           MARIADB_DATABASE: marketplace_test

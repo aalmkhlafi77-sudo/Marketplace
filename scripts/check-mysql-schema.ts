@@ -29,7 +29,7 @@ async function main() {
       `SELECT table_name, engine, table_collation FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE' AND table_name <> '__drizzle_migrations'`,
     );
     const tableRows = tableResult as RowDataPacket[] as Array<{ table_name: string; engine: string | null; table_collation: string | null }>;
-    if (tableRows.length !== 28) throw new Error(`expected 28 application tables including customization and category attributes, found ${tableRows.length}`);
+    if (tableRows.length !== 29) throw new Error(`expected 29 application tables including customization, category attributes, and variant attributes, found ${tableRows.length}`);
     const nonInnoDb = tableRows.filter((row) => row.engine?.toLowerCase() !== 'innodb');
     if (nonInnoDb.length) throw new Error(`non-InnoDB tables: ${nonInnoDb.map((row) => row.table_name).join(', ')}`);
     if (tableRows.some((row) => !row.table_collation?.toLowerCase().startsWith('utf8mb4_'))) {

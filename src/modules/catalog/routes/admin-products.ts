@@ -1,0 +1,350 @@
+import { createHash, randomUUID } from 'node:crypto';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { and, asc, count, desc, eq, ilike, inArray, or } from 'drizzle-orm';
+import { z } from 'zod';
+import {
+  brands,
+  catalogAttributes,
+  categories,
+  measurementUnits,
+  orderItems,
+  productAttributeValues,
+  productImages,
+  products,
+  reservations,
+  stores,
+  variants,
+} from '../../../db/schema.js';
+import { badRequest, conflict, notFound } from '../../../shared/errors.js';
+import { parse } from '../../../shared/validate.js';
+import { auditIp, writeAudit } from '../../../server/audit.js';
+import { requireRole } from '../../../server/auth.js';
+import { isUniqueViolation } from '../../../server/pg-errors.js';
+import { getProfile } from '../../core/profile-read.js';
+import { assertAvailabilityState, assertStoreCanPublish, assertVariantStock, type AvailabilityState } from '../product-rules.js';
+
+const id = z.string().uuid();
+const variantSchema = z.object({
+  id: id.optional(),
+  sku: z.string().trim().min(1).max(64),
+  color: z.string().trim().min(1).max(60).nullish(),
+  size: z.string().trim().min(1).max(60).nullish(),
+  priceMinor: z.number().int().min(0).max(9_000_000_000),
+  stockOnHand: z.number().int().min(0).max(1_000_000_000).nullish().optional(),
+});
+const attributeValueSchema = z.object({ attributeId: id, value: z.string().max(500) });
+const productFields = z.object({
+  storeId: id,
+  title: z.string().trim().min(2).max(160),
+  slug: z.string().trim().min(3).max(60).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).optional(),
+  description: z.string().max(5000).default(''),
+  categoryId: id.nullish(),
+  brandId: id.nullish(),
+  unitId: id.nullish(),
+  cityId: id.nullish(),
+  productType: z.enum(['simple', 'variable']),
+  showPrice: z.boolean().default(true),
+  availabilityState: z.enum(['available', 'unavailable_hidden', 'coming_soon']).default('available'),
+  editorialStatus: z.enum(['draft', 'published', 'archived']).default('draft'),
+  variants: z.array(variantSchema).min(1).max(20),
+  attributeValues: z.array(attributeValueSchema).max(50).default([]),
+});
+const productInput = productFields.superRefine((value, ctx) => {
+  if (value.productType === 'simple' && value.variants.length !== 1) {
+    ctx.addIssue({ code: 'custom', path: ['variants'], message: 'Simple products require exactly one variant.' });
+  }
+  if (value.productType === 'variable' && value.variants.length < 2) {
+    ctx.addIssue({ code: 'custom', path: ['variants'], message: 'Variable products require at least two variants.' });
+  }
+  if (new Set(value.variants.map((variant) => variant.sku)).size !== value.variants.length) {
+    ctx.addIssue({ code: 'custom', path: ['variants'], message: 'Variant SKUs must be unique per product.' });
+  }
+  if (new Set(value.attributeValues.map((attribute) => attribute.attributeId)).size !== value.attributeValues.length) {
+    ctx.addIssue({ code: 'custom', path: ['attributeValues'], message: 'Each attribute can have only one product value.' });
+  }
+});
+
+const patchInput = productFields.partial().extend({
+  attributeValues: z.array(attributeValueSchema).max(50).optional(),
+  variants: z.array(variantSchema).min(1).max(20).optional(),
+});
+const listQuery = z.object({
+  q: z.string().trim().min(1).max(120).optional(),
+  category: id.optional(),
+  brand: id.optional(),
+  productType: z.enum(['simple', 'variable']).optional(),
+  editorialStatus: z.enum(['draft', 'published', 'archived']).optional(),
+  availabilityState: z.enum(['available', 'unavailable_hidden', 'coming_soon']).optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(25),
+  offset: z.coerce.number().int().min(0).default(0),
+});
+
+const imageTypes: Record<string, string> = { 'image/png': '.png', 'image/jpeg': '.jpg', 'image/webp': '.webp' };
+async function saveProductImage(req: FastifyRequest) {
+  let part: Awaited<ReturnType<typeof req.file>>;
+  try { part = await req.file({ limits: { fileSize: 5 * 1024 * 1024, files: 1 } }); }
+  catch { throw badRequest('UPLOAD_FAILED', 'could not read image upload'); }
+  if (!part) throw badRequest('NO_FILE', 'multipart field "file" is required');
+  const ext = imageTypes[part.mimetype];
+  if (!ext) throw badRequest('UNSUPPORTED_IMAGE', 'only PNG, JPEG and WebP images are accepted');
+  let buffer: Buffer;
+  try { buffer = await part.toBuffer(); }
+  catch { throw badRequest('IMAGE_TOO_LARGE', 'image exceeds 5 MB'); }
+  const valid = (part.mimetype === 'image/png' && buffer.length > 8 && buffer.subarray(0, 4).toString('hex') === '89504e47')
+    || (part.mimetype === 'image/jpeg' && buffer.length > 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff)
+    || (part.mimetype === 'image/webp' && buffer.length > 12 && buffer.toString('ascii', 0, 4) === 'RIFF' && buffer.toString('ascii', 8, 12) === 'WEBP');
+  if (part.file.truncated || !buffer.length || !valid) throw badRequest('IMAGE_CONTENT_MISMATCH', 'file content does not match its declared image type');
+  await fs.mkdir(path.resolve('uploads/products'), { recursive: true });
+  const relativePath = path.posix.join('uploads/products', `${randomUUID()}${ext}`);
+  await fs.writeFile(path.resolve(relativePath), buffer, { flag: 'wx' });
+  return { path: relativePath, mimeType: part.mimetype, byteSize: buffer.length, sha256: createHash('sha256').update(buffer).digest('hex') };
+}
+async function removeUpload(relativePath: string) {
+  const root = path.resolve('uploads') + path.sep;
+  const target = path.resolve(relativePath);
+  if (target.startsWith(root)) await fs.rm(target, { force: true });
+}
+async function removeUploadAfterCommit(app: FastifyInstance, relativePath: string) {
+  try { await removeUpload(relativePath); }
+  catch (err) { app.log.error({ err, relativePath }, 'product upload cleanup failed after database commit'); }
+}
+function uniqueError(err: unknown): never {
+  if (isUniqueViolation(err)) throw conflict('DUPLICATE_CATALOG_VALUE', 'slug or SKU already exists');
+  throw err;
+}
+async function assertReferences(app: FastifyInstance, input: { storeId?: string | null; categoryId?: string | null; brandId?: string | null; unitId?: string | null }) {
+  if (input.storeId && !(await app.db.select({ id: stores.id }).from(stores).where(eq(stores.id, input.storeId)).limit(1))[0]) throw badRequest('STORE_NOT_FOUND', 'unknown store');
+  if (input.categoryId && !(await app.db.select({ id: categories.id }).from(categories).where(eq(categories.id, input.categoryId)).limit(1))[0]) throw badRequest('CATEGORY_NOT_FOUND', 'unknown category');
+  if (input.brandId && !(await app.db.select({ id: brands.id }).from(brands).where(eq(brands.id, input.brandId)).limit(1))[0]) throw badRequest('BRAND_NOT_FOUND', 'unknown brand');
+  if (input.unitId && !(await app.db.select({ id: measurementUnits.id }).from(measurementUnits).where(eq(measurementUnits.id, input.unitId)).limit(1))[0]) throw badRequest('UNIT_NOT_FOUND', 'unknown unit');
+}
+async function validateAttributes(app: FastifyInstance, values: Array<{ attributeId: string; value: string }>) {
+  if (!values.length) return;
+  const rows = await app.db.select().from(catalogAttributes).where(inArray(catalogAttributes.id, values.map((value) => value.attributeId)));
+  if (rows.length !== values.length) throw badRequest('ATTRIBUTE_NOT_FOUND', 'one or more attributes are no longer available');
+  for (const item of values) {
+    const attribute = rows.find((row) => row.id === item.attributeId)!;
+    const value = item.value.trim();
+    if (attribute.valueType === 'number' && (value === '' || !Number.isFinite(Number(value)))) throw badRequest('INVALID_ATTRIBUTE_VALUE', `${attribute.name} must be numeric`);
+    if (attribute.valueType === 'boolean' && value !== 'true' && value !== 'false') throw badRequest('INVALID_ATTRIBUTE_VALUE', `${attribute.name} must be true or false`);
+    if (attribute.valueType === 'select' && !attribute.options.includes(value)) throw badRequest('INVALID_ATTRIBUTE_VALUE', `${attribute.name} must use one of its configured options`);
+  }
+}
+function productValues(input: z.infer<typeof productInput>, slug: string) {
+  return {
+    storeId: input.storeId,
+    title: input.title,
+    slug,
+    description: input.description,
+    editorialStatus: input.editorialStatus,
+    productType: input.productType,
+    showPrice: input.showPrice,
+    categoryId: input.categoryId ?? null,
+    brandId: input.brandId ?? null,
+    unitId: input.unitId ?? null,
+    cityId: input.cityId ?? null,
+    availabilityState: input.availabilityState,
+    updatedAt: new Date(),
+  };
+}
+
+export function registerAdminProductRoutes(app: FastifyInstance): void {
+  app.get('/admin/products', async (req) => {
+    requireRole(req, 'admin');
+    const query = parse(listQuery, req.query);
+    const conditions = [];
+    if (query.q) conditions.push(or(ilike(products.title, `%${query.q}%`), ilike(products.slug, `%${query.q}%`))!);
+    if (query.category) conditions.push(eq(products.categoryId, query.category));
+    if (query.brand) conditions.push(eq(products.brandId, query.brand));
+    if (query.productType) conditions.push(eq(products.productType, query.productType));
+    if (query.editorialStatus) conditions.push(eq(products.editorialStatus, query.editorialStatus));
+    if (query.availabilityState) conditions.push(eq(products.availabilityState, query.availabilityState));
+    const where = conditions.length ? and(...conditions) : undefined;
+    const totalRows = await app.db.select({ total: count() }).from(products).where(where);
+    const rows = await app.db.select({ product: products, storeName: stores.name, storeSlug: stores.slug, categoryName: categories.name, brandName: brands.name })
+      .from(products)
+      .innerJoin(stores, eq(products.storeId, stores.id))
+      .leftJoin(categories, eq(products.categoryId, categories.id))
+      .leftJoin(brands, eq(products.brandId, brands.id))
+      .where(where)
+      .orderBy(desc(products.updatedAt), asc(products.title))
+      .limit(query.limit).offset(query.offset);
+    const productIds = rows.map((row) => row.product.id);
+    const variantRows = productIds.length ? await app.db.select().from(variants).where(inArray(variants.productId, productIds)).orderBy(asc(variants.position)) : [];
+    const imageRows = productIds.length ? await app.db.select().from(productImages).where(inArray(productImages.productId, productIds)).orderBy(asc(productImages.position)) : [];
+    return {
+      products: rows.map((row) => ({
+        ...row.product,
+        store: { slug: row.storeSlug, name: row.storeName },
+        categoryName: row.categoryName,
+        brandName: row.brandName,
+        variants: variantRows.filter((variant) => variant.productId === row.product.id),
+        images: imageRows.filter((image) => image.productId === row.product.id),
+      })),
+      total: totalRows[0]?.total ?? 0,
+      limit: query.limit,
+      offset: query.offset,
+    };
+  });
+
+  app.get('/admin/products/:id', async (req) => {
+    requireRole(req, 'admin');
+    const { id: productId } = req.params as { id: string };
+    const rows = await app.db.select({ product: products, storeName: stores.name, storeSlug: stores.slug })
+      .from(products).innerJoin(stores, eq(products.storeId, stores.id)).where(eq(products.id, productId)).limit(1);
+    const row = rows[0];
+    if (!row) throw notFound('PRODUCT_NOT_FOUND', 'product not found');
+    const variantRows = await app.db.select().from(variants).where(eq(variants.productId, productId)).orderBy(asc(variants.position));
+    const imageRows = await app.db.select().from(productImages).where(eq(productImages.productId, productId)).orderBy(asc(productImages.position));
+    const attributeRows = await app.db.select({ value: productAttributeValues, attribute: catalogAttributes })
+      .from(productAttributeValues).innerJoin(catalogAttributes, eq(productAttributeValues.attributeId, catalogAttributes.id))
+      .where(eq(productAttributeValues.productId, productId)).orderBy(asc(catalogAttributes.name));
+    return {
+      product: { ...row.product, store: { name: row.storeName, slug: row.storeSlug }, variants: variantRows, images: imageRows,
+        attributeValues: attributeRows.map(({ value, attribute }) => ({ attributeId: attribute.id, name: attribute.name, valueType: attribute.valueType, options: attribute.options, value: value.value })) },
+    };
+  });
+
+  app.post('/admin/products', async (req, reply) => {
+    const auth = requireRole(req, 'admin');
+    const input = parse(productInput, req.body);
+    const profile = await getProfile(app.db);
+    if (!profile) throw conflict('PROFILE_NOT_FOUNDED', 'founding profile missing');
+    assertAvailabilityState(profile, input.availabilityState as AvailabilityState);
+    await assertReferences(app, input);
+    await validateAttributes(app, input.attributeValues);
+    const store = (await app.db.select().from(stores).where(eq(stores.id, input.storeId)).limit(1))[0]!;
+    if (input.editorialStatus === 'published') assertStoreCanPublish(store.status);
+    const stocks = input.variants.map((variant) => assertVariantStock(profile, variant.stockOnHand));
+    const slug = input.slug ?? `product-${randomUUID().slice(0, 8)}`;
+    try {
+      const created = await app.db.transaction(async (tx) => {
+        const [product] = await tx.insert(products).values(productValues(input, slug)).returning();
+        const variantRows = await tx.insert(variants).values(input.variants.map((variant, position) => ({
+          productId: product!.id, sku: variant.sku, color: variant.color ?? null, size: variant.size ?? null,
+          priceMinor: variant.priceMinor, stockOnHand: stocks[position] ?? null, stockReserved: stocks[position] === null ? null : 0, position,
+        }))).returning();
+        if (input.attributeValues.length) await tx.insert(productAttributeValues).values(input.attributeValues.map((value) => ({ productId: product!.id, ...value })));
+        return { product: product!, variants: variantRows };
+      });
+      await writeAudit(app.db, { actorUserId: auth.user.id, action: 'admin.product.created', entity: 'product', entityId: created.product.id, details: { slug, productType: input.productType, variants: created.variants.length }, ip: auditIp(req) });
+      reply.code(201);
+      return created;
+    } catch (err) { uniqueError(err); }
+  });
+
+  app.patch('/admin/products/:id', async (req) => {
+    const auth = requireRole(req, 'admin');
+    const { id: productId } = req.params as { id: string };
+    const patch = parse(patchInput, req.body);
+    const existingRows = await app.db.select().from(products).where(eq(products.id, productId)).limit(1);
+    const current = existingRows[0];
+    if (!current) throw notFound('PRODUCT_NOT_FOUND', 'product not found');
+    const currentVariants = await app.db.select().from(variants).where(eq(variants.productId, productId)).orderBy(asc(variants.position));
+    const currentAttributes = await app.db.select().from(productAttributeValues).where(eq(productAttributeValues.productId, productId));
+    const merged = parse(productInput, {
+      ...current,
+      ...patch,
+      slug: patch.slug ?? current.slug,
+      variants: patch.variants ?? currentVariants,
+      attributeValues: patch.attributeValues ?? currentAttributes,
+    });
+    const profile = await getProfile(app.db);
+    if (!profile) throw conflict('PROFILE_NOT_FOUNDED', 'founding profile missing');
+    assertAvailabilityState(profile, merged.availabilityState as AvailabilityState);
+    await assertReferences(app, merged);
+    await validateAttributes(app, merged.attributeValues);
+    const store = (await app.db.select().from(stores).where(eq(stores.id, merged.storeId)).limit(1))[0]!;
+    if (merged.editorialStatus === 'published') assertStoreCanPublish(store.status);
+    const stocks = merged.variants.map((variant) => assertVariantStock(profile, variant.stockOnHand));
+    if (patch.variants) {
+      const variantIds = currentVariants.map((variant) => variant.id);
+      if (variantIds.length) {
+        const ordered = await app.db.select({ id: orderItems.id }).from(orderItems).where(inArray(orderItems.variantId, variantIds)).limit(1);
+        const reserved = await app.db.select({ id: reservations.id }).from(reservations).where(inArray(reservations.variantId, variantIds)).limit(1);
+        if (ordered.length || reserved.length) throw conflict('VARIANTS_HAVE_HISTORY', 'variants with order or reservation history cannot be replaced');
+      }
+    }
+    try {
+      const updated = await app.db.transaction(async (tx) => {
+        const [product] = await tx.update(products).set(productValues(merged, merged.slug ?? current.slug)).where(eq(products.id, productId)).returning();
+        let variantRows = currentVariants;
+        if (patch.variants) {
+          await tx.delete(variants).where(eq(variants.productId, productId));
+          variantRows = await tx.insert(variants).values(merged.variants.map((variant, position) => ({
+            productId, sku: variant.sku, color: variant.color ?? null, size: variant.size ?? null,
+            priceMinor: variant.priceMinor, stockOnHand: stocks[position] ?? null, stockReserved: stocks[position] === null ? null : 0, position,
+          }))).returning();
+        }
+        if (patch.attributeValues) {
+          await tx.delete(productAttributeValues).where(eq(productAttributeValues.productId, productId));
+          if (merged.attributeValues.length) await tx.insert(productAttributeValues).values(merged.attributeValues.map((value) => ({ productId, ...value })));
+        }
+        return { product: product!, variants: variantRows };
+      });
+      await writeAudit(app.db, { actorUserId: auth.user.id, action: 'admin.product.updated', entity: 'product', entityId: productId, details: { fields: Object.keys(patch) }, ip: auditIp(req) });
+      return updated;
+    } catch (err) { uniqueError(err); }
+  });
+
+  app.delete('/admin/products/:id', async (req, reply) => {
+    const auth = requireRole(req, 'admin');
+    const { id: productId } = req.params as { id: string };
+    const product = (await app.db.select().from(products).where(eq(products.id, productId)).limit(1))[0];
+    if (!product) throw notFound('PRODUCT_NOT_FOUND', 'product not found');
+    if (product.editorialStatus !== 'archived') throw conflict('ARCHIVE_FIRST', 'archive a product before permanently deleting it');
+    const variantRows = await app.db.select({ id: variants.id }).from(variants).where(eq(variants.productId, productId));
+    const variantIds = variantRows.map((variant) => variant.id);
+    if (variantIds.length) {
+      const ordered = await app.db.select({ id: orderItems.id }).from(orderItems).where(inArray(orderItems.variantId, variantIds)).limit(1);
+      const reserved = await app.db.select({ id: reservations.id }).from(reservations).where(inArray(reservations.variantId, variantIds)).limit(1);
+      if (ordered.length || reserved.length) throw conflict('PRODUCT_HAS_HISTORY', 'products with order or reservation history must remain archived');
+    }
+    const images = await app.db.select({ path: productImages.path }).from(productImages).where(eq(productImages.productId, productId));
+    await app.db.transaction(async (tx) => {
+      await tx.delete(products).where(eq(products.id, productId));
+      await writeAudit(tx, { actorUserId: auth.user.id, action: 'admin.product.deleted', entity: 'product', entityId: productId, details: { slug: product.slug }, ip: auditIp(req) });
+    });
+    await Promise.all(images.map((image) => removeUploadAfterCommit(app, image.path)));
+    reply.code(204);
+    return null;
+  });
+
+  app.post('/admin/products/:id/images', async (req, reply) => {
+    const auth = requireRole(req, 'admin');
+    const { id: productId } = req.params as { id: string };
+    const product = (await app.db.select({ id: products.id }).from(products).where(eq(products.id, productId)).limit(1))[0];
+    if (!product) throw notFound('PRODUCT_NOT_FOUND', 'product not found');
+    const current = await app.db.select({ id: productImages.id }).from(productImages).where(eq(productImages.productId, productId));
+    if (current.length >= 8) throw conflict('TOO_MANY_IMAGES', 'at most 8 images per product');
+    const image = await saveProductImage(req);
+    try {
+      const row = await app.db.transaction(async (tx) => {
+        const [inserted] = await tx.insert(productImages).values({ productId, ...image, position: current.length }).returning();
+        await writeAudit(tx, { actorUserId: auth.user.id, action: 'admin.product.image_uploaded', entity: 'product_image', entityId: inserted!.id, details: { productId, bytes: image.byteSize, sha256: image.sha256 }, ip: auditIp(req) });
+        return inserted!;
+      });
+      reply.code(201);
+      return { image: row };
+    } catch (err) {
+      await removeUpload(image.path);
+      throw err;
+    }
+  });
+
+  app.delete('/admin/images/:id', async (req, reply) => {
+    const auth = requireRole(req, 'admin');
+    const { id: imageId } = req.params as { id: string };
+    const image = await app.db.transaction(async (tx) => {
+      const [deleted] = await tx.delete(productImages).where(eq(productImages.id, imageId)).returning();
+      if (!deleted) throw notFound('IMAGE_NOT_FOUND', 'image not found');
+      await writeAudit(tx, { actorUserId: auth.user.id, action: 'admin.product.image_deleted', entity: 'product_image', entityId: imageId, details: { productId: deleted.productId }, ip: auditIp(req) });
+      return deleted;
+    });
+    await removeUploadAfterCommit(app, image.path);
+    reply.code(204);
+    return null;
+  });
+}

@@ -15,7 +15,12 @@ interface Detail {
     description: string | null;
     availabilityState: string;
     editorialStatus: string;
-    category: { name: string; slug: string } | null;
+    productType: 'simple' | 'variable';
+    showPrice: boolean;
+    brand: { name: string; slug: string; logoPath: string | null } | null;
+    unit: { name: string; symbol: string } | null;
+    attributes: Array<{ name: string; slug: string; valueType: string; value: string }>;
+    category: { name: string; slug: string; icon: string | null; imagePath: string | null } | null;
     city: { name: string; slug: string } | null;
     currency: string | null;
     createdAt: string;
@@ -30,7 +35,7 @@ interface Detail {
     sku: string;
     color: string | null;
     size: string | null;
-    priceMinor: number;
+    priceMinor: number | null;
     inStock: boolean | null;
   }>;
   images: Array<{ path: string; position: number }>;
@@ -124,6 +129,7 @@ export default function ProductPage() {
           <p className="muted small">
             {product.city && <span>{product.city.name} · </span>}
             <span>المتجر: <Link to={`/stores/${store.slug}`}>{store.name}</Link></span>
+            {product.brand && <span> · العلامة: {product.brand.name}</span>}
           </p>
           <h1>{product.title}</h1>
           <div className="badges">
@@ -134,7 +140,7 @@ export default function ProductPage() {
           {variant && (
             <div className="selected-variant" aria-live="polite">
               <span><small>المتغير المحدد</small><strong>{variant.sku}</strong></span>
-              <span><small>السعر</small><strong>{formatMinor(variant.priceMinor, product.currency)}</strong></span>
+              <span><small>السعر</small><strong>{product.showPrice && variant.priceMinor !== null ? <bdi dir="auto">{formatMinor(variant.priceMinor, product.currency)}</bdi> : 'عند الاستفسار'}</strong></span>
               {variant.inStock !== null && <span><small>التوفر</small><strong>{variant.inStock ? 'متوفر' : 'نفد'}</strong></span>}
             </div>
           )}
@@ -149,6 +155,14 @@ export default function ProductPage() {
       </div>
 
       {product.description && <section className="product-description"><h2>عن المنتج</h2><p>{product.description}</p></section>}
+      {(product.unit || product.attributes.length > 0) && (
+        <section className="product-attributes" aria-label="تفاصيل المنتج">
+          <h2>المواصفات</h2>
+          <dl>{product.unit && <div><dt>وحدة القياس</dt><dd>{product.unit.name} ({product.unit.symbol})</dd></div>}
+            {product.attributes.map((attribute) => <div key={attribute.slug}><dt>{attribute.name}</dt><dd>{attribute.value}</dd></div>)}
+          </dl>
+        </section>
+      )}
 
       <h2>الخيارات والتوفر</h2>
       {variants.length === 0 ? (
@@ -161,7 +175,7 @@ export default function ProductPage() {
               <th>SKU</th>
               <th>اللون</th>
               <th>المقاس</th>
-              <th>السعر</th>
+              {product.showPrice && <th>السعر</th>}
               <th>التوفر</th>
             </tr>
           </thead>
@@ -180,7 +194,7 @@ export default function ProductPage() {
                 <td>{v.sku}</td>
                 <td>{v.color ?? '—'}</td>
                 <td>{v.size ?? '—'}</td>
-                <td>{formatMinor(v.priceMinor, product.currency)}</td>
+                {product.showPrice && <td>{v.priceMinor === null ? '—' : <bdi dir="auto">{formatMinor(v.priceMinor, product.currency)}</bdi>}</td>}
                 <td>
                   {v.inStock === null ? (
                     <span className="muted">—</span>

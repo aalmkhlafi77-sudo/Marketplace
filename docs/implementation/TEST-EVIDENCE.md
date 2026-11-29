@@ -161,3 +161,22 @@
 - GitHub Actions run `46240613428` (push, exact SHA `16496b3fb35d203ca8580b81a281053bef1b2c05`): typecheck/test/build all successful. The subsequent docs-only checkpoint `5e3b6f3679119083bed01f73851ee773696a15f4` also passed CI run `46240699255`; see latest branch tip/Actions on resume.
 - Arena preview API/SPA route smoke: homepage, browse, stores index, a real seeded store path, vendor registration and admin shell path each return SPA HTTP 200; public store directory API HTTP 200; anonymous admin stores API HTTP 401.
 - The preview route/API checks run from shell, not through a browser. They provide no screenshot, rendered DOM inspection, interaction, viewport overflow, console, or accessibility evidence. G-02 remains open and M01 is not accepted.
+
+## M02 — DB-backed catalog administration (2026-11-28 UTC; current uncommitted source)
+
+| # | Command / target | Environment | Result |
+|---|---|---|---|
+| 1 | `npm run typecheck` | Node 22 / TypeScript 5.9 | PASS, 0 errors after frontend and test edits. |
+| 2 | `npm test -- --reporter=dot tests/integration/p2e-admin-catalog.test.ts` | Vitest + embedded PostgreSQL 17.12 on isolated loopback test port | PASS: 1 file, 4 tests. Covers role enforcement; category parent/icon/image upload+delete; brand/logo, typed attribute and unit persistence; simple/variable product validation; filter/list/detail; hidden-price omission; typed values; archive-first deletion and product-image lifecycle. Expected PostgreSQL `57P01` shutdown trace appears in teardown; process exits 0. |
+| 3 | `npm run typecheck && npm run build` | TypeScript + Vite production build | PASS; Vite transformed 113 modules and emitted SPA bundle. |
+| 4 | `npm test -- --reporter=dot` | Vitest + real embedded PostgreSQL (no DB mocks) | PASS: 17 files, 136 tests. Expected PG shutdown trace only; exit code 0. |
+| 5 | `git diff --check` | Local worktree | PASS before last small Admin UI/CSS and docs updates; rerun at the next stable checkpoint. |
+
+**Status / limits:** source remains uncommitted and has not been pushed. The test process exercises API/DB behavior, not real rendered-browser interaction. M01 remains provisional visual baseline acceptance with full browser verification pending. Do not infer accessibility, responsive layout or cross-browser visual success from typecheck/build/API tests. Final owner browser review is still required.
+
+### M02 follow-up — media commit consistency and preview refresh
+
+- Reworked image metadata writes/deletes so each database mutation and its audit record share one PostgreSQL transaction. Replacement uploads remove the old file only after successful commit; failed DB/audit commits clean up the new upload. Post-commit cleanup errors are logged while committed state remains truthful. Product gallery upload/delete and archived product delete use matching sequencing.
+- After this follow-up: `npm run typecheck` PASS; focused `p2e-admin-catalog.test.ts` 4/4 PASS; full suite 136/136 across 17 files PASS; `npm run build` PASS; `git diff --check` PASS. The embedded test PostgreSQL's expected `57P01` shutdown trace is logged at teardown; Vitest exits 0.
+- Restarted built-SPA/API preview on `0.0.0.0:4002` against isolated synthetic `marketplace_dev` on loopback `54331`; startup applies migrations. Preview-shaped Host checks: `/admin/products`, `/admin/categories`, `/products`, `/products/demo-rug`, `/api/categories`, `/api/products`, `/api/brands`, `/api/attributes` → 200; anonymous `/api/admin/products` → 401. Preview URL unchanged: `https://4002-ir5v2xguhuo6oztxbjnoa.e2b.app`. HTTP checks are not browser rendering or visual acceptance evidence.
+- Latest focused run (after adding replacement/standalone-delete lifecycle assertions): `npm run typecheck` PASS; `npm test -- --reporter=dot tests/integration/p2e-admin-catalog.test.ts` PASS (4/4); `npm run build` PASS; `git diff --check` PASS. The full suite immediately before these test-only assertion additions remains 136/136 across 17 files.

@@ -1,0 +1,201 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createHarness, type Harness } from '../support/harness.js';
+import { bootstrapCatalogWorld, enableVendor, multipartFile, PNG_BYTES, type World } from '../support/fixtures.js';
+
+let h: Harness;
+let world: World;
+let storeId: string;
+let categoryId: string;
+let brandId: string;
+let unitId: string;
+let attributeId: string;
+let productId: string;
+
+const catalogProfile = {
+  availabilityMode: 'catalog',
+  commerceMode: 'direct_contact',
+  revenueMode: 'subscription',
+  commissionBps: null,
+  shippingEnabled: false,
+  paymentMethods: [],
+};
+
+beforeAll(async () => {
+  h = await createHarness();
+  await h.reset();
+  world = await bootstrapCatalogWorld(h, catalogProfile);
+  const vendor = await enableVendor(h, world.adminCookie, 'admin-catalog', 'admin-catalog-store', world.cityId);
+  storeId = vendor.storeId;
+});
+
+afterAll(async () => {
+  await h.close();
+});
+
+describe('M02 admin catalog management', () => {
+  it('requires admin authorization for catalog reads and writes', async () => {
+    expect((await h.app.inject({ method: 'GET', url: '/api/admin/products' })).statusCode).toBe(401);
+    expect((await h.app.inject({ method: 'POST', url: '/api/admin/brands', payload: { name: 'No', slug: 'no-brand' } })).statusCode).toBe(401);
+  });
+
+  it('manages category tree, brand, unit, and typed attributes in PostgreSQL', async () => {
+    const root = await h.app.inject({
+      method: 'PATCH', url: `/api/admin/categories/${world.categoryId}`,
+      headers: { cookie: world.adminCookie }, payload: { icon: '✦' },
+    });
+    expect(root.statusCode).toBe(200);
+    const child = await h.app.inject({
+      method: 'POST', url: '/api/admin/categories', headers: { cookie: world.adminCookie },
+      payload: { name: 'منسوجات', slug: 'admin-textiles', parentId: world.categoryId, icon: '◈', position: 2 },
+    });
+    expect(child.statusCode).toBe(201);
+    expect(child.json().category.parentId).toBe(world.categoryId);
+    categoryId = child.json().category.id;
+    const categoryImage = multipartFile('file', 'category.png', 'image/png', PNG_BYTES);
+    const categoryUpload = await h.app.inject({ method: 'POST', url: `/api/admin/categories/${categoryId}/image`, headers: { ...categoryImage.headers, cookie: world.adminCookie }, payload: categoryImage.payload });
+    expect(categoryUpload.statusCode).toBe(200);
+    const categoryImagePath = categoryUpload.json().imagePath as string;
+    expect(fs.existsSync(path.resolve(categoryImagePath))).toBe(true);
+    const publicCategories = await h.app.inject({ method: 'GET', url: '/api/categories' });
+    expect(publicCategories.json().categories.find((item: { id: string }) => item.id === categoryId)).toMatchObject({ icon: '◈', imagePath: categoryImagePath });
+    const replacementCategoryImage = multipartFile('file', 'category-new.png', 'image/png', PNG_BYTES);
+    const categoryReplacement = await h.app.inject({ method: 'POST', url: `/api/admin/categories/${categoryId}/image`, headers: { ...replacementCategoryImage.headers, cookie: world.adminCookie }, payload: replacementCategoryImage.payload });
+    expect(categoryReplacement.statusCode).toBe(200);
+    const replacementCategoryPath = categoryReplacement.json().imagePath as string;
+    expect(replacementCategoryPath).not.toBe(categoryImagePath);
+    expect(fs.existsSync(path.resolve(categoryImagePath))).toBe(false);
+    expect(fs.existsSync(path.resolve(replacementCategoryPath))).toBe(true);
+    expect((await h.app.inject({ method: 'DELETE', url: `/api/admin/categories/${categoryId}/image`, headers: { cookie: world.adminCookie } })).statusCode).toBe(204);
+    expect(fs.existsSync(path.resolve(replacementCategoryPath))).toBe(false);
+
+    const brand = await h.app.inject({
+      method: 'POST', url: '/api/admin/brands', headers: { cookie: world.adminCookie },
+      payload: { name: 'علامة تجريبية', slug: 'demo-brand' },
+    });
+    expect(brand.statusCode).toBe(201);
+    brandId = brand.json().brand.id;
+    expect((await h.app.inject({ method: 'GET', url: '/api/admin/brands', headers: { cookie: world.adminCookie } })).json().brands).toHaveLength(1);
+    const brandLogo = multipartFile('file', 'brand.png', 'image/png', PNG_BYTES);
+    const brandUpload = await h.app.inject({ method: 'POST', url: `/api/admin/brands/${brandId}/logo`, headers: { ...brandLogo.headers, cookie: world.adminCookie }, payload: brandLogo.payload });
+    expect(brandUpload.statusCode).toBe(200);
+    const brandLogoPath = brandUpload.json().logoPath as string;
+    expect(fs.existsSync(path.resolve(brandLogoPath))).toBe(true);
+    const replacementBrandLogo = multipartFile('file', 'brand-new.png', 'image/png', PNG_BYTES);
+    const brandReplacement = await h.app.inject({ method: 'POST', url: `/api/admin/brands/${brandId}/logo`, headers: { ...replacementBrandLogo.headers, cookie: world.adminCookie }, payload: replacementBrandLogo.payload });
+    expect(brandReplacement.statusCode).toBe(200);
+    const replacementBrandPath = brandReplacement.json().logoPath as string;
+    expect(replacementBrandPath).not.toBe(brandLogoPath);
+    expect(fs.existsSync(path.resolve(brandLogoPath))).toBe(false);
+    expect(fs.existsSync(path.resolve(replacementBrandPath))).toBe(true);
+    expect((await h.app.inject({ method: 'DELETE', url: `/api/admin/brands/${brandId}/logo`, headers: { cookie: world.adminCookie } })).statusCode).toBe(204);
+    expect(fs.existsSync(path.resolve(replacementBrandPath))).toBe(false);
+
+    const unit = await h.app.inject({
+      method: 'POST', url: '/api/admin/units', headers: { cookie: world.adminCookie },
+      payload: { name: 'قطعة', slug: 'piece', symbol: 'قطعة' },
+    });
+    expect(unit.statusCode).toBe(201);
+    unitId = unit.json().unit.id;
+
+    const attribute = await h.app.inject({
+      method: 'POST', url: '/api/admin/attributes', headers: { cookie: world.adminCookie },
+      payload: { name: 'النسج', slug: 'weave', valueType: 'select', options: ['يدوي', 'آلي'] },
+    });
+    expect(attribute.statusCode).toBe(201);
+    attributeId = attribute.json().attribute.id;
+    const invalid = await h.app.inject({
+      method: 'POST', url: '/api/admin/attributes', headers: { cookie: world.adminCookie },
+      payload: { name: 'اختيار ناقص', slug: 'invalid-select', valueType: 'select', options: [] },
+    });
+    expect(invalid.statusCode).toBe(400);
+  });
+
+  it('creates simple and variable products, stores dynamic values, and safely updates price visibility', async () => {
+    const variable = await h.app.inject({
+      method: 'POST', url: '/api/admin/products', headers: { cookie: world.adminCookie },
+      payload: {
+        storeId, title: 'سجادة متغيرة', slug: 'admin-variable-rug', categoryId, brandId, unitId,
+        productType: 'variable', showPrice: false, availabilityState: 'coming_soon', editorialStatus: 'published',
+        variants: [
+          { sku: 'VAR-RUG-1', color: 'أحمر', size: 'صغير', priceMinor: 1000 },
+          { sku: 'VAR-RUG-2', color: 'أزرق', size: 'كبير', priceMinor: 2000 },
+        ],
+        attributeValues: [{ attributeId, value: 'يدوي' }],
+      },
+    });
+    expect(variable.statusCode).toBe(201);
+    productId = variable.json().product.id;
+    expect(variable.json().variants).toHaveLength(2);
+    const detail = await h.app.inject({ method: 'GET', url: `/api/admin/products/${productId}`, headers: { cookie: world.adminCookie } });
+    expect(detail.statusCode).toBe(200);
+    expect(detail.json().product.productType).toBe('variable');
+    expect(detail.json().product.showPrice).toBe(false);
+    expect(detail.json().product.attributeValues[0].value).toBe('يدوي');
+    const hiddenDetail = await h.app.inject({ method: 'GET', url: '/api/products/admin-variable-rug' });
+    expect(hiddenDetail.statusCode).toBe(200);
+    expect(hiddenDetail.json().product.showPrice).toBe(false);
+    expect(hiddenDetail.json().variants[0].priceMinor).toBeNull();
+    const hiddenBrowse = await h.app.inject({ method: 'GET', url: '/api/products?brand=demo-brand' });
+    expect(hiddenBrowse.json().items.find((item: { slug: string }) => item.slug === 'admin-variable-rug')).toMatchObject({ showPrice: false, priceMin: null, priceMax: null });
+    const attributeFilter = await h.app.inject({ method: 'GET', url: `/api/products?attribute=${encodeURIComponent('weave:يدوي')}` });
+    expect(attributeFilter.json().items.map((item: { slug: string }) => item.slug)).toContain('admin-variable-rug');
+
+    const badValue = await h.app.inject({
+      method: 'PATCH', url: `/api/admin/products/${productId}`, headers: { cookie: world.adminCookie },
+      payload: { attributeValues: [{ attributeId, value: 'غير معتمد' }] },
+    });
+    expect(badValue.statusCode).toBe(400);
+    expect(badValue.json().error.code).toBe('INVALID_ATTRIBUTE_VALUE');
+
+    const list = await h.app.inject({
+      method: 'GET', url: `/api/admin/products?q=${encodeURIComponent('سجادة')}&brand=${brandId}&editorialStatus=published`,
+      headers: { cookie: world.adminCookie },
+    });
+    expect(list.statusCode).toBe(200);
+    expect(list.json().total).toBe(1);
+    expect(list.json().products[0].id).toBe(productId);
+
+    const updated = await h.app.inject({ method: 'PATCH', url: `/api/admin/products/${productId}`, headers: { cookie: world.adminCookie }, payload: { showPrice: true, availabilityState: 'available' } });
+    expect(updated.statusCode).toBe(200);
+    expect(updated.json().product.showPrice).toBe(true);
+  });
+
+  it('validates one-variant simple products, archives before deletion, and removes product images', async () => {
+    const invalid = await h.app.inject({
+      method: 'POST', url: '/api/admin/products', headers: { cookie: world.adminCookie },
+      payload: { storeId, title: 'منتج بسيط خاطئ', productType: 'simple', variants: [{ sku: 'INVALID-SIMPLE-1', priceMinor: 100 }, { sku: 'INVALID-SIMPLE-2', priceMinor: 200 }] },
+    });
+    expect(invalid.statusCode).toBe(400);
+
+    const created = await h.app.inject({
+      method: 'POST', url: '/api/admin/products', headers: { cookie: world.adminCookie },
+      payload: { storeId, title: 'منتج للحذف', slug: 'admin-delete-me', productType: 'simple', variants: [{ sku: 'DELETE-ME-1', priceMinor: 100 }] },
+    });
+    expect(created.statusCode).toBe(201);
+    const id = created.json().product.id;
+    const image = multipartFile('file', 'product.png', 'image/png', PNG_BYTES);
+    const uploaded = await h.app.inject({ method: 'POST', url: `/api/admin/products/${id}/images`, headers: { ...image.headers, cookie: world.adminCookie }, payload: image.payload });
+    expect(uploaded.statusCode).toBe(201);
+    const imagePath = uploaded.json().image.path as string;
+    expect(fs.existsSync(path.resolve(imagePath))).toBe(true);
+    const imageId = uploaded.json().image.id as string;
+    expect((await h.app.inject({ method: 'DELETE', url: `/api/admin/images/${imageId}`, headers: { cookie: world.adminCookie } })).statusCode).toBe(204);
+    expect(fs.existsSync(path.resolve(imagePath))).toBe(false);
+    const replacement = multipartFile('file', 'product-replacement.png', 'image/png', PNG_BYTES);
+    const replacementUpload = await h.app.inject({ method: 'POST', url: `/api/admin/products/${id}/images`, headers: { ...replacement.headers, cookie: world.adminCookie }, payload: replacement.payload });
+    expect(replacementUpload.statusCode).toBe(201);
+    const replacementPath = replacementUpload.json().image.path as string;
+    expect(fs.existsSync(path.resolve(replacementPath))).toBe(true);
+
+    const blocked = await h.app.inject({ method: 'DELETE', url: `/api/admin/products/${id}`, headers: { cookie: world.adminCookie } });
+    expect(blocked.statusCode).toBe(409);
+    expect(blocked.json().error.code).toBe('ARCHIVE_FIRST');
+    const archived = await h.app.inject({ method: 'PATCH', url: `/api/admin/products/${id}`, headers: { cookie: world.adminCookie }, payload: { editorialStatus: 'archived' } });
+    expect(archived.statusCode).toBe(200);
+    const deleted = await h.app.inject({ method: 'DELETE', url: `/api/admin/products/${id}`, headers: { cookie: world.adminCookie } });
+    expect(deleted.statusCode).toBe(204);
+    expect(fs.existsSync(path.resolve(replacementPath))).toBe(false);
+  });
+});

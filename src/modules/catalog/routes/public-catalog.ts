@@ -1,9 +1,19 @@
 import type { FastifyInstance } from 'fastify';
 import { asc, eq } from 'drizzle-orm';
-import { categories, cities } from '../../../db/schema.js';
+import { brands, catalogAttributes, categories, cities } from '../../../db/schema.js';
 
 /** Public catalog read models used by browse UI (full search lands in P2d). */
 export function registerPublicCatalogRoutes(app: FastifyInstance): void {
+  app.get('/brands', async () => {
+    const rows = await app.db.select().from(brands).orderBy(asc(brands.name));
+    return { brands: rows.map((brand) => ({ id: brand.id, name: brand.name, slug: brand.slug, logoPath: brand.logoPath })) };
+  });
+
+  app.get('/attributes', async () => {
+    const rows = await app.db.select().from(catalogAttributes).orderBy(asc(catalogAttributes.name));
+    return { attributes: rows.map(({ id, name, slug, valueType, options }) => ({ id, name, slug, valueType, options })) };
+  });
+
   app.get('/categories', async () => {
     const rows = await app.db
       .select()
@@ -15,6 +25,8 @@ export function registerPublicCatalogRoutes(app: FastifyInstance): void {
         parentId: c.parentId,
         name: c.name,
         slug: c.slug,
+        icon: c.icon,
+        imagePath: c.imagePath,
         position: c.position,
       })),
     };

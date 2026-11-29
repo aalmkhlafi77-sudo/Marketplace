@@ -5,9 +5,11 @@ export interface ProductListItem {
   slug: string;
   title: string;
   availabilityState: string;
+  showPrice: boolean;
   priceMin: number | null;
   priceMax: number | null;
   currency: string | null;
+  brand: { name: string; slug: string; logoPath: string | null } | null;
   store: { slug: string; name: string; status: string };
   cityName: string | null;
   imagePath: string | null;
@@ -19,15 +21,12 @@ export interface ProductListItem {
 }
 
 export function PriceRange({ item }: { item: ProductListItem }) {
-  if (item.priceMin === null) return <span className="muted">السعر غير معلن</span>;
-  const text =
-    item.priceMin === item.priceMax
-      ? formatMinor(item.priceMin, item.currency)
-      : `${formatMinor(item.priceMin, item.currency)} – ${formatMinor(
-          item.priceMax ?? item.priceMin,
-          item.currency,
-        )}`;
-  return <strong className="price">{text}</strong>;
+  if (item.priceMin === null) return <span className="muted">{item.showPrice ? 'السعر غير متوفر' : 'السعر عند الاستفسار'}</span>;
+  const minimum = formatMinor(item.priceMin, item.currency);
+  if (item.priceMin === item.priceMax) {
+    return <strong className="price"><bdi dir="auto">{minimum}</bdi></strong>;
+  }
+  return <strong className="price price-range"><bdi dir="auto">{minimum}</bdi><span aria-hidden="true">–</span><bdi dir="auto">{formatMinor(item.priceMax ?? item.priceMin, item.currency)}</bdi></strong>;
 }
 
 export default function ProductCard({ item }: { item: ProductListItem }) {
@@ -48,6 +47,7 @@ export default function ProductCard({ item }: { item: ProductListItem }) {
         </h3>
         <p className="muted small">
           <Link to={`/stores/${item.store.slug}`}>{item.store.name}</Link>
+          {item.brand ? ` · ${item.brand.name}` : ''}
           {item.cityName ? ` · ${item.cityName}` : ''}
         </p>
         <PriceRange item={item} />

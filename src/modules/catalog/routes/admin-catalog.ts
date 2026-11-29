@@ -24,6 +24,7 @@ const categorySchema = z.object({
     .max(60)
     .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'slug must be latin lowercase'),
   parentId: z.string().uuid().nullish(),
+  icon: z.string().max(80).nullish(),
   position: z.number().int().min(0).max(10_000).default(0),
 });
 
@@ -68,6 +69,7 @@ export function registerAdminCatalogRoutes(app: FastifyInstance): void {
           name: input.name,
           slug: input.slug,
           parentId: input.parentId ?? null,
+          icon: input.icon ?? null,
           position: input.position,
         })
         .returning();
@@ -97,6 +99,7 @@ export function registerAdminCatalogRoutes(app: FastifyInstance): void {
       .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'slug must be latin lowercase')
       .optional(),
     parentId: z.string().uuid().nullish().optional(),
+    icon: z.string().max(80).nullish().optional(),
     position: z.number().int().min(0).max(10_000).optional(),
   });
 
@@ -154,6 +157,7 @@ export function registerAdminCatalogRoutes(app: FastifyInstance): void {
         ...(input.name !== undefined ? { name: input.name } : {}),
         ...(input.slug !== undefined ? { slug: input.slug } : {}),
         ...(input.parentId !== undefined ? { parentId: input.parentId } : {}),
+        ...(input.icon !== undefined ? { icon: input.icon } : {}),
         ...(input.position !== undefined ? { position: input.position } : {}),
       })
       .where(eq(categories.id, id))

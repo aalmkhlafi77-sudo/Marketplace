@@ -13,6 +13,8 @@ import { registerAdminStoreRoutes } from '../modules/vendors/routes/admin-stores
 import { registerPublicStoreRoutes } from '../modules/vendors/routes/public-stores.js';
 import { registerVendorProductRoutes } from '../modules/catalog/routes/vendor-products.js';
 import { registerAdminCatalogRoutes } from '../modules/catalog/routes/admin-catalog.js';
+import { registerAdminMetadataRoutes } from '../modules/catalog/routes/admin-metadata.js';
+import { registerAdminProductRoutes } from '../modules/catalog/routes/admin-products.js';
 import { registerPublicCatalogRoutes } from '../modules/catalog/routes/public-catalog.js';
 import { registerBrowseRoutes } from '../modules/catalog/routes/browse.js';
 import { registerLedgerRoutes } from '../modules/finance/routes/admin-ledger.js';
@@ -124,6 +126,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       registerPublicStoreRoutes(api);
       registerVendorProductRoutes(api);
       registerAdminCatalogRoutes(api);
+      registerAdminMetadataRoutes(api);
+      registerAdminProductRoutes(api);
       registerPublicCatalogRoutes(api);
       registerBrowseRoutes(api);
       registerLedgerRoutes(api);

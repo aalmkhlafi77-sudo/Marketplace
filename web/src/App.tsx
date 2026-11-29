@@ -8,6 +8,8 @@ import Account from './pages/Account';
 import Browse from './pages/Browse';
 import Home from './pages/Home';
 import AdminHome from './pages/AdminHome';
+import AdminProducts from './pages/AdminProducts';
+import AdminCatalogResources from './pages/AdminCatalogResources';
 import Login from './pages/Login';
 import ProductPage from './pages/ProductPage';
 import Register from './pages/Register';
@@ -39,6 +41,16 @@ export function useMe() {
   return { user, loading, setUser };
 }
 
+function AdminPages() {
+  const { pathname } = useLocation();
+  if (pathname === '/admin/products') return <AdminProducts />;
+  if (pathname === '/admin/categories') return <AdminCatalogResources kind="categories" />;
+  if (pathname === '/admin/brands') return <AdminCatalogResources kind="brands" />;
+  if (pathname === '/admin/attributes') return <AdminCatalogResources kind="attributes" />;
+  if (pathname === '/admin/units') return <AdminCatalogResources kind="units" />;
+  return <AdminHome />;
+}
+
 export default function App() {
   const { user, loading, setUser } = useMe();
   const location = useLocation();
@@ -54,7 +66,7 @@ export default function App() {
       <Route path="/login" element={<Login onLogin={setUser} />} />
       <Route path="/register" element={<Register onLogin={setUser} />} />
       <Route path="/register/vendor" element={<VendorRegister onLogin={setUser} />} />
-      <Route path="/admin/*" element={<AdminGate user={user} loading={loading} onLogout={() => setUser(null)}><AdminHome /></AdminGate>} />
+      <Route path="/admin/*" element={<AdminGate user={user} loading={loading} onLogout={() => setUser(null)}><AdminPages /></AdminGate>} />
       <Route
         path="/account"
         element={user ? <Account user={user} onLogout={() => setUser(null)} /> : <Navigate to="/login" replace />}

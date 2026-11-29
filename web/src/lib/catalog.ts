@@ -1,4 +1,4 @@
-/** Shared catalog helpers: price formatting and inquiry deep-links (WA-01/02). */
+/** Shared catalog helpers: localized prices and inquiry deep-links (WA-01/02). */
 
 const DECIMALS: Record<string, number> = {
   KWD: 3,
@@ -15,9 +15,20 @@ const DECIMALS: Record<string, number> = {
 
 export function formatMinor(value: number, currency: string | null): string {
   const decimals = DECIMALS[currency ?? 'SAR'] ?? 2;
-  const factor = 10 ** decimals;
-  const major = (value / factor).toFixed(decimals);
-  return currency ? `${major} ${currency}` : major;
+  const amount = value / 10 ** decimals;
+  if (currency && DECIMALS[currency]) {
+    return new Intl.NumberFormat('ar-SA', {
+      style: 'currency',
+      currency,
+      currencyDisplay: 'symbol',
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals,
+    }).format(amount);
+  }
+  return new Intl.NumberFormat('ar-SA', {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  }).format(amount);
 }
 
 export interface InquiryChannel {

@@ -130,11 +130,54 @@ export const categories = pgTable(
     ),
     name: text('name').notNull(),
     slug: text('slug').notNull().unique(),
+    icon: text('icon'),
+    imagePath: text('image_path'),
     position: integer('position').notNull().default(0),
     createdAt: timestamp('created_at', { withTimezone: true })
       .notNull()
       .defaultNow(),
   },
+);
+
+/** Reusable catalog metadata maintained by platform admins. */
+export const brands = pgTable(
+  'brands',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    name: text('name').notNull(),
+    slug: text('slug').notNull().unique(),
+    logoPath: text('logo_path'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+);
+
+export const measurementUnits = pgTable(
+  'measurement_units',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    name: text('name').notNull(),
+    slug: text('slug').notNull().unique(),
+    symbol: text('symbol').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+);
+
+export const catalogAttributes = pgTable(
+  'catalog_attributes',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    name: text('name').notNull(),
+    slug: text('slug').notNull().unique(),
+    valueType: text('value_type').notNull().default('text'),
+    options: jsonb('options').$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    valueTypeChk: check('catalog_attributes_type_chk', sql`${t.valueType} in ('text', 'number', 'boolean', 'select')`),
+  }),
 );
 
 /** Products — vendor-owned; editorial state is separate from store eligibility. */
@@ -149,9 +192,13 @@ export const products = pgTable(
     slug: text('slug').notNull().unique(),
     description: text('description').notNull().default(''),
     editorialStatus: text('editorial_status').notNull().default('draft'),
+    productType: text('product_type').notNull().default('simple'),
+    showPrice: boolean('show_price').notNull().default(true),
     categoryId: uuid('category_id').references(() => categories.id, {
       onDelete: 'set null',
     }),
+    brandId: uuid('brand_id').references(() => brands.id, { onDelete: 'set null' }),
+    unitId: uuid('unit_id').references(() => measurementUnits.id, { onDelete: 'set null' }),
     cityId: uuid('city_id').references(() => cities.id, { onDelete: 'set null' }),
     availabilityState: text('availability_state').notNull().default('available'),
     createdAt: timestamp('created_at', { withTimezone: true })
@@ -166,6 +213,7 @@ export const products = pgTable(
       'products_editorial_chk',
       sql`${t.editorialStatus} in ('draft', 'published', 'archived')`,
     ),
+    productTypeChk: check('products_type_chk', sql`${t.productType} in ('simple', 'variable')`),
     availabilityChk: check(
       'products_availability_chk',
       sql`${t.availabilityState} in ('available', 'unavailable_hidden', 'coming_soon')`,
@@ -201,6 +249,21 @@ export const variants = pgTable(
       'variants_stock_pair_chk',
       sql`(${t.stockOnHand} IS NULL AND ${t.stockReserved} IS NULL) OR (${t.stockOnHand} IS NOT NULL AND ${t.stockReserved} IS NOT NULL AND ${t.stockOnHand} >= 0 AND ${t.stockReserved} >= 0)`,
     ),
+  }),
+);
+
+export const productAttributeValues = pgTable(
+  'product_attribute_values',
+  {
+    productId: uuid('product_id').notNull().references(() => products.id, { onDelete: 'cascade' }),
+    attributeId: uuid('attribute_id').notNull().references(() => catalogAttributes.id, { onDelete: 'cascade' }),
+    value: text('value').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    pk: primaryKey({ columns: [t.productId, t.attributeId] }),
+    attributeIdx: index('product_attribute_values_attribute_idx').on(t.attributeId),
   }),
 );
 

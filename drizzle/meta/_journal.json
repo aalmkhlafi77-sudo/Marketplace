@@ -71,6 +71,13 @@
       "when": 1795900400639,
       "tag": "0009_faulty_ulik",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795941466864,
+      "tag": "0010_product-management",
+      "breakpoints": true
     }
   ]
 }

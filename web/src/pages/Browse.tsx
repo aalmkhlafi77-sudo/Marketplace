@@ -8,6 +8,10 @@ interface Option {
   name: string;
   slug: string;
 }
+interface AttributeOption extends Option {
+  valueType: string;
+  options: string[];
+}
 
 const PAGE_SIZE = 12;
 
@@ -17,11 +21,15 @@ export default function Browse() {
   const [total, setTotal] = useState(0);
   const [categories, setCategories] = useState<Option[]>([]);
   const [cities, setCities] = useState<Option[]>([]);
+  const [brands, setBrands] = useState<Option[]>([]);
+  const [attributes, setAttributes] = useState<AttributeOption[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   const q = params.get('q') ?? '';
   const category = params.get('category') ?? '';
+  const brand = params.get('brand') ?? '';
+  const attribute = params.get('attribute') ?? '';
   const city = params.get('city') ?? '';
   const color = params.get('color') ?? '';
   const size = params.get('size') ?? '';
@@ -34,11 +42,15 @@ export default function Browse() {
     Promise.all([
       api<{ categories: Option[] }>('GET', '/api/categories'),
       api<{ cities: Option[] }>('GET', '/api/cities'),
+      api<{ brands: Option[] }>('GET', '/api/brands'),
+      api<{ attributes: AttributeOption[] }>('GET', '/api/attributes'),
     ])
-      .then(([c, ct]) => {
+      .then(([c, ct, b, attrs]) => {
         if (!alive) return;
         setCategories(c.categories);
         setCities(ct.cities);
+        setBrands(b.brands);
+        setAttributes(attrs.attributes);
       })
       .catch(() => undefined);
     return () => {
@@ -52,6 +64,8 @@ export default function Browse() {
     const qs = new URLSearchParams();
     if (q) qs.set('q', q);
     if (category) qs.set('category', category);
+    if (brand) qs.set('brand', brand);
+    if (attribute) qs.set('attribute', attribute);
     if (city) qs.set('city', city);
     if (color) qs.set('color', color);
     if (size) qs.set('size', size);
@@ -74,7 +88,7 @@ export default function Browse() {
     return () => {
       alive = false;
     };
-  }, [q, category, city, color, size, min, max, page]);
+  }, [q, category, brand, attribute, city, color, size, min, max, page]);
 
   function update(key: string, value: string) {
     const next = new URLSearchParams(params);
@@ -86,9 +100,14 @@ export default function Browse() {
 
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const selectedCategory = categories.find((item) => item.slug === category);
+  const selectedBrand = brands.find((item) => item.slug === brand);
+  const [attributeSlug, attributeValue] = attribute.split(':', 2);
+  const selectedAttribute = attributes.find((item) => item.slug === attributeSlug);
   const activeFilters = [
     q ? ['q', `بحث: ${q}`] : null,
     selectedCategory ? ['category', selectedCategory.name] : null,
+    selectedBrand ? ['brand', `العلامة: ${selectedBrand.name}`] : null,
+    selectedAttribute && attributeValue ? ['attribute', `${selectedAttribute.name}: ${attributeValue}`] : null,
     city ? ['city', cities.find((item) => item.slug === city)?.name ?? city] : null,
     color ? ['color', `اللون: ${color}`] : null,
     size ? ['size', `المقاس: ${size}`] : null,
@@ -137,6 +156,14 @@ export default function Browse() {
             </option>
           ))}
         </select>
+        <select name="brand" defaultValue={brand} aria-label="العلامة التجارية">
+          <option value="">كل العلامات التجارية</option>
+          {brands.map((item) => <option key={item.id} value={item.slug}>{item.name}</option>)}
+        </select>
+        <select name="attribute" defaultValue={attribute} aria-label="سمة المنتج">
+          <option value="">كل قيم السمات</option>
+          {attributes.filter((item) => item.valueType === 'select').flatMap((item) => item.options.map((value) => <option key={`${item.slug}:${value}`} value={`${item.slug}:${value}`}>{item.name}: {value}</option>))}
+        </select>
         <select name="city" defaultValue={city} aria-label="المدينة">
           <option value="">كل المدن</option>
           {cities.map((c) => (
@@ -164,7 +191,7 @@ export default function Browse() {
         <button className="btn" type="submit">
           تطبيق الفلاتر
         </button>
-        {(q || category || city || color || size || min || max) && (
+        {(q || category || brand || attribute || city || color || size || min || max) && (
           <button
             className="btn ghost"
             type="button"
@@ -197,7 +224,7 @@ export default function Browse() {
         </div>
       )}
 
-      <div className="product-grid">
+      <div className={`product-grid count-${Math.min(items.length, 4)}`}>
         {items.map((item) => (
           <ProductCard key={item.slug} item={item} />
         ))}

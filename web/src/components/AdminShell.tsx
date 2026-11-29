@@ -3,13 +3,14 @@ import { Link, useLocation, useNavigate } from 'react-router';
 import { api } from '../api';
 import type { User } from '../App';
 
-const ADMIN_AREAS = [
-  { label: 'المنتجات', stage: 'M02' },
-  { label: 'التصنيفات', stage: 'M02' },
-  { label: 'العلامات التجارية', stage: 'M02' },
-  { label: 'السمات', stage: 'M02' },
-  { label: 'وحدات القياس', stage: 'M02' },
-  { label: 'الوسائط', stage: 'M02' },
+const CATALOG_AREAS = [
+  { label: 'المنتجات', path: '/admin/products' },
+  { label: 'التصنيفات', path: '/admin/categories' },
+  { label: 'العلامات التجارية', path: '/admin/brands' },
+  { label: 'السمات', path: '/admin/attributes' },
+  { label: 'وحدات القياس', path: '/admin/units' },
+];
+const FUTURE_AREAS = [
   { label: 'المتاجر', stage: 'M04' },
   { label: 'الإعدادات', stage: 'M05' },
 ];
@@ -45,6 +46,7 @@ export default function AdminShell({
   const [menuOpen, setMenuOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState<string | null>(null);
+  const currentTitle = location.pathname === '/admin' ? 'نظرة عامة' : CATALOG_AREAS.find((area) => area.path === location.pathname)?.label ?? 'إدارة الكتالوج';
 
   async function logout() {
     setLoggingOut(true);
@@ -67,17 +69,17 @@ export default function AdminShell({
         <nav className="admin-nav">
           <Link className={`admin-nav-link${location.pathname === '/admin' ? ' is-active' : ''}`} to="/admin" onClick={() => setMenuOpen(false)}><span className="admin-nav-icon" aria-hidden="true">⌂</span>نظرة عامة</Link>
           <div className="admin-nav-heading">إدارة الكتالوج</div>
-          {ADMIN_AREAS.slice(0, 6).map((area) => <span className="admin-nav-link is-disabled" key={area.label} aria-disabled="true" title={`واجهة ${area.label} ضمن ${area.stage}`}><span className="admin-nav-icon" aria-hidden="true">·</span>{area.label}<small>{area.stage}</small></span>)}
+          {CATALOG_AREAS.map((area) => <Link className={`admin-nav-link${location.pathname === area.path ? ' is-active' : ''}`} key={area.path} to={area.path} onClick={() => setMenuOpen(false)}><span className="admin-nav-icon" aria-hidden="true">·</span>{area.label}</Link>)}
           <div className="admin-nav-heading">المنصة</div>
-          {ADMIN_AREAS.slice(6).map((area) => <span className="admin-nav-link is-disabled" key={area.label} aria-disabled="true" title={`واجهة ${area.label} ضمن ${area.stage}`}><span className="admin-nav-icon" aria-hidden="true">·</span>{area.label}<small>{area.stage}</small></span>)}
+          {FUTURE_AREAS.map((area) => <span className="admin-nav-link is-disabled" key={area.label} aria-disabled="true" title={`واجهة ${area.label} ضمن ${area.stage}`}><span className="admin-nav-icon" aria-hidden="true">·</span>{area.label}<small>{area.stage}</small></span>)}
         </nav>
-        <div className="admin-sidebar-note">الأقسام غير المتاحة تظهر بوضوح ولا تنفذ عمليات خلفية.</div>
+        <div className="admin-sidebar-note">إدارة الكتالوج مرتبطة بقاعدة البيانات؛ تظهر الأقسام المؤجلة بوضوح حتى تجهيزها.</div>
       </aside>
       {menuOpen && <button className="admin-scrim" aria-label="إغلاق القائمة" onClick={() => setMenuOpen(false)} />}
       <div className="admin-main-column">
         <header className="admin-topbar">
           <button type="button" className="admin-menu-toggle" aria-expanded={menuOpen} aria-controls="admin-side-panel" onClick={() => setMenuOpen((value) => !value)}><span aria-hidden="true">☰</span><span className="sr-only">فتح قائمة الإدارة</span></button>
-          <div className="admin-breadcrumb"><span>لوحة الإدارة</span><span aria-hidden="true">/</span><strong>نظرة عامة</strong></div>
+          <div className="admin-breadcrumb"><span>لوحة الإدارة</span><span aria-hidden="true">/</span><strong>{currentTitle}</strong></div>
           <div className="admin-user"><span className="admin-user-avatar" aria-hidden="true">{user.displayName.slice(0, 1)}</span><span className="admin-user-name"><strong>{user.displayName}</strong><small>{user.email}</small></span></div>
           <Link className="admin-market-link" to="/">عرض السوق</Link>
           {logoutError && <span className="admin-logout-error" role="alert">{logoutError}</span>}

@@ -13,6 +13,8 @@ interface Category {
   parentId: string | null;
   name: string;
   slug: string;
+  icon: string | null;
+  imagePath: string | null;
 }
 
 export default function Home() {
@@ -107,11 +109,12 @@ export default function Home() {
           {loading ? (
             <div className="category-skeletons" aria-label="جارٍ تحميل التصنيفات"><span /><span /><span /><span /></div>
           ) : categories.length ? (
-            <div className="category-chips">
+            <div className={`category-chips count-${Math.min(categories.length, 4)}`}>
               {categories.slice(0, 8).map((category, index) => (
                 <Link className={`category-chip chip-tone-${index % 4}`} key={category.id} to={categoryBrowseHref(category.slug)}>
                   <span className="chip-index">{String(index + 1).padStart(2, '0')}</span>
-                  <span>{category.name}</span>
+                  {category.imagePath ? <img className="category-chip-image" src={`/${category.imagePath}`} alt="" loading="lazy" /> : <span className="category-chip-icon" aria-hidden="true">{category.icon || '◇'}</span>}
+                  <span className="category-chip-name">{category.name}</span>
                   <span className="chip-arrow" aria-hidden="true">↗</span>
                 </Link>
               ))}

@@ -16,7 +16,11 @@ import {
 import { z } from 'zod';
 import {
   categories,
+  brands,
+  catalogAttributes,
   cities,
+  measurementUnits,
+  productAttributeValues,
   productImages,
   products,
   stores,
@@ -30,6 +34,8 @@ import { storeVisiblePublicly } from '../../vendors/store-state.js';
 const listQuerySchema = z.object({
   q: z.string().min(1).max(120).optional(),
   category: z.string().min(1).max(60).optional(),
+  brand: z.string().min(1).max(60).optional(),
+  attribute: z.string().min(3).max(140).optional(),
   city: z.string().min(1).max(60).optional(),
   color: z.string().min(1).max(60).optional(),
   size: z.string().min(1).max(60).optional(),
@@ -72,6 +78,30 @@ async function buildFilters(app: FastifyInstance, query: ListQuery) {
     if (rows[0]) conds.push(eq(products.categoryId, rows[0].id));
     else conds.push(sql`FALSE`); // unknown category slug → honest empty result
   }
+  if (query.brand) {
+    const rows = await app.db.select({ id: brands.id }).from(brands).where(eq(brands.slug, query.brand)).limit(1);
+    if (rows[0]) conds.push(eq(products.brandId, rows[0].id));
+    else conds.push(sql`FALSE`);
+  }
+  if (query.attribute) {
+    const splitAt = query.attribute.indexOf(':');
+    const attributeSlug = splitAt > 0 ? query.attribute.slice(0, splitAt) : '';
+    const attributeValue = splitAt > 0 ? query.attribute.slice(splitAt + 1) : '';
+    if (!attributeSlug || !attributeValue) {
+      conds.push(sql`FALSE`);
+    } else {
+      conds.push(exists(
+        app.db.select({ one: sql`1` })
+          .from(productAttributeValues)
+          .innerJoin(catalogAttributes, eq(productAttributeValues.attributeId, catalogAttributes.id))
+          .where(and(
+            eq(productAttributeValues.productId, products.id),
+            eq(catalogAttributes.slug, attributeSlug),
+            eq(productAttributeValues.value, attributeValue),
+          )),
+      ));
+    }
+  }
   if (query.city) {
     const rows = await app.db
       .select({ id: cities.id })
@@ -107,6 +137,7 @@ async function buildFilters(app: FastifyInstance, query: ListQuery) {
     variantConds.push(lte(variants.priceMinor, query.priceMax));
   }
   if (variantConds.length > 0) {
+    conds.push(eq(products.showPrice, true));
     conds.push(
       exists(
         app.db
@@ -145,9 +176,13 @@ export function registerBrowseRoutes(app: FastifyInstance): void {
         storeStatus: stores.status,
         storeChannels: stores.contactChannels,
         storeCityId: stores.cityId,
+        brandName: brands.name,
+        brandSlug: brands.slug,
+        brandLogoPath: brands.logoPath,
       })
       .from(products)
       .innerJoin(stores, eq(products.storeId, stores.id))
+      .leftJoin(brands, eq(products.brandId, brands.id))
       .where(and(...conds))
       .orderBy(desc(products.createdAt), asc(products.slug))
       .limit(query.limit)
@@ -186,9 +221,11 @@ export function registerBrowseRoutes(app: FastifyInstance): void {
         slug: r.product.slug,
         title: r.product.title,
         availabilityState: r.product.availabilityState,
-        priceMin: prices.length ? Math.min(...prices) : null,
-        priceMax: prices.length ? Math.max(...prices) : null,
+        showPrice: r.product.showPrice,
+        priceMin: r.product.showPrice && prices.length ? Math.min(...prices) : null,
+        priceMax: r.product.showPrice && prices.length ? Math.max(...prices) : null,
         currency,
+        brand: r.brandName ? { name: r.brandName, slug: r.brandSlug, logoPath: r.brandLogoPath } : null,
         store: { slug: r.storeSlug, name: r.storeName, status: r.storeStatus },
         cityName: effectiveCity ? (cityNameById.get(effectiveCity) ?? null) : null,
         imagePath: firstImage?.path ?? null,
@@ -220,10 +257,19 @@ export function registerBrowseRoutes(app: FastifyInstance): void {
         store: stores,
         categoryName: categories.name,
         categorySlug: categories.slug,
+        categoryIcon: categories.icon,
+        categoryImagePath: categories.imagePath,
+        brandName: brands.name,
+        brandSlug: brands.slug,
+        brandLogoPath: brands.logoPath,
+        unitName: measurementUnits.name,
+        unitSymbol: measurementUnits.symbol,
       })
       .from(products)
       .innerJoin(stores, eq(products.storeId, stores.id))
       .leftJoin(categories, eq(products.categoryId, categories.id))
+      .leftJoin(brands, eq(products.brandId, brands.id))
+      .leftJoin(measurementUnits, eq(products.unitId, measurementUnits.id))
       .where(eq(products.slug, slug))
       .limit(1);
     const row = rows[0];
@@ -261,6 +307,12 @@ export function registerBrowseRoutes(app: FastifyInstance): void {
       .from(productImages)
       .where(eq(productImages.productId, row.product.id))
       .orderBy(asc(productImages.position));
+    const attributeRows = await app.db
+      .select({ value: productAttributeValues.value, attribute: catalogAttributes })
+      .from(productAttributeValues)
+      .innerJoin(catalogAttributes, eq(productAttributeValues.attributeId, catalogAttributes.id))
+      .where(eq(productAttributeValues.productId, row.product.id))
+      .orderBy(asc(catalogAttributes.name));
 
     const quantity = profile?.availabilityMode === 'quantity';
     return {
@@ -270,9 +322,14 @@ export function registerBrowseRoutes(app: FastifyInstance): void {
         description: row.product.description,
         availabilityState: row.product.availabilityState,
         editorialStatus: row.product.editorialStatus,
+        productType: row.product.productType,
+        showPrice: row.product.showPrice,
+        brand: row.brandName ? { name: row.brandName, slug: row.brandSlug, logoPath: row.brandLogoPath } : null,
+        unit: row.unitName ? { name: row.unitName, symbol: row.unitSymbol } : null,
         category: row.categoryName
-          ? { name: row.categoryName, slug: row.categorySlug }
+          ? { name: row.categoryName, slug: row.categorySlug, icon: row.categoryIcon, imagePath: row.categoryImagePath }
           : null,
+        attributes: attributeRows.map(({ value, attribute }) => ({ name: attribute.name, slug: attribute.slug, valueType: attribute.valueType, value })),
         city: cityInfo,
         currency: profile?.currency ?? null,
         createdAt: row.product.createdAt.toISOString(),
@@ -287,7 +344,7 @@ export function registerBrowseRoutes(app: FastifyInstance): void {
         sku: v.sku,
         color: v.color,
         size: v.size,
-        priceMinor: v.priceMinor,
+        priceMinor: row.product.showPrice ? v.priceMinor : null,
         inStock: quantity
           ? v.stockOnHand !== null &&
             v.stockReserved !== null &&

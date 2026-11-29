@@ -576,3 +576,70 @@ a.admin-nav-link:hover, .admin-nav-link.is-active { background: var(--brand-soft
 }
 .skip-link { position: fixed; top: 8px; inset-inline-start: 8px; z-index: 20; transform: translateY(-150%); padding: 10px 14px; border-radius: var(--radius-sm); background: var(--brand-dark); color: #fff; font-weight: 700; }
 .skip-link:focus { transform: translateY(0); color: #fff; }
+
+/* M02 catalog administration workspace */
+.admin-products-page, .admin-catalog-page { display: grid; gap: 20px; }
+.admin-page-intro { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+.admin-product-workspace { display: grid; grid-template-columns: minmax(280px, .76fr) minmax(0, 1.5fr); align-items: start; gap: 18px; }
+.admin-product-list, .admin-product-form, .admin-resource-form, .admin-resource-list { min-width: 0; padding: 20px; border: 1px solid var(--line); border-radius: var(--radius-md); background: #fff; box-shadow: 0 5px 18px rgb(32 42 37 / 3%); }
+.admin-product-toolbar { display: grid; gap: 9px; }
+.admin-search { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px; }
+.admin-search input, .admin-product-toolbar select { min-width: 0; }
+.admin-product-table-wrap { overflow-x: auto; margin-top: 12px; }
+.admin-product-table { min-width: 550px; }
+.admin-product-table tr.selected { background: var(--brand-soft); }
+.admin-product-select { display: grid; padding: 3px 0; border: 0; background: transparent; color: inherit; text-align: start; cursor: pointer; }
+.admin-product-select small { color: var(--muted); }
+.admin-product-form { display: grid; gap: 15px; }
+.admin-form-heading, .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.admin-form-heading h2, .section-heading h3 { margin: 3px 0; }
+.admin-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.admin-product-form label, .admin-resource-form label, .admin-variant-row label { display: grid; align-content: start; gap: 5px; color: var(--ink-soft); font-size: .84rem; font-weight: 700; }
+.admin-product-form input:not([type="checkbox"]):not([type="radio"]), .admin-product-form select, .admin-product-form textarea,
+.admin-resource-form input, .admin-resource-form select, .admin-resource-form textarea, .admin-product-toolbar input, .admin-product-toolbar select, .admin-variant-row input { width: 100%; min-width: 0; }
+.admin-product-switches { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; }
+.admin-status-summary { display: grid; align-content: center; gap: 5px; min-height: 54px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); color: var(--muted); font-size: .84rem; }
+.admin-status-summary strong { color: var(--ink); }
+.admin-product-switches fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.admin-product-switches legend { padding-inline: 5px; color: var(--muted); font-size: .78rem; }
+.admin-product-switches fieldset label, .admin-checkbox { display: inline-flex !important; align-items: center; gap: 7px !important; }
+.admin-product-switches input { accent-color: var(--brand); }
+.admin-variant-editor, .admin-attribute-editor, .admin-media-editor { display: grid; gap: 11px; padding-top: 13px; border-top: 1px solid var(--line); }
+.admin-variant-editor h3, .admin-attribute-editor h3, .admin-media-editor h3 { margin: 0; }
+.admin-variant-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: end; gap: 9px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); }
+.admin-product-actions { flex-wrap: wrap; }
+.file-button { position: relative; overflow: hidden; cursor: pointer; }
+.file-button input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.admin-media-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; }
+.admin-media-grid figure { display: grid; gap: 7px; margin: 0; padding: 7px; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.admin-media-grid img { width: 100%; aspect-ratio: 1; border-radius: 4px; background: var(--surface-soft); object-fit: cover; }
+.admin-resource-layout { display: grid; grid-template-columns: minmax(280px, .7fr) minmax(0, 1.3fr); align-items: start; gap: 18px; }
+.admin-resource-form { display: grid; gap: 13px; }
+.admin-resource-form h2, .admin-resource-list h2 { margin: 0; font-size: 1.1rem; }
+.admin-resource-form label small { color: var(--muted); font-weight: 400; }
+.admin-resource-list .section-heading { margin-bottom: 12px; }
+.admin-resource-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 0; border-top: 1px solid var(--line); }
+.admin-resource-primary { display: flex; min-width: 0; align-items: center; gap: 10px; }
+.admin-resource-thumb, .admin-resource-symbol { display: grid; width: 42px; height: 42px; flex: 0 0 auto; place-items: center; border-radius: 6px; background: var(--surface-soft); object-fit: cover; }
+.admin-resource-symbol { color: var(--brand); font-weight: 800; }
+.admin-resource-primary > span:last-child { display: grid; min-width: 0; }
+.admin-resource-primary small { color: var(--muted); }
+.admin-resource-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+.admin-resource-actions .file-button { white-space: nowrap; }
+.admin-resource-actions .button { min-height: 34px; padding: 6px 10px; font-size: .78rem; }
+@media (max-width: 1060px) {
+  .admin-product-workspace, .admin-resource-layout { grid-template-columns: 1fr; }
+  .admin-product-list { order: 2; }
+}
+@media (max-width: 700px) {
+  .admin-page-intro { align-items: flex-start; flex-direction: column; }
+  .admin-form-grid { grid-template-columns: 1fr; }
+  .admin-variant-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admin-product-list, .admin-product-form, .admin-resource-form, .admin-resource-list { padding: 14px; }
+  .admin-resource-row { align-items: flex-start; flex-direction: column; }
+  .admin-resource-actions { width: 100%; }
+}
+@media (max-width: 420px) {
+  .admin-variant-row { grid-template-columns: 1fr; }
+  .admin-product-switches { align-items: flex-start; flex-direction: column; }
+}

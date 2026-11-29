@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Link, Navigate, Route, Routes } from 'react-router';
+import { Link, Navigate, Route, Routes, useLocation } from 'react-router';
+import { AdminGate } from './components/AdminShell';
 import SiteFooter from './components/SiteFooter';
 import SiteHeader from './components/SiteHeader';
 import { api, RequestError } from './api';
 import Account from './pages/Account';
 import Browse from './pages/Browse';
 import Home from './pages/Home';
+import AdminHome from './pages/AdminHome';
 import Login from './pages/Login';
 import ProductPage from './pages/ProductPage';
 import Register from './pages/Register';
@@ -38,42 +40,35 @@ export function useMe() {
 
 export default function App() {
   const { user, loading, setUser } = useMe();
+  const location = useLocation();
+  const isAdminArea = location.pathname.startsWith('/admin');
+  const routes = (
+    <Routes>
+      <Route path="/" element={<Home />} />
+      <Route path="/products" element={<Browse />} />
+      <Route path="/products/:slug" element={<ProductPage />} />
+      <Route path="/stores" element={<Stores />} />
+      <Route path="/stores/:slug" element={<StorePage />} />
+      <Route path="/setup" element={<Setup />} />
+      <Route path="/login" element={<Login onLogin={setUser} />} />
+      <Route path="/register" element={<Register onLogin={setUser} />} />
+      <Route path="/admin/*" element={<AdminGate user={user} loading={loading} onLogout={() => setUser(null)}><AdminHome /></AdminGate>} />
+      <Route
+        path="/account"
+        element={user ? <Account user={user} onLogout={() => setUser(null)} /> : <Navigate to="/login" replace />}
+      />
+      <Route
+        path="*"
+        element={<section className="site-container page-content"><h1>الصفحة غير موجودة</h1><p className="muted">قد يكون الرابط غير صحيح أو لم يعد متاحاً.</p><Link className="button" to="/">العودة للرئيسية</Link></section>}
+      />
+    </Routes>
+  );
+
   return (
-    <div className="app-frame">
-      <SiteHeader user={user} authLoading={loading} onLogout={() => setUser(null)} />
-      <main id="main-content" className="site-main">
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/products" element={<Browse />} />
-          <Route path="/products/:slug" element={<ProductPage />} />
-          <Route path="/stores" element={<Stores />} />
-          <Route path="/stores/:slug" element={<StorePage />} />
-          <Route path="/setup" element={<Setup />} />
-          <Route path="/login" element={<Login onLogin={setUser} />} />
-          <Route path="/register" element={<Register onLogin={setUser} />} />
-          <Route
-            path="/account"
-            element={
-              user ? (
-                <Account user={user} onLogout={() => setUser(null)} />
-              ) : (
-                <Navigate to="/login" replace />
-              )
-            }
-          />
-          <Route
-            path="*"
-            element={
-              <section className="site-container page-content">
-                <h1>الصفحة غير موجودة</h1>
-                <p className="muted">قد يكون الرابط غير صحيح أو لم يعد متاحاً.</p>
-                <Link className="button" to="/">العودة للرئيسية</Link>
-              </section>
-            }
-          />
-        </Routes>
-      </main>
-      <SiteFooter />
+    <div className={`app-frame${isAdminArea ? ' is-admin-area' : ''}`}>
+      {!isAdminArea && <SiteHeader user={user} authLoading={loading} onLogout={() => setUser(null)} />}
+      {isAdminArea ? <div id="main-content" className="admin-route-content">{routes}</div> : <main id="main-content" className="site-main">{routes}</main>}
+      {!isAdminArea && <SiteFooter />}
     </div>
   );
 }

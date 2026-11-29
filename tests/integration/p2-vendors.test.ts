@@ -99,6 +99,13 @@ describe('P2b — cities, vendor registration, store lifecycle (DEC-16)', () => 
     });
     expect(forbidden.statusCode).toBe(403);
 
+    const anonAdminData = await h.app.inject({ method: 'GET', url: '/api/admin/stores' });
+    expect(anonAdminData.statusCode).toBe(401);
+    const customerAdminData = await h.app.inject({
+      method: 'GET', url: '/api/admin/stores', headers: { cookie: cCookie },
+    });
+    expect(customerAdminData.statusCode).toBe(403);
+
     const publicList = await h.app.inject({ method: 'GET', url: '/api/cities' });
     expect(publicList.statusCode).toBe(200);
     expect(publicList.json().cities.map((c: { slug: string }) => c.slug)).toContain(

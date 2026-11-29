@@ -93,6 +93,7 @@ export default function SiteHeader({
           ) : user ? (
             <>
               <Link className="account-link" to="/account">حسابي</Link>
+              {user.role === 'admin' && <Link className="account-link admin-shortcut" to="/admin">الإدارة</Link>}
               <button type="button" className="text-button" onClick={() => void logout()}>خروج</button>
             </>
           ) : (

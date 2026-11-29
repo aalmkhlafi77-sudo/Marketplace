@@ -94,3 +94,11 @@
 - API coverage verifies registered store hidden, approved/enabled visible, city/search/pagination, `on_hold` remains visible per DEC-16, and disabled store hidden. One first test run exposed coupling to an existing audit-log test's global hold lookup; relocated the new lifecycle test after that assertion (no assertion weakened), then `p2-vendors.test.ts` passed 8/8.
 - Typecheck PASS; build PASS. No browser evidence; G-02 remains blocking visual acceptance.
 - Next: M01 Admin Shell with server-verified session/role and only truthful live/disabled destinations; then auth form and responsive behavior. No M02 until browser gate.
+
+### M01 batch 4 — protected admin shell / live overview
+
+- Added `/admin` access guard based on the authenticated session role; unauthorized accounts receive an explicit no-access state. The shell has a desktop sidebar, responsive mobile drawer, internal header/breadcrumb/account/logout, and public-market link.
+- Dashboard summary values are fetched live from the existing admin-protected categories/stores/cities endpoints; no static counts. All incomplete areas (products, categories UI, brands, attributes, units, media, stores admin UI, settings) are visibly disabled with their planned phase label, not fake links.
+- Added admin shortcut in the authenticated public header. Integration assertions confirm `/api/admin/stores` returns 401 anonymously and 403 to a customer; the server remains the authority. This batch adds no privileged backend mutation.
+- Typecheck PASS; build PASS; focused vendor + navigation tests PASS (11/11 across 2 files). Browser interaction/visual review is still unavailable; cannot accept M01 or start M02.
+- Next: finish M01 auth form/page states and shared loading/error/keyboard polish, then inventory all routes and attempt browser again if runtime libraries become available. Keep the M01 visual gate blocked until real responsive screenshots and interaction checks exist.

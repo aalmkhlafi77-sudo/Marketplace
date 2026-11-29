@@ -126,3 +126,9 @@
 - `npm run typecheck` PASS; `npm run build` PASS.
 - `npm test -- --reporter=dot tests/integration/p2-vendors.test.ts` PASS (8/8), including public visibility/search/city/pagination and lifecycle visibility regression cases.
 - No screenshot or browser interaction evidence; G-02 remains blocked.
+
+### M01 batch 4 — admin shell source/authorization checks
+
+- `npm run typecheck` PASS; `npm run build` PASS.
+- `npm test -- --reporter=dot tests/integration/p2-vendors.test.ts tests/unit/navigation.test.ts` PASS (11/11, 2 files); explicit anonymous/admin-role API authorization assertions pass.
+- Role-gated rendering is code-reviewed only; no real browser session, admin login interaction, console/network audit, or screenshot was possible. M01 visual gate remains blocked.

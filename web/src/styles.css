@@ -1347,3 +1347,6 @@ a.admin-nav-link:hover { transform: translateX(-2px); }
 .preview-mini-footer { display: flex; flex-direction: column; gap: 7px; margin-top: 22px; padding: 18px; background: var(--preview-footer-bg); color: var(--preview-footer-fg); font-size: .82rem; }
 .preview-mini-footer strong { font-size: .95rem; }
 @media (max-width: 520px) { .customization-brand-assets { grid-template-columns: 1fr; } }
+.customization-campaign-schedule { min-width: 0; margin: 12px 0; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.customization-campaign-schedule legend { padding-inline: 6px; color: var(--ink-soft); font-weight: 700; }
+.preview-campaign-status { display: inline-flex; align-self: flex-start; margin-bottom: 7px; padding: 4px 9px; border-radius: 999px; background: var(--preview-surface-soft); color: var(--preview-brand-dark); font-size: .72rem; font-weight: 700; }

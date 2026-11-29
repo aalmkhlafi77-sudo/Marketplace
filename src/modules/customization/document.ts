@@ -57,11 +57,15 @@ const sectionBase = { id: z.string().uuid(), enabled: z.boolean(), title: z.stri
 
 export const sectionSchema = z.discriminatedUnion('type', [
   z.object({ ...sectionBase, type: z.literal('hero'), body: z.string().trim().max(500), image: imageRef.nullable(), actionLabel: z.string().trim().max(60), actionPath: safePath.nullable() }),
-  z.object({ ...sectionBase, type: z.literal('promo-banner'), body: z.string().trim().max(300), image: imageRef.nullable(), actionLabel: z.string().trim().max(60), actionPath: safePath.nullable() }),
+  z.object({ ...sectionBase, type: z.literal('promo-banner'), body: z.string().trim().max(300), image: imageRef.nullable(), actionLabel: z.string().trim().max(60), actionPath: safePath.nullable(), startsAt: z.string().datetime({ offset: true }).nullable().default(null), endsAt: z.string().datetime({ offset: true }).nullable().default(null) }),
   z.object({ ...sectionBase, type: z.literal('category-grid'), categoryIds: z.array(z.string().uuid()).max(24) }),
   z.object({ ...sectionBase, type: z.literal('product-carousel'), categoryId: z.string().uuid().nullable(), limit: z.number().int().min(1).max(24) }),
   z.object({ ...sectionBase, type: z.literal('text'), body: z.string().trim().max(1200) }),
-]);
+]).superRefine((section, ctx) => {
+  if (section.type === 'promo-banner' && section.startsAt && section.endsAt && Date.parse(section.startsAt) >= Date.parse(section.endsAt)) {
+    ctx.addIssue({ code: 'custom', path: ['endsAt'], message: 'campaign end must be after its start' });
+  }
+});
 
 function linearChannel(channel: number): number {
   const value = channel / 255;

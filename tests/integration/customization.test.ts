@@ -63,7 +63,10 @@ describe('persistent storefront customization revisions', () => {
       ...DEFAULT_CUSTOMIZATION,
       tokens: { ...DEFAULT_CUSTOMIZATION.tokens, brand: '#35694f' },
       contact: { whatsappTemplate: 'استفسار عن {{productTitle}} — {{variant}} — {{productUrl}}' },
-      sections: [{ id: heroId, enabled: true, title: 'اكتشف الجديد', type: 'hero', body: 'تسوق من المتاجر المحلية', image: null, actionLabel: 'تصفح المنتجات', actionPath: '/products' }],
+      sections: [
+        { id: heroId, enabled: true, title: 'اكتشف الجديد', type: 'hero', body: 'تسوق من المتاجر المحلية', image: null, actionLabel: 'تصفح المنتجات', actionPath: '/products' },
+        { id: 'd8896fc8-d335-4e87-8fd4-c8a4c39a462c', enabled: true, title: 'حملة مجدولة', type: 'promo-banner', body: 'نافذة زمنية لحملة فعلية', image: null, actionLabel: 'اكتشف', actionPath: '/products', startsAt: '2027-01-10T12:00:00.000Z', endsAt: '2027-01-20T12:00:00.000Z' },
+      ],
     };
     const saved = await h.app.inject({ method: 'PUT', url: '/api/admin/storefront-customization/draft', headers: headers(), payload: firstDocument });
     expect(saved.statusCode).toBe(200);

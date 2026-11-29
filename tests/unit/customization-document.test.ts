@@ -11,6 +11,13 @@ describe('customization document contract', () => {
     expect(customizationDocumentSchema.safeParse({ ...DEFAULT_CUSTOMIZATION, sections: [{ ...hero, type: 'arbitrary-html' }] }).success).toBe(false);
   });
 
+  it('defaults legacy promotion schedules and rejects invalid windows', () => {
+    const promo = { id: '7ac661f9-bb6c-447c-8d4e-3d79f31b892d', enabled: true, title: 'حملة', type: 'promo-banner', body: '', image: null, actionLabel: '', actionPath: null };
+    const parsed = customizationDocumentSchema.parse({ ...DEFAULT_CUSTOMIZATION, sections: [promo] });
+    expect(parsed.sections[0]?.type === 'promo-banner' && parsed.sections[0].startsAt).toBeNull();
+    expect(customizationDocumentSchema.safeParse({ ...DEFAULT_CUSTOMIZATION, sections: [{ ...promo, startsAt: '2027-01-11T12:00:00.000Z', endsAt: '2027-01-10T12:00:00.000Z' }] }).success).toBe(false);
+  });
+
   it('provides backwards-compatible brand defaults and validates managed brand media and contrast', () => {
     const { brandIdentity: _legacyField, ...legacy } = DEFAULT_CUSTOMIZATION;
     const parsed = customizationDocumentSchema.parse(legacy);

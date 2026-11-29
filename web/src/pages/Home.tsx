@@ -4,6 +4,7 @@ import { api } from '../api';
 import ProductCard, { PriceRange, type ProductListItem } from '../components/ProductCard';
 import { formatNumber } from '../lib/catalog';
 import { categoryBrowseHref, productSearchHref } from '../lib/navigation';
+import { isSectionActive } from '../lib/customization';
 
 interface Profile {
   commerceMode: string;
@@ -13,7 +14,7 @@ interface CustomSection {
   id: string; enabled: boolean; title: string;
   type: 'hero' | 'promo-banner' | 'category-grid' | 'product-carousel' | 'text';
   body?: string; image?: string | null; actionLabel?: string; actionPath?: string | null;
-  categoryIds?: string[]; categoryId?: string | null; limit?: number;
+  categoryIds?: string[]; categoryId?: string | null; limit?: number; startsAt?: string | null; endsAt?: string | null;
 }
 interface Customization { schemaVersion: 1; tokens: Record<string, string>; sections: CustomSection[] }
 
@@ -39,6 +40,12 @@ export default function Home() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [reload, setReload] = useState(0);
+  const [clock, setClock] = useState(() => Date.now());
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setClock(Date.now()), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -102,7 +109,7 @@ export default function Home() {
 
   const stores = [...new Map(products.map((item) => [item.store.slug, item.store])).values()];
   const rootCategories = categories.filter((category) => category.parentId === null);
-  const customSections = customization?.sections.filter((section) => section.enabled) ?? [];
+  const customSections = customization?.sections.filter((section) => section.enabled && isSectionActive(section, clock)) ?? [];
 
   return (
     <div className="home-page">

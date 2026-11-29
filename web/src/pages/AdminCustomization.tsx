@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import { api } from '../api';
+import { fromLocalDateTimeInput, isSectionActive, toLocalDateTimeInput } from '../lib/customization';
 
 interface Section {
   id: string;
@@ -13,6 +14,8 @@ interface Section {
   categoryIds?: string[];
   categoryId?: string | null;
   limit?: number;
+  startsAt?: string | null;
+  endsAt?: string | null;
 }
 interface Document {
   schemaVersion: 1;
@@ -228,6 +231,7 @@ export default function AdminCustomization() {
                   {section.image && <p className="muted">الصورة المرفوعة: <code dir="ltr">{section.image}</code></p>}
                   <label className="form-field"><span>نص الزر</span><input value={section.actionLabel ?? ''} maxLength={60} onChange={(event) => updateSection(section.id, { actionLabel: event.target.value })} /></label>
                   <label className="form-field"><span>مسار داخلي للزر</span><input dir="ltr" value={section.actionPath ?? ''} maxLength={300} placeholder="/products" onChange={(event) => updateSection(section.id, { actionPath: event.target.value || null })} /></label>
+                  {section.type === 'promo-banner' && <fieldset className="customization-campaign-schedule"><legend>جدولة الحملة (اختيارية)</legend><div className="customization-settings-grid"><label className="form-field"><span>تبدأ في</span><input type="datetime-local" value={toLocalDateTimeInput(section.startsAt)} onChange={(event) => updateSection(section.id, { startsAt: fromLocalDateTimeInput(event.target.value) })} /></label><label className="form-field"><span>تنتهي في</span><input type="datetime-local" value={toLocalDateTimeInput(section.endsAt)} onChange={(event) => updateSection(section.id, { endsAt: fromLocalDateTimeInput(event.target.value) })} /></label></div><small className="muted">تُحفظ التواريخ بتوقيت UTC؛ البداية شاملة والنهاية غير شاملة. اترك الحقل فارغاً بلا حد زمني.</small></fieldset>}
                 </>}
                 {section.type === 'category-grid' && <fieldset className="customization-category-options"><legend>التصنيفات الظاهرة</legend>{categories.map((category) => <label className="checkbox-field" key={category.id}><input type="checkbox" checked={section.categoryIds?.includes(category.id) ?? false} disabled={!(section.categoryIds?.includes(category.id) ?? false) && (section.categoryIds?.length ?? 0) >= 24} onChange={(event) => { const current = section.categoryIds ?? []; updateSection(section.id, { categoryIds: event.target.checked ? [...current, category.id] : current.filter((id) => id !== category.id) }); }} /><span>{category.name}</span></label>)}</fieldset>}
                 {section.type === 'product-carousel' && <><label className="form-field"><span>قصر المنتجات على تصنيف (اختياري)</span><select value={section.categoryId ?? ''} onChange={(event) => updateSection(section.id, { categoryId: event.target.value || null })}><option value="">كل التصنيفات</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label><label className="form-field"><span>عدد المنتجات</span><select value={section.limit ?? 8} onChange={(event) => updateSection(section.id, { limit: Number(event.target.value) })}>{[4, 8, 12, 16, 24].map((limit) => <option key={limit} value={limit}>{limit}</option>)}</select></label></>}
@@ -244,6 +248,7 @@ export default function AdminCustomization() {
               <div className="preview-mini-header"><strong>{document.brandIdentity.logoPath && <img src={document.brandIdentity.logoPath} alt="" />}{!document.brandIdentity.logoPath && document.brandIdentity.iconPath && <img className="preview-brand-icon" src={document.brandIdentity.iconPath} alt="" />}{document.brandIdentity.businessName}</strong><span>الرئيسية{document.navigation.showProducts ? '　 المنتجات' : ''}{document.navigation.showStores ? '　 المتاجر' : ''}{document.navigation.showCategories ? '　 التصنيفات' : ''}</span></div>
               {document.sections.filter((section) => section.enabled).map((section) => <article className={`preview-section preview-${section.type}`} key={section.id}>
                 {section.image && <img className="preview-section-image" src={section.image} alt="" />}
+                {section.type === 'promo-banner' && <span className="preview-campaign-status">{isSectionActive(section) ? 'نشطة الآن' : section.startsAt && Date.parse(section.startsAt) > Date.now() ? 'مجدولة لوقت لاحق' : 'انتهت الحملة'}</span>}
                 {section.title && <h3>{section.title}</h3>}{'body' in section && section.body && <p>{section.body}</p>}
                 {(section.type === 'hero' || section.type === 'promo-banner') && section.actionLabel && <span className="preview-action">{section.actionLabel}</span>}
                 {section.type === 'category-grid' && <div className="preview-live-categories">{categories.filter((category) => section.categoryIds?.includes(category.id)).map((category) => <span key={category.id}>{category.name}</span>)}</div>}

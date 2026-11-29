@@ -4,11 +4,11 @@
 
 - Repository: `aalmkhlafi77-sudo/Marketplace`
 - Active Arena branch: `arena/c0d47223-marketplace` (fixed; do not switch or create a branch)
-- Verified implementation SHA: `0be795a61563add5afddef603891b3d212f2c06c`
-- Final implementation CI: [46267417914](https://github.com/aalmkhlafi77-sudo/Marketplace/actions/runs/46267417914) — success; MariaDB migration + repeat/schema check, typecheck, full suite, client/server build, built migrations, built Node server `/health`, SPA and configured media-root smoke.
-- Runtime stack: Node.js 22, TypeScript, Fastify, React/Vite, Drizzle MySQL, `mysql2`; actual CI engine MariaDB 10.11.
+- Verified implementation SHA: `f18b350500d85f77ca2ea0065c6e664aca5cb638`
+- Final compatibility CI: [46281628356](https://github.com/aalmkhlafi77-sudo/Marketplace/actions/runs/46281628356) — success on both MariaDB 10.5 and 10.11; fresh/repeat migrations + schema checks, typecheck, full suite, client/server build, built migrations, built Node server `/health`, SPA and configured media-root smoke.
+- Runtime stack: Node.js 22, TypeScript, Fastify, React/Vite, Drizzle MySQL, `mysql2`; CI engines MariaDB 10.5 and 10.11. Hostinger 10.5 is owner-reported, not host-queried.
 - PostgreSQL migrations under `drizzle/` are retained as historical records, not runtime input. Default Drizzle config and migration scripts now target MySQL.
-- Worktree was clean after pushing the implementation SHA. Subsequent evidence-document edits do not change runtime behavior.
+- Documentation was updated after the implementation push to record the MariaDB 10.5 failure/fix, passing two-version matrix, and Hostinger evidence boundary.
 
 ## Delivered DB stages
 
@@ -26,7 +26,7 @@
 - Production cookies: `SESSION_TTL_DAYS=14`, `SESSION_COOKIE_SAME_SITE=lax`, `SESSION_COOKIE_SECURE=true`, `SESSION_COOKIE_PARTITIONED=false`, `SESSION_DIAGNOSTICS=false`.
 - Migrations are explicit and only from `drizzle/mysql/`. No automatic demo seed or fixed administrator; first owner setup uses a protected setup flow and privately chosen credentials.
 - `UPLOAD_ROOT` must be a durable host directory; CI does not establish Hostinger persistence.
-- MariaDB 10.11 is the tested engine. MySQL and Hostinger's exact variant/features are not claimed verified.
+- MariaDB 10.5 and 10.11 image tags passed CI. MySQL and Hostinger's exact patch/settings/features are not claimed verified.
 
 ## Handover boundary
 

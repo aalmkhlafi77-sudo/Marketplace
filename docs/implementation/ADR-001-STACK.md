@@ -11,7 +11,7 @@
 | Web | React 19 + Vite + react-router; Arabic RTL |
 | ORM/migrations | Drizzle ORM + reviewed SQL migrations |
 | Active DB driver | `mysql2` promise pool; Drizzle MySQL adapter |
-| CI database | Real MariaDB 10.11 service, not SQLite/mock |
+| CI database | Real MariaDB 10.5 and 10.11 services, not SQLite/mock |
 | Validation/tests | Zod + Vitest unit and real-DB integration; Fastify inject; built Node.js HTTP smoke |
 | Sessions/media | DB-backed cookie sessions; configurable local persistent filesystem root `UPLOAD_ROOT` |
 
@@ -19,11 +19,11 @@ The original PostgreSQL selection below is historical context only. PostgreSQL m
 
 ## Database compatibility contract
 
-- Verified against MariaDB 10.11 via GitHub Actions (fresh migration, repeat migration, schema checks, API/integration tests, built runtime). MySQL has not been independently executed in this workspace; do not assume exact engine parity.
+- Verified against MariaDB 10.5 and 10.11 via GitHub Actions (fresh/repeat migration, schema checks, full API/integration tests, built runtime). MySQL has not been independently executed in this workspace; do not assume exact engine parity.
 - Use InnoDB, `utf8mb4`, UTC timestamps/session time zone, application UUID generation, integer minor units, explicit safe conversion at JSON boundaries, and constraints supported by the tested engine.
 - MySQL/MariaDB differences and former PostgreSQL syntax must be handled explicitly: no reliance on `RETURNING`, `ON CONFLICT`, `ILIKE`, partial indexes, PostgreSQL casts or `pg` error codes. Query locks/idempotency use MariaDB-safe uniqueness and InnoDB locking semantics.
 - Migrations are explicit commands, never automatic at service startup. Production refuses implicit `MYSQL_DATABASE_URL`; secrets are private environment values.
-- CI coverage proves application behavior on MariaDB 10.11 only. Hostinger's offered engine/version/TLS/connection limits remain unknown until verified by the account owner.
+- CI coverage proves application behavior on the MariaDB 10.5 and 10.11 image tags. Hostinger's exact patch/build, TLS and connection limits were not queried; the 10.5 claim about the isolated Hostinger database is owner-provided.
 
 ## Historical rationale (pre-conversion)
 

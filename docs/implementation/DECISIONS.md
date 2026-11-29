@@ -15,7 +15,7 @@
 
 | الموضوع | القرار | الحالة | مرجع |
 |---|---|---|---|
-| Stack | **ADR-001** (TypeScript/Node22 + Fastify + React/Vite + Drizzle MySQL + mysql2؛ التحقق الفعلي على MariaDB 10.11 في CI) | **decided**؛ يحدّث اختيار محرك DB السابق وفق تكليف DB02–DB08 | `docs/implementation/ADR-001-STACK.md`, `DB-MIGRATION-STATUS.md` |
+| Stack | **ADR-001** (TypeScript/Node22 + Fastify + React/Vite + Drizzle MySQL + mysql2؛ التحقق الفعلي على MariaDB 10.5 و10.11 في CI) | **decided**؛ يحدّث اختيار محرك DB السابق وفق تكليف DB02–DB08 | `docs/implementation/ADR-001-STACK.md`, `DB-MIGRATION-STATUS.md` |
 | سياسة السلة المختلطة عند تعليق متجر | رفض التأكيد مع بيان البنود غير المؤهلة (بلا حذف صامت أو قبض جزئي) ما لم يوجه المالك بغيره | delegated → ADR قبل بوابة P3 | وثيقة 25 §4 |
 | تقريب المال/الضريبة الأساسي | سياسة **مستقلة** عن توزيع البواقي (DEC-17)؛ لا ادعاء امتثال قانوني بوجود إعداد ضريبي | delegated → ADR قبل بوابة P4 | وثيقة 25 §4 |
 | قفل المحاور بعد التأسيس | رفض أي تغيير عبر UI/API/Import؛ Reset لـFixtures التطوير المعزولة فقط | delegated (تصميم v4 §5.1) | وثيقة 25 §5.1 |

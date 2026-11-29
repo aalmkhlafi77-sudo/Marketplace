@@ -5,7 +5,7 @@
 ## المتطلبات
 
 - Node.js 22.x وnpm.
-- خادم MySQL أو MariaDB متوافق ومخصص للتطوير؛ الاختبار المستمر يستخدم MariaDB 10.11.
+- خادم MySQL أو MariaDB متوافق ومخصص للتطوير؛ CI يشغل مجموعة التوافق الكاملة على MariaDB 10.5 و10.11.
 - قاعدة بيانات اختبار منفصلة تماماً عن التطوير والبيانات الحقيقية. الاختبارات تمسح جداولها.
 
 ## التشغيل المحلي
@@ -28,7 +28,7 @@ npm run dev
 - `npm test` — مجموعة وحدات وتكامل على MariaDB حقيقية؛ تتطلب `MYSQL_DATABASE_URL` لقاعدة اختبار معزولة.
 - `npm run typecheck`، `npm run build`، `npm start` — فحص TypeScript، بناء الواجهة وخادم JavaScript، وتشغيل الخادم المبني.
 
-GitHub Actions يشغل MariaDB 10.11، يطبق migrations على قاعدة فارغة ويعيد تطبيقها، ثم يشغل الاختبارات الكاملة، البناء، migrations المبنية، وsmoke test للخادم المبني و`/health` وSPA والوسائط من `UPLOAD_ROOT`.
+GitHub Actions يشغل مصفوفة MariaDB 10.5 و10.11، ويطبق migrations على قاعدة فارغة ويعيد تطبيقها في كل إصدار، ثم يشغل الاختبارات الكاملة، البناء، migrations المبنية، وsmoke test للخادم المبني و`/health` وSPA والوسائط من `UPLOAD_ROOT`.
 
 ## إعداد الإنتاج (قالب؛ لا يحتوي أسراراً)
 
@@ -48,7 +48,7 @@ SESSION_DIAGNOSTICS=false
 
 ## حدود التحقق والنشر التجريبي
 
-- تم التحقق فعلياً في CI على MariaDB 10.11. هذا لا يثبت تكافؤه مع جميع إصدارات MySQL، ولا يثبت إصدار/حدود قواعد البيانات المتاحة على حساب Hostinger؛ تحقق منها قبل توصيل أي بيئة.
+- تم التحقق فعلياً في CI على MariaDB 10.5 و10.11. هذا لا يثبت تكافؤهما مع جميع إصدارات MySQL، ولا يثبت patch أو إعدادات قاعدة Hostinger الفعلية؛ لا تفترض تطابقاً يتجاوز إصدارَي المصفوفة.
 - لم يتم الاتصال بـHostinger أو بقاعدة إنتاج، ولم ينشر هذا المستودع. دليل الإعداد التجريبي الآمن في [`docs/implementation/HOSTINGER-DEPLOYMENT.md`](docs/implementation/HOSTINGER-DEPLOYMENT.md).
 - يوجد smoke test محلي في CI لخادم JavaScript المبني. اختبار التشغيل على استضافة Hostinger الحقيقية وفحص استمرار مجلد الوسائط بعد إعادة تشغيل/إصدار هناك يظلان خطوة قبول منفصلة.
 - لا تبدأ M04 ضمن هذا التحويل. حالة DB02–DB08 والأدلة وحدود الجاهزية في [`docs/implementation/DB-MIGRATION-STATUS.md`](docs/implementation/DB-MIGRATION-STATUS.md).

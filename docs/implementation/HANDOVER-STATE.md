@@ -7,7 +7,7 @@ This file supersedes the old PostgreSQL-running handover instructions. Historica
 - Node.js 22, TypeScript, Fastify, React/Vite, Drizzle MySQL, `mysql2`, MariaDB CI service.
 - `MYSQL_DATABASE_URL` is the explicit runtime/test connection variable. Production startup refuses to use an implicit DB URL.
 - Apply only `drizzle/mysql/` migrations through `npm run db:mysql:migrate` or the built script. App startup does not apply DDL. Legacy PostgreSQL migrations stay historical and isolated.
-- CI performs MariaDB 10.11 fresh/repeat migration checks, full integration suite, typecheck, frontend/server build, built migration, production entry health, SPA and configured media-root HTTP smoke.
+- CI matrix on MariaDB 10.5 and 10.11 passes fresh/repeat migration checks, full integration suite, typecheck, frontend/server build, built migration, production entry health, SPA and configured media-root HTTP smoke (run [46281628356](https://github.com/aalmkhlafi77-sudo/Marketplace/actions/runs/46281628356)).
 - `UPLOAD_ROOT` selects local persistent filesystem storage. Actual persistence on Hostinger is unverified.
 
 ## Local commands

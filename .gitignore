@@ -13,6 +13,7 @@ vendor/
 Thumbs.db
 .pgdata/
 web/dist/
+dist/
 coverage/
 *.tsbuildinfo
 uploads/

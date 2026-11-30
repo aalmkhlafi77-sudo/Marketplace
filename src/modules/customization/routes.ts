@@ -56,7 +56,7 @@ async function validateReferences(db: any, document: CustomizationDocument): Pro
     if (found.length !== categoryIds.length) throw badRequest('CUSTOMIZATION_CATEGORY_NOT_FOUND', 'one or more selected categories no longer exist');
   }
   const imageRefs = [document.brandIdentity.logoPath, document.brandIdentity.iconPath, ...document.sections.flatMap((section) => {
-    if (section.type === 'hero') return [...(section.image ? [section.image] : []), ...section.mediaItems.map((item) => item.path)];
+    if (section.type === 'hero') return [...(section.image ? [section.image] : []), ...section.mediaItems.flatMap((item) => [item.path, ...(item.type === 'video' && item.poster ? [item.poster] : [])])];
     if (section.type === 'banner-carousel') return section.slides.flatMap((slide) => slide.image ? [slide.image] : []);
     return section.type === 'promo-banner' && section.image ? [section.image] : [];
   })].filter((mediaPath): mediaPath is string => Boolean(mediaPath));
@@ -209,9 +209,15 @@ export function registerCustomizationRoutes(app: FastifyInstance): void {
     });
   });
 
-  app.get('/storefront/customization', async () => {
+  app.get('/storefront/customization', async (_req, reply) => {
+    reply.header('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    reply.header('Pragma', 'no-cache');
+    reply.header('Expires', '0');
     const [state] = await app.db.select().from(storefrontCustomizationState).where(eq(storefrontCustomizationState.id, STATE_ID)).limit(1);
     const published = state?.publishedRevisionId ? await revisionById(app.db, state.publishedRevisionId) : undefined;
-    return { customization: documentOf(published) ?? DEFAULT_CUSTOMIZATION };
+    return {
+      customization: documentOf(published) ?? DEFAULT_CUSTOMIZATION,
+      publishedRevision: published?.revision ?? null,
+    };
   });
 }

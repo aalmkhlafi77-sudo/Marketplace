@@ -4,7 +4,7 @@ import { auditLog } from '../../src/db/schema.mysql.js';
 import { eq } from 'drizzle-orm';
 import { createHarness, type Harness } from '../support/harness.js';
 import { foundProfile } from '../support/fixtures.js';
-import { DEFAULT_CUSTOMIZATION } from '../../src/modules/customization/document.js';
+import { customizationDocumentSchema, DEFAULT_CUSTOMIZATION } from '../../src/modules/customization/document.js';
 import { resolveUploadPath } from '../../src/server/uploads.js';
 import { multipartFile, PNG_BYTES } from '../support/fixtures.js';
 
@@ -61,7 +61,9 @@ describe('persistent storefront customization revisions', () => {
     expect((await h.app.inject({ method: 'PUT', url: '/api/admin/storefront-customization/draft', payload: DEFAULT_CUSTOMIZATION })).statusCode).toBe(401);
     const publicResult = await h.app.inject({ method: 'GET', url: '/api/storefront/customization' });
     expect(publicResult.statusCode).toBe(200);
+    expect(publicResult.headers['cache-control']).toContain('no-store');
     expect(publicResult.json().customization).toEqual(DEFAULT_CUSTOMIZATION);
+    expect(publicResult.json().publishedRevision).toBeNull();
   });
 
   it('validates a typed draft, keeps it private until publish, and restores history as a new draft', async () => {
@@ -98,6 +100,7 @@ describe('persistent storefront customization revisions', () => {
         { id: 'd8896fc8-d335-4e87-8fd4-c8a4c39a462c', enabled: true, title: 'حملة مجدولة', type: 'promo-banner', body: 'نافذة زمنية لحملة فعلية', image: null, actionLabel: 'اكتشف', actionPath: '/products', startsAt: '2027-01-10T12:00:00.000Z', endsAt: '2027-01-20T12:00:00.000Z' },
       ],
     };
+    const normalizedFirstDocument = customizationDocumentSchema.parse(firstDocument);
     const saved = await h.app.inject({ method: 'PUT', url: '/api/admin/storefront-customization/draft', headers: headers(), payload: firstDocument });
     expect(saved.statusCode).toBe(200);
     const revision = saved.json().draftRevision as number;
@@ -105,9 +108,11 @@ describe('persistent storefront customization revisions', () => {
 
     const published = await h.app.inject({ method: 'POST', url: '/api/admin/storefront-customization/publish', headers: headers() });
     expect(published.statusCode).toBe(200);
-    expect(published.json().published).toEqual(firstDocument);
+    expect(published.json().published).toEqual(normalizedFirstDocument);
     const publicPublished = await h.app.inject({ method: 'GET', url: '/api/storefront/customization' });
-    expect(publicPublished.json().customization).toEqual(firstDocument);
+    expect(publicPublished.headers['cache-control']).toContain('no-store');
+    expect(publicPublished.json().customization).toEqual(normalizedFirstDocument);
+    expect(publicPublished.json().publishedRevision).toBe(revision);
     expect(publicPublished.json().customization.contact.whatsappTemplate).toBe(firstDocument.contact.whatsappTemplate);
 
     const secondDocument = { ...firstDocument, tokens: { ...firstDocument.tokens, brand: '#72513c' } };

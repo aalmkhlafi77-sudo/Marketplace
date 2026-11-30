@@ -1,12 +1,20 @@
-import { useCallback, useEffect, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Link } from 'react-router';
 import { api } from '../api';
 import HeroMedia, { type HeroMediaItem } from '../components/HeroMedia';
 import { fromLocalDateTimeInput, isSectionActive, toLocalDateTimeInput } from '../lib/customization';
+import { CustomizationProvider, notifyCustomizationPublished, useCustomization } from '../contexts/CustomizationContext';
+import SiteHeader from '../components/SiteHeader';
+import SiteFooter from '../components/SiteFooter';
+import Home from './Home';
 
 interface Section {
   id: string;
   enabled: boolean;
   title: string;
+  width: 'full' | 'wide' | 'boxed' | 'custom';
+  customWidth: number;
   type: 'hero' | 'promo-banner' | 'category-grid' | 'category-carousel' | 'product-carousel' | 'partner-carousel' | 'banner-carousel' | 'announcement-ticker' | 'text';
   body?: string;
   image?: string | null;
@@ -19,6 +27,17 @@ interface Section {
   endsAt?: string | null;
   mediaItems?: HeroMediaItem[];
   heroMode?: 'split' | 'background' | 'carousel';
+  heightDesktop?: number;
+  heightTablet?: number;
+  heightMobile?: number;
+  focalX?: number;
+  focalY?: number;
+  overlayOpacity?: number;
+  textTone?: 'light' | 'dark';
+  titleSize?: number;
+  contentAlign?: 'start' | 'center' | 'end';
+  cornerRadius?: '0px' | '8px' | '16px' | '24px';
+  gradient?: boolean;
   intervalSeconds?: number;
   speedSeconds?: '8' | '12' | '16' | '20' | '30' | '45';
   pauseOnHover?: boolean;
@@ -33,14 +52,14 @@ interface Document {
     brand: string; brandDark: string; accent: string; surface: string;
     surfaceSoft: string; ink: string; muted: string; radius: string; spacing: string; contentWidth: string; font: string;
   };
-  brandIdentity: { businessName: string; logoPath: string | null; iconPath: string | null; headerBackground: string; headerScrolledBackground: string; headerOpacity: number; headerScrolledOpacity: number; headerForeground: 'light' | 'dark'; headerScrolledForeground: 'light' | 'dark'; headerPosition: 'static' | 'sticky' | 'fixed'; headerZIndex: '10' | '20' | '30' | '50' | '100'; footerBackground: string; footerForeground: 'light' | 'dark' };
+  brandIdentity: { businessName: string; logoPath: string | null; iconPath: string | null; headerBackground: string; headerScrolledBackground: string; headerOpacity: number; headerScrolledOpacity: number; headerForeground: 'light' | 'dark'; headerScrolledForeground: 'light' | 'dark'; headerPosition: 'static' | 'sticky' | 'fixed'; headerAppearance: 'solid' | 'transparent' | 'glass'; headerBlur: number; logoHeight: number; headerZIndex: '10' | '20' | '30' | '50' | '100'; footerBackground: string; footerForeground: 'light' | 'dark' };
   navigation: { showProducts: boolean; showStores: boolean; showCategories: boolean; megaMenu: boolean; rootLimit: number };
   footer: { tagline: string; links: Array<{ label: string; path: string }> };
   contact: { whatsappTemplate: string };
   sections: Section[];
 }
 interface HistoryItem { id: string; revision: number; status: string; createdAt: string; publishedAt: string | null }
-interface Category { id: string; name: string; slug: string; parentId: string | null }
+interface Category { id: string; name: string; slug: string; parentId: string | null; icon?: string | null; imagePath?: string | null }
 interface State {
   draft: Document | null; draftRevision: number | null;
   published: Document | null; publishedRevision: number | null;
@@ -50,16 +69,22 @@ interface State {
 const fallback: Document = {
   schemaVersion: 1,
   tokens: { brand: '#245b48', brandDark: '#183f33', accent: '#c38b55', surface: '#ffffff', surfaceSoft: '#f3f5f1', ink: '#202a25', muted: '#65736b', radius: '16px', spacing: '16px', contentWidth: '1200px', font: 'system' },
-  brandIdentity: { businessName: 'Marketplace', logoPath: null, iconPath: null, headerBackground: '#ffffff', headerScrolledBackground: '#ffffff', headerOpacity: 100, headerScrolledOpacity: 100, headerForeground: 'dark', headerScrolledForeground: 'dark', headerPosition: 'static', headerZIndex: '30', footerBackground: '#183f33', footerForeground: 'light' },
+  brandIdentity: { businessName: 'Marketplace', logoPath: null, iconPath: null, headerBackground: '#ffffff', headerScrolledBackground: '#ffffff', headerOpacity: 100, headerScrolledOpacity: 100, headerForeground: 'dark', headerScrolledForeground: 'dark', headerPosition: 'static', headerAppearance: 'solid', headerBlur: 12, logoHeight: 48, headerZIndex: '30', footerBackground: '#183f33', footerForeground: 'light' },
   navigation: { showProducts: true, showStores: true, showCategories: true, megaMenu: true, rootLimit: 8 },
   footer: { tagline: 'اكتشف منتجات المتاجر وتواصل معها مباشرة.', links: [] },
   contact: { whatsappTemplate: 'مرحباً، أستفسر عن {{productTitle}} في متجر {{storeName}}. {{variant}} {{note}} {{productUrl}}' },
   sections: [],
 };
-function previewRgba(hex: string, opacity: number): string {
-  const value = Number.parseInt(hex.replace('#', ''), 16);
-  if (!Number.isFinite(value)) return '#ffffff';
-  return `rgba(${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255}, ${opacity / 100})`;
+
+function DraftStorefrontPreview() {
+  const { cssVariables } = useCustomization();
+  return <div className="customization-preview-storefront app-frame" style={cssVariables} onClickCapture={(event) => {
+    if ((event.target as HTMLElement).closest('a')) event.preventDefault();
+  }} onSubmitCapture={(event) => event.preventDefault()}>
+    <SiteHeader user={null} authLoading={false} onLogout={() => undefined} />
+    <Home />
+    <SiteFooter />
+  </div>;
 }
 
 async function uploadMediaFile(file: File): Promise<string> {
@@ -91,6 +116,9 @@ export default function AdminCustomization() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [previewScrolled, setPreviewScrolled] = useState(false);
+  const [previewViewport, setPreviewViewport] = useState<'mobile' | 'tablet' | 'desktop'>('mobile');
+  const previewFrameRef = useRef<HTMLIFrameElement>(null);
+  const [previewFrameDocument, setPreviewFrameDocument] = useState<Window['document'] | null>(null);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -117,6 +145,11 @@ export default function AdminCustomization() {
   function updateSection(id: string, patch: Partial<Section>) {
     setDocument((current) => ({ ...current, sections: current.sections.map((section) => section.id === id ? { ...section, ...patch } : section) }));
   }
+  function updateHeroMedia(sectionId: string, mediaIndex: number, patch: Partial<HeroMediaItem>) {
+    setDocument((current) => ({ ...current, sections: current.sections.map((item) => item.id === sectionId && item.type === 'hero'
+      ? { ...item, mediaItems: (item.mediaItems ?? []).map((entry, index) => index === mediaIndex ? { ...entry, ...patch } : entry) }
+      : item) }));
+  }
   function updateBannerSlide(sectionId: string, slideId: string, patch: Partial<NonNullable<Section['slides']>[number]>) {
     setDocument((current) => ({ ...current, sections: current.sections.map((section) => section.id === sectionId && section.type === 'banner-carousel'
       ? { ...section, slides: (section.slides ?? []).map((slide) => slide.id === slideId ? { ...slide, ...patch } : slide) }
@@ -130,9 +163,9 @@ export default function AdminCustomization() {
 
   function addSection(type: Section['type']) {
     const id = crypto.randomUUID();
-    const common = { id, enabled: true, title: type === 'hero' ? 'عنوان رئيسي' : type === 'promo-banner' ? 'إعلان ترويجي' : type === 'category-grid' ? 'تصفح حسب التصنيف' : type === 'category-carousel' ? 'تصنيفات مختارة' : type === 'product-carousel' ? 'منتجات مختارة' : type === 'partner-carousel' ? 'متاجر السوق' : type === 'banner-carousel' ? 'بنرات ترويجية' : type === 'announcement-ticker' ? 'إعلان متحرك' : 'محتوى نصي' };
+    const common = { id, enabled: true, width: 'wide' as const, customWidth: 1200, title: type === 'hero' ? 'عنوان رئيسي' : type === 'promo-banner' ? 'إعلان ترويجي' : type === 'category-grid' ? 'تصفح حسب التصنيف' : type === 'category-carousel' ? 'تصنيفات مختارة' : type === 'product-carousel' ? 'منتجات مختارة' : type === 'partner-carousel' ? 'متاجر السوق' : type === 'banner-carousel' ? 'بنرات ترويجية' : type === 'announcement-ticker' ? 'إعلان متحرك' : 'محتوى نصي' };
     const section: Section = type === 'hero'
-      ? { ...common, type, body: '', image: null, mediaItems: [], heroMode: 'split', intervalSeconds: 8, actionLabel: 'تصفح المنتجات', actionPath: '/products' }
+      ? { ...common, width: 'full', type, body: '', image: null, mediaItems: [], heroMode: 'split', intervalSeconds: 8, heightDesktop: 620, heightTablet: 480, heightMobile: 380, focalX: 50, focalY: 50, overlayOpacity: 48, textTone: 'light', titleSize: 56, contentAlign: 'start', cornerRadius: '0px', gradient: true, actionLabel: 'تصفح المنتجات', actionPath: '/products' }
       : type === 'promo-banner' ? { ...common, type, body: '', image: null, actionLabel: 'تصفح المنتجات', actionPath: '/products' }
         : type === 'category-grid' ? { ...common, type, categoryIds: [] }
           : type === 'category-carousel' ? { ...common, type, categoryIds: [], limit: 12, itemsPerView: '4', gap: '16', intervalSeconds: 8, autoplay: false }
@@ -184,6 +217,16 @@ export default function AdminCustomization() {
     } catch { setError('تعذر رفع الوسائط. الصور PNG/JPEG/WebP حتى 5 ميغابايت، والفيديو MP4/WebM حتى 40 ميغابايت.'); }
     finally { setBusy(false); }
   }
+  async function uploadHeroPoster(sectionId: string, mediaIndex: number, file: File) {
+    setBusy(true); setError(''); setNotice('');
+    try {
+      const poster = await uploadMediaFile(file);
+      updateHeroMedia(sectionId, mediaIndex, { poster });
+      setNotice('تم ربط صورة Poster بالفيديو؛ احفظ المسودة لتثبيت التغيير.');
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'تعذر رفع صورة Poster.'); }
+    finally { setBusy(false); }
+  }
+
   async function uploadBrandAsset(key: 'logoPath' | 'iconPath', file: File) {
     setBusy(true); setError(''); setNotice('');
     try {
@@ -208,6 +251,7 @@ export default function AdminCustomization() {
     try {
       await api('PUT', '/api/admin/storefront-customization/draft', document);
       await api('POST', '/api/admin/storefront-customization/publish');
+      notifyCustomizationPublished();
       setNotice('نُشرت الإعدادات الجديدة وأصبحت ظاهرة للزوار.');
       await refresh();
     } catch { setError('تعذر النشر. لم تتغير الواجهة العامة؛ أعد المحاولة بعد التحقق من المسودة.'); }
@@ -223,26 +267,48 @@ export default function AdminCustomization() {
     finally { setBusy(false); }
   }
 
-  const previewStyle = {
-    '--preview-brand': document.tokens.brand, '--preview-brand-dark': document.tokens.brandDark,
-    '--preview-accent': document.tokens.accent, '--preview-surface': document.tokens.surface,
-    '--preview-surface-soft': document.tokens.surfaceSoft, '--preview-ink': document.tokens.ink,
-    '--preview-muted': document.tokens.muted, '--preview-radius': document.tokens.radius,
-    '--preview-spacing': document.tokens.spacing, '--preview-content-width': document.tokens.contentWidth,
-    '--preview-header-bg': previewRgba(previewScrolled ? document.brandIdentity.headerScrolledBackground : document.brandIdentity.headerBackground, previewScrolled ? document.brandIdentity.headerScrolledOpacity : document.brandIdentity.headerOpacity), '--preview-header-fg': (previewScrolled ? document.brandIdentity.headerScrolledForeground : document.brandIdentity.headerForeground) === 'light' ? '#ffffff' : '#202a25',
-    '--preview-footer-bg': document.brandIdentity.footerBackground, '--preview-footer-fg': document.brandIdentity.footerForeground === 'light' ? '#ffffff' : '#202a25',
-    fontFamily: document.tokens.font === 'noto-sans-arabic' ? '"Noto Sans Arabic", Tahoma, sans-serif' : 'Tahoma, "Segoe UI", Arial, sans-serif',
-  } as CSSProperties;
+  const hasUnsavedChanges = JSON.stringify(document) !== JSON.stringify(state?.draft ?? state?.published ?? fallback);
+  const previewWidth = previewViewport === 'mobile' ? '390px' : previewViewport === 'tablet' ? '768px' : '1200px';
+  const previewHeight = previewViewport === 'mobile' ? '844px' : previewViewport === 'tablet' ? '1024px' : '900px';
+
+  function initializePreviewFrame() {
+    const frameDocument = previewFrameRef.current?.contentDocument;
+    if (!frameDocument) return;
+    frameDocument.documentElement.lang = 'ar';
+    frameDocument.documentElement.dir = 'rtl';
+    frameDocument.head.replaceChildren();
+    window.document.head.querySelectorAll('link[rel="stylesheet"], style').forEach((stylesheet) => frameDocument.head.append(stylesheet.cloneNode(true)));
+    const frameBaseStyle = frameDocument.createElement('style');
+    frameBaseStyle.textContent = 'html,body{width:100%;min-width:0!important;margin:0}body{overflow-x:hidden}';
+    frameDocument.head.append(frameBaseStyle);
+    frameDocument.body.replaceChildren();
+    setPreviewFrameDocument(frameDocument);
+  }
+
+  useEffect(() => {
+    previewFrameDocument?.defaultView?.scrollTo({ top: previewScrolled ? 320 : 0, behavior: 'instant' as ScrollBehavior });
+  }, [previewFrameDocument, previewScrolled]);
+
 
   return (
     <div className="admin-dashboard customization-page">
       <div className="admin-page-intro"><div><span className="eyebrow">مظهر السوق</span><h1>تخصيص الواجهة</h1><p>عدّل ألوان العرض وأقسام الصفحة الرئيسية، ثم راجع المعاينة قبل النشر.</p></div><span className="customization-version">{state?.publishedRevision ? `المنشور ${state.publishedRevision}` : 'الإعداد الافتراضي'}</span></div>
       {error && <div className="error" role="alert"><strong>لم تكتمل العملية</strong><p>{error}</p><button className="button button-outline" onClick={() => void refresh()}>إعادة التحميل</button></div>}
       {notice && <p className="success" role="status">{notice}</p>}
+      <nav className="customization-group-nav" aria-label="مجموعات إعدادات التخصيص">
+        <a href="#customization-identity">الهوية</a><a href="#customization-header">الهيدر</a>
+        <a href={document.sections.some((section) => section.type === 'hero') ? '#customization-hero' : '#customization-home'}>الهيرو</a>
+        <a href={document.sections.some((section) => section.type === 'announcement-ticker') ? '#customization-ticker' : '#customization-home'}>الشريط الإعلاني</a>
+        <a href={document.sections.some((section) => section.type === 'category-grid' || section.type === 'category-carousel') ? '#customization-categories' : '#customization-home'}>التصنيفات</a>
+        <a href={document.sections.some((section) => section.type === 'promo-banner' || section.type === 'banner-carousel') ? '#customization-banners' : '#customization-home'}>البنرات</a>
+        <a href={document.sections.some((section) => ['category-carousel', 'product-carousel', 'partner-carousel', 'banner-carousel'].includes(section.type)) ? '#customization-carousels' : '#customization-home'}>الكروسيلات</a>
+        <a href={document.sections.some((section) => section.type === 'product-carousel') ? '#customization-products' : '#customization-home'}>المنتجات</a>
+        <a href="#customization-filters">الفلاتر والسمات</a><a href="#customization-home">الصفحة الرئيسية</a><a href="#customization-footer">الفوتر</a>
+      </nav>
       {loading ? <div className="panel" role="status">جارٍ تحميل إعدادات الواجهة…</div> : (
         <div className="customization-layout">
-          <section className="panel customization-controls" aria-labelledby="customization-controls-title">
-            <h2 id="customization-controls-title">هوية المتجر</h2>
+          <section className="panel customization-controls" aria-labelledby="customization-identity">
+            <h2 id="customization-identity" data-customization-group="identity">هوية المتجر</h2>
             <p className="muted">اسم وشعار وأيقونة المتجر، مع ألوان خلفية مستقلة للهيدر والفوتر.</p>
             <label className="form-field"><span>الاسم التجاري</span><input maxLength={100} value={document.brandIdentity.businessName} onChange={(event) => setDocument((current) => ({ ...current, brandIdentity: { ...current.brandIdentity, businessName: event.target.value } }))} /></label>
             <div className="customization-brand-assets">
@@ -252,7 +318,7 @@ export default function AdminCustomization() {
                 {document.brandIdentity[key] && <div className={`brand-asset-preview ${key === 'iconPath' ? 'is-icon' : ''}`}><img src={document.brandIdentity[key]!} alt={`معاينة ${label}`} /><button type="button" className="text-button" onClick={() => setDocument((current) => ({ ...current, brandIdentity: { ...current.brandIdentity, [key]: null } }))}>إزالة</button></div>}
               </div>)}
             </div>
-            <h3 className="customization-subheading">الهيدر</h3>
+            <h3 className="customization-subheading" id="customization-header">الهيدر</h3>
             <div className="customization-settings-grid">
               <label className="customization-color-field"><span>لون قبل التمرير</span><span className="color-field-control"><input type="color" value={document.brandIdentity.headerBackground} onChange={(event) => setDocument((current) => ({ ...current, brandIdentity: { ...current.brandIdentity, headerBackground: event.target.value } }))} /><code dir="ltr">{document.brandIdentity.headerBackground}</code></span></label>
               <label className="form-field"><span>شفافية قبل التمرير · {document.brandIdentity.headerOpacity}%</span><input type="range" min="0" max="100" value={document.brandIdentity.headerOpacity} onChange={(event) => setDocument((current) => ({ ...current, brandIdentity: { ...current.brandIdentity, headerOpacity: Number(event.target.value) } }))} /></label>
@@ -262,6 +328,9 @@ export default function AdminCustomization() {
               <label className="form-field"><span>لون النص بعد التمرير</span><select value={document.brandIdentity.headerScrolledForeground} onChange={(event) => setDocument((current) => ({ ...current, brandIdentity: { ...current.brandIdentity, headerScrolledForeground: event.target.value as 'light' | 'dark' } }))}><option value="dark">داكن</option><option value="light">فاتح</option></select></label>
               <label className="form-field"><span>موضع الهيدر</span><select value={document.brandIdentity.headerPosition} onChange={(event) => setDocument((current) => ({ ...current, brandIdentity: { ...current.brandIdentity, headerPosition: event.target.value as 'static' | 'sticky' | 'fixed' } }))}><option value="static">عادي — يتحرك مع الصفحة</option><option value="sticky">مثبت عند أعلى التمرير</option><option value="fixed">ثابت فوق المحتوى</option></select></label>
               <label className="form-field"><span>مستوى التراكب</span><select value={document.brandIdentity.headerZIndex} onChange={(event) => setDocument((current) => ({ ...current, brandIdentity: { ...current.brandIdentity, headerZIndex: event.target.value as Document['brandIdentity']['headerZIndex'] } }))}>{(['10', '20', '30', '50', '100'] as const).map((level) => <option key={level} value={level}>{level}</option>)}</select></label>
+              <label className="form-field"><span>نمط الهيدر</span><select value={document.brandIdentity.headerAppearance} onChange={(event) => setDocument((current) => ({ ...current, brandIdentity: { ...current.brandIdentity, headerAppearance: event.target.value as Document['brandIdentity']['headerAppearance'] } }))}><option value="solid">مصمت</option><option value="transparent">شفاف فوق الهيرو</option><option value="glass">زجاجي ضبابي</option></select></label>
+              <label className="form-field"><span>ضبابية الزجاج · {document.brandIdentity.headerBlur}px</span><input type="range" min="0" max="24" value={document.brandIdentity.headerBlur} onChange={(event) => setDocument((current) => ({ ...current, brandIdentity: { ...current.brandIdentity, headerBlur: Number(event.target.value) } }))} /></label>
+              <label className="form-field"><span>ارتفاع الشعار · {document.brandIdentity.logoHeight}px</span><input type="range" min="24" max="96" value={document.brandIdentity.logoHeight} onChange={(event) => setDocument((current) => ({ ...current, brandIdentity: { ...current.brandIdentity, logoHeight: Number(event.target.value) } }))} /></label>
             </div>
             <p className="muted small">يُتحقق تباين النص مع الخلفية المختارة فوق محتوى فاتح وداكن قبل السماح بالحفظ.</p>
             <h3 className="customization-subheading">الفوتر</h3>
@@ -283,32 +352,47 @@ export default function AdminCustomization() {
               {([['showProducts', 'إظهار رابط المنتجات'], ['showStores', 'إظهار رابط المتاجر'], ['showCategories', 'إظهار التصنيفات'], ['megaMenu', 'استخدام القائمة متعددة الأعمدة']] as const).map(([key, label]) => <label className="checkbox-field" key={key}><input type="checkbox" checked={document.navigation[key]} onChange={(event) => setDocument((current) => ({ ...current, navigation: { ...current.navigation, [key]: event.target.checked } }))} /><span>{label}</span></label>)}
             </div>
             <label className="form-field"><span>عدد التصنيفات الرئيسية في القائمة</span><select value={document.navigation.rootLimit} onChange={(event) => setDocument((current) => ({ ...current, navigation: { ...current.navigation, rootLimit: Number(event.target.value) } }))}>{[4, 6, 8, 10, 12].map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
-            <h2 className="customization-subheading">تذييل السوق</h2>
+            <h2 className="customization-subheading" id="customization-footer">تذييل السوق</h2>
             <label className="form-field"><span>وصف السوق</span><textarea maxLength={240} value={document.footer.tagline} onChange={(event) => setDocument((current) => ({ ...current, footer: { ...current.footer, tagline: event.target.value } }))} /></label>
             {document.footer.links.map((link, index) => <div className="customization-footer-link" key={index}><label className="form-field"><span>عنوان الرابط</span><input maxLength={60} value={link.label} onChange={(event) => setDocument((current) => ({ ...current, footer: { ...current.footer, links: current.footer.links.map((item, itemIndex) => itemIndex === index ? { ...item, label: event.target.value } : item) } }))} /></label><label className="form-field"><span>مسار داخلي</span><input dir="ltr" maxLength={300} value={link.path} onChange={(event) => setDocument((current) => ({ ...current, footer: { ...current.footer, links: current.footer.links.map((item, itemIndex) => itemIndex === index ? { ...item, path: event.target.value } : item) } }))} /></label><button type="button" className="text-button" onClick={() => setDocument((current) => ({ ...current, footer: { ...current.footer, links: current.footer.links.filter((_, itemIndex) => itemIndex !== index) } }))}>حذف الرابط</button></div>)}
             <button className="button button-outline" type="button" disabled={document.footer.links.length >= 8} onClick={() => setDocument((current) => ({ ...current, footer: { ...current.footer, links: [...current.footer.links, { label: '', path: '/products' }] } }))}>إضافة رابط داخلي</button>
             <h2 className="customization-subheading">رسالة واتساب للاستفسار</h2>
             <label className="form-field"><span>قالب الرسالة الموحد</span><textarea dir="auto" maxLength={500} value={document.contact.whatsappTemplate} onChange={(event) => setDocument((current) => ({ ...current, contact: { ...current.contact, whatsappTemplate: event.target.value } }))} /></label>
             <p className="muted small">الحقول المسموح بها: {'{{productTitle}}'}, {'{{storeName}}'}, {'{{variant}}'}, {'{{note}}'}, {'{{productUrl}}'}. لا يتم إرسال الرسالة من المنصة؛ يفتح الرابط تطبيق واتساب للمستخدم.</p>
-            <h2 className="customization-subheading">أقسام الرئيسية</h2>
+            <section id="customization-filters" className="customization-filter-note" aria-labelledby="customization-filters-title"><h2 id="customization-filters-title">الفلاتر والسمات</h2><p className="muted">تأتي خيارات فلاتر المتجر من السمات المفعلة في الكتالوج، حتى لا ينشر هذا المحرر خيارات لا تتوفر على المنتجات. إدارة تعريفات السمات وإسنادها للتصنيفات منفصلة عن تخصيص المظهر.</p><Link className="button button-outline button-compact" to="/admin/attributes" target="_blank" rel="noreferrer">فتح إدارة السمات في تبويب جديد</Link></section>
+            <h2 className="customization-subheading" id="customization-home">أقسام الرئيسية</h2>
             <p className="muted">أضف أقساماً نصية أو بطاقات مهيكلة. لا يسمح بإدخال HTML أو سكربت.</p>
             <div className="customization-section-list">
               {document.sections.length === 0 && <p className="empty-state compact-empty">لا توجد أقسام مخصصة. أضف قسماً لمعاينته قبل النشر.</p>}
               {document.sections.map((section, index) => <article className="customization-section-item" key={section.id}>
+                {section.type === 'hero' && document.sections.findIndex((item) => item.type === 'hero') === index && <span id="customization-hero" className="customization-anchor-target" />}
+                {section.type === 'announcement-ticker' && document.sections.findIndex((item) => item.type === 'announcement-ticker') === index && <span id="customization-ticker" className="customization-anchor-target" />}
+                {(section.type === 'category-grid' || section.type === 'category-carousel') && document.sections.findIndex((item) => item.type === 'category-grid' || item.type === 'category-carousel') === index && <span id="customization-categories" className="customization-anchor-target" />}
+                {(section.type === 'promo-banner' || section.type === 'banner-carousel') && document.sections.findIndex((item) => item.type === 'promo-banner' || item.type === 'banner-carousel') === index && <span id="customization-banners" className="customization-anchor-target" />}
+                {(['category-carousel', 'product-carousel', 'partner-carousel', 'banner-carousel'] as const).includes(section.type as 'category-carousel' | 'product-carousel' | 'partner-carousel' | 'banner-carousel') && document.sections.findIndex((item) => ['category-carousel', 'product-carousel', 'partner-carousel', 'banner-carousel'].includes(item.type)) === index && <span id="customization-carousels" className="customization-anchor-target" />}
+                {section.type === 'product-carousel' && document.sections.findIndex((item) => item.type === 'product-carousel') === index && <span id="customization-products" className="customization-anchor-target" />}
                 <div className="customization-section-heading"><strong>{index + 1}. {section.type === 'hero' ? 'واجهة رئيسية' : section.type === 'promo-banner' ? 'إعلان ترويجي' : section.type === 'category-grid' ? 'شبكة تصنيفات' : section.type === 'category-carousel' ? 'كروسيل تصنيفات' : section.type === 'product-carousel' ? 'كروسيل منتجات' : section.type === 'partner-carousel' ? 'كروسيل متاجر' : section.type === 'banner-carousel' ? 'كروسيل بنرات' : section.type === 'announcement-ticker' ? 'شريط إعلاني' : 'نص'}</strong><div className="customization-section-tools"><button className="text-button" type="button" aria-label="تحريك القسم لأعلى" disabled={index === 0} onClick={() => moveSection(index, -1)}>↑</button><button className="text-button" type="button" aria-label="تحريك القسم لأسفل" disabled={index === document.sections.length - 1} onClick={() => moveSection(index, 1)}>↓</button><button className="text-button" type="button" onClick={() => setDocument((current) => ({ ...current, sections: current.sections.filter((item) => item.id !== section.id) }))}>إزالة</button></div></div>
                 <label className="form-field"><span>العنوان</span><input value={section.title} maxLength={120} onChange={(event) => updateSection(section.id, { title: event.target.value })} /></label>
+                <div className="customization-section-layout-fields"><label className="form-field"><span>عرض القسم</span><select value={section.width} onChange={(event) => updateSection(section.id, { width: event.target.value as Section['width'] })}><option value="full">كامل الشاشة</option><option value="wide">ممتد</option><option value="boxed">مركزي</option><option value="custom">عرض مخصص</option></select></label>{section.width === 'custom' && <label className="form-field"><span>العرض المخصص · {section.customWidth}px</span><input type="range" min="320" max="1920" step="40" value={section.customWidth} onChange={(event) => updateSection(section.id, { customWidth: Number(event.target.value) })} /></label>}</div>
                 {'body' in section && <label className="form-field"><span>النص</span><textarea value={section.body ?? ''} maxLength={section.type === 'text' ? 1200 : 500} onChange={(event) => updateSection(section.id, { body: event.target.value })} /></label>}
                 {(section.type === 'hero' || section.type === 'promo-banner') && <>
                   {section.type === 'hero' ? <>
                     <label className="form-field"><span>إضافة صورة أو فيديو للهيرو</span><input type="file" accept="image/png,image/jpeg,image/webp,video/mp4,video/webm" disabled={busy || (section.mediaItems?.length ?? 0) >= 12} onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadHeroMedia(section.id, file); event.currentTarget.value = ''; }} /><small>حتى 12 عنصراً؛ الصور حتى 5 ميغابايت والفيديو MP4/WebM حتى 40 ميغابايت.</small></label>
                     {section.image && <p className="muted">صورة محفوظة من إعداد سابق: <code dir="ltr">{section.image}</code></p>}
                     {section.mediaItems && section.mediaItems.length > 0 && <div className="customization-hero-media-list">{section.mediaItems.map((media, mediaIndex) => <div className="customization-hero-media-row" key={`${media.path}:${mediaIndex}`}>
-                      {media.type === 'image' ? <img src={media.path} alt="" /> : <video src={media.path} muted controls playsInline />}
-                      <div><strong>{media.type === 'video' ? 'فيديو' : 'صورة'} {mediaIndex + 1}</strong><label className="form-field"><span>وصف بديل</span><input maxLength={160} value={media.alt} onChange={(event) => setDocument((current) => ({ ...current, sections: current.sections.map((item) => item.id === section.id && item.type === 'hero' ? { ...item, mediaItems: (item.mediaItems ?? []).map((entry, entryIndex) => entryIndex === mediaIndex ? { ...entry, alt: event.target.value } : entry) } : item) }))} /></label></div>
+                      {media.type === 'image' ? <img src={media.path} alt="" /> : <video src={media.path} poster={media.poster ?? undefined} muted controls playsInline />}
+                      <div>{media.type === 'video' && <label className="form-field"><span>صورة Poster للفيديو (اختيارية)</span><input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadHeroPoster(section.id, mediaIndex, file); event.currentTarget.value = ''; }} /></label>}{media.poster && <small className="muted">تم إعداد صورة Poster.</small>}<strong>{media.type === 'video' ? 'فيديو' : 'صورة'} {mediaIndex + 1}</strong><label className="form-field"><span>وصف بديل</span><input maxLength={160} value={media.alt} onChange={(event) => setDocument((current) => ({ ...current, sections: current.sections.map((item) => item.id === section.id && item.type === 'hero' ? { ...item, mediaItems: (item.mediaItems ?? []).map((entry, entryIndex) => entryIndex === mediaIndex ? { ...entry, alt: event.target.value } : entry) } : item) }))} /></label></div>
                       <button className="text-button" type="button" onClick={() => setDocument((current) => ({ ...current, sections: current.sections.map((item) => item.id === section.id && item.type === 'hero' ? { ...item, mediaItems: (item.mediaItems ?? []).filter((_, entryIndex) => entryIndex !== mediaIndex) } : item) }))}>إزالة</button>
                     </div>)}</div>}
                     <label className="form-field"><span>نمط عرض الهيرو</span><select value={section.heroMode ?? 'split'} onChange={(event) => updateSection(section.id, { heroMode: event.target.value as Section['heroMode'] })}><option value="split">مقسّم بجانب النص</option><option value="background">خلفية مع طبقة نص</option><option value="carousel">عارض متتابع</option></select></label>
                     {section.heroMode === 'carousel' && <label className="form-field"><span>زمن الانتقال بين الوسائط</span><select value={section.intervalSeconds ?? 8} onChange={(event) => updateSection(section.id, { intervalSeconds: Number(event.target.value) })}>{[3, 5, 8, 12, 20, 30].map((seconds) => <option key={seconds} value={seconds}>{seconds} ثانية</option>)}</select></label>}
+                    <div className="customization-settings-grid">
+                      {([['heightDesktop', 'ارتفاع الهيرو — سطح المكتب', 300, 900], ['heightTablet', 'ارتفاع الهيرو — التابلت', 260, 800], ['heightMobile', 'ارتفاع الهيرو — الجوال', 240, 720], ['focalX', 'موضع التركيز الأفقي للصورة', 0, 100], ['focalY', 'موضع التركيز العمودي للصورة', 0, 100], ['overlayOpacity', 'تعتيم الصورة', 0, 90], ['titleSize', 'حجم العنوان', 24, 88]] as const).map(([key, label, min, max]) => <label className="form-field" key={key}><span>{label} · {section[key] ?? (key === 'heightDesktop' ? 620 : key === 'heightTablet' ? 480 : key === 'heightMobile' ? 380 : key === 'overlayOpacity' ? 48 : key === 'titleSize' ? 56 : 50)}{key.startsWith('height') || key === 'titleSize' ? 'px' : '%'}</span><input type="range" min={min} max={max} value={section[key] ?? (key === 'heightDesktop' ? 620 : key === 'heightTablet' ? 480 : key === 'heightMobile' ? 380 : key === 'overlayOpacity' ? 48 : key === 'titleSize' ? 56 : 50)} onChange={(event) => updateSection(section.id, { [key]: Number(event.target.value) })} /></label>)}
+                      <label className="form-field"><span>لون نص الهيرو</span><select value={section.textTone ?? 'light'} onChange={(event) => updateSection(section.id, { textTone: event.target.value as Section['textTone'] })}><option value="light">فاتح</option><option value="dark">داكن</option></select></label>
+                      <label className="form-field"><span>محاذاة المحتوى</span><select value={section.contentAlign ?? 'start'} onChange={(event) => updateSection(section.id, { contentAlign: event.target.value as Section['contentAlign'] })}><option value="start">بداية السطر</option><option value="center">وسط</option><option value="end">نهاية السطر</option></select></label>
+                      <label className="form-field"><span>استدارة حواف الهيرو</span><select value={section.cornerRadius ?? '0px'} onChange={(event) => updateSection(section.id, { cornerRadius: event.target.value as Section['cornerRadius'] })}>{['0px', '8px', '16px', '24px'].map((radius) => <option key={radius} value={radius}>{radius}</option>)}</select></label>
+                      <label className="checkbox-field"><input type="checkbox" checked={section.gradient ?? true} onChange={(event) => updateSection(section.id, { gradient: event.target.checked })} /><span>تدرج حماية للنص فوق الوسائط</span></label>
+                    </div>
                   </> : <>
                     <label className="form-field"><span>صورة القسم (اختيارية)</span><input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadImage(section.id, file); event.currentTarget.value = ''; }} /></label>
                     {section.image && <p className="muted">الصورة المرفوعة: <code dir="ltr">{section.image}</code></p>}
@@ -331,21 +415,17 @@ export default function AdminCustomization() {
           </section>
 
           <aside className="customization-preview-column">
-            <section className="panel customization-preview" style={previewStyle} aria-label="معاينة المسودة">
-              <div className="preview-toolbar"><span className="eyebrow">معاينة المسودة</span><button className="button button-outline button-compact" type="button" onClick={() => setPreviewScrolled((value) => !value)}>معاينة {previewScrolled ? 'قبل' : 'بعد'} التمرير</button><span className="preview-pill">غير منشورة</span></div>
-              <div className="preview-mini-header"><strong>{document.brandIdentity.logoPath && <img src={document.brandIdentity.logoPath} alt="" />}{!document.brandIdentity.logoPath && document.brandIdentity.iconPath && <img className="preview-brand-icon" src={document.brandIdentity.iconPath} alt="" />}{document.brandIdentity.businessName}</strong><span>الرئيسية{document.navigation.showProducts ? '　 المنتجات' : ''}{document.navigation.showStores ? '　 المتاجر' : ''}{document.navigation.showCategories ? '　 التصنيفات' : ''}</span></div>
-              {document.sections.filter((section) => section.enabled).map((section) => <article className={`preview-section preview-${section.type}`} key={section.id}>
-                {section.type === 'hero' && <HeroMedia items={section.mediaItems ?? []} legacyImage={section.image} mode={section.heroMode ?? 'split'} intervalSeconds={section.intervalSeconds} />}
-                {section.type === 'promo-banner' && <span className="preview-campaign-status">{isSectionActive(section) ? 'نشطة الآن' : section.startsAt && Date.parse(section.startsAt) > Date.now() ? 'مجدولة لوقت لاحق' : 'انتهت الحملة'}</span>}
-                {section.title && <h3>{section.title}</h3>}{'body' in section && section.body && section.type !== 'announcement-ticker' && <p>{section.body}</p>}
-                {section.type === 'announcement-ticker' && <div className="preview-announcement-ticker" style={{ animationDuration: `${section.speedSeconds ?? '20'}s` }}><span>{section.body}</span><span aria-hidden="true">{section.body}</span></div>}
-                {(section.type === 'hero' || section.type === 'promo-banner') && section.actionLabel && <span className="preview-action">{section.actionLabel}</span>}
-                {(section.type === 'category-grid' || section.type === 'category-carousel') && <div className="preview-live-categories">{categories.filter((category) => section.categoryIds?.includes(category.id)).map((category) => <span key={category.id}>{category.name}</span>)}</div>}
-                {(section.type === 'product-carousel' || section.type === 'partner-carousel') && <span className="preview-live-note">{section.type === 'product-carousel' ? 'يعرض هذا القسم المنتجات المنشورة المطابقة من الكتالوج.' : 'يعرض هذا القسم المتاجر المعتمدة من السوق.'} · {section.itemsPerView ?? '4'} عناصر ظاهرة · مسافة {section.gap ?? '16'} px · {section.intervalSeconds ?? 8} ث</span>}
-                {section.type === 'banner-carousel' && <div className="preview-banner-slides">{(section.slides ?? []).filter((slide) => slide.enabled).map((slide) => <div className="preview-banner-slide" key={slide.id}>{slide.image && <img src={slide.image} alt="" />}{slide.title && <strong>{slide.title}</strong>}{slide.body && <p>{slide.body}</p>}{slide.actionLabel && <span className="preview-action">{slide.actionLabel}</span>}</div>)}</div>}
-              </article>)}
-              {document.sections.filter((section) => section.enabled).length === 0 && <div className="preview-empty"><span>معاينة الألوان</span><h3>لا توجد أقسام مخصصة</h3><p>ستبقى الصفحة الرئيسية الحالية كما هي حتى تضيف أقساماً وتنشرها.</p></div>}
-              <div className="preview-mini-footer"><strong>{document.brandIdentity.businessName}</strong><span>{document.footer.tagline}</span>{document.footer.links.some((link) => link.label.trim()) && <span className="preview-footer-links">{document.footer.links.filter((link) => link.label.trim()).map((link) => link.label).join('　')}</span>}</div>
+            <section className="panel customization-preview" aria-label="معاينة المسودة">
+              <div className="preview-toolbar"><span className="eyebrow">معاينة المسودة</span><label className="preview-viewport-control"><span>مقاس العرض</span><select aria-label="مقاس معاينة المسودة" value={previewViewport} onChange={(event) => setPreviewViewport(event.target.value as typeof previewViewport)}><option value="mobile">جوال · 390px</option><option value="tablet">لوحي · 768px</option><option value="desktop">سطح مكتب · 1200px</option></select></label><button className="button button-outline button-compact" type="button" onClick={() => setPreviewScrolled((value) => !value)}>معاينة {previewScrolled ? 'قبل' : 'بعد'} التمرير</button><span className={`preview-pill ${hasUnsavedChanges ? 'is-dirty' : ''}`}>{hasUnsavedChanges ? 'تعديلات غير محفوظة' : state?.draftRevision ? `مسودة محفوظة · ${state.draftRevision}` : `آخر منشور · ${state?.publishedRevision ?? 'افتراضي'}`}</span></div>
+              <div className="customization-preview-viewport">
+                <iframe ref={previewFrameRef} title="معاينة واجهة المتجر حسب مقاس الشاشة" sandbox="allow-same-origin" srcDoc="<!doctype html><html><head></head><body></body></html>" onLoad={initializePreviewFrame} style={{ width: previewWidth, height: previewHeight, border: 0, display: 'block' }} />
+                {previewFrameDocument && createPortal(
+                  <CustomizationProvider override={document}>
+                    <DraftStorefrontPreview />
+                  </CustomizationProvider>,
+                  previewFrameDocument.body,
+                )}
+              </div>
             </section>
             <section className="panel customization-history"><h2>الإصدارات المنشورة</h2>{!state?.history.length ? <p className="muted">لا توجد إصدارات منشورة بعد.</p> : <ol>{state.history.map((item) => <li key={item.id}><span><strong>الإصدار {item.revision}</strong><small>{item.status === 'published' ? 'منشور حالياً' : 'إصدار سابق'}</small></span><button type="button" className="button button-outline button-compact" disabled={busy} onClick={() => void restore(item.id)}>استعادة كمسودة</button></li>)}</ol>}</section>
           </aside>

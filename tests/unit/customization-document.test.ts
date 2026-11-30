@@ -5,14 +5,20 @@ const hero = { id: '2c63701d-1e29-49b4-bd4e-485b3d31a0d7', enabled: true, title:
 
 describe('customization document contract', () => {
   it('accepts only typed color tokens and known components', () => {
+    const parsed = customizationDocumentSchema.parse({ ...DEFAULT_CUSTOMIZATION, sections: [hero] });
+    expect(parsed.sections[0]?.width).toBe('full');
     expect(customizationDocumentSchema.safeParse({ ...DEFAULT_CUSTOMIZATION, sections: [hero] }).success).toBe(true);
     expect(customizationDocumentSchema.safeParse({ ...DEFAULT_CUSTOMIZATION, tokens: { ...DEFAULT_CUSTOMIZATION.tokens, brand: 'red' } }).success).toBe(false);
     expect(customizationDocumentSchema.safeParse({ ...DEFAULT_CUSTOMIZATION, tokens: { ...DEFAULT_CUSTOMIZATION.tokens, brand: '#f0f0f0' } }).success).toBe(false);
     expect(customizationDocumentSchema.safeParse({ ...DEFAULT_CUSTOMIZATION, sections: [{ ...hero, type: 'arbitrary-html' }] }).success).toBe(false);
   });
 
-  it('accepts managed mixed hero slides and rejects unsafe media extensions or carousel intervals', () => {
-    const multimediaHero = { ...hero, mediaItems: [{ type: 'video', path: '/uploads/storefront/hero.mp4', alt: 'مشهد المتجر' }], heroMode: 'carousel', intervalSeconds: 5 };
+  it('accepts managed mixed hero slides, poster art and safe responsive composition settings', () => {
+    const multimediaHero = { ...hero, mediaItems: [{ type: 'video', path: '/uploads/storefront/hero.mp4', poster: '/uploads/storefront/poster.webp', alt: 'مشهد المتجر' }], heroMode: 'carousel', intervalSeconds: 5, heightDesktop: 740, focalX: 62, overlayOpacity: 56, textTone: 'light', titleSize: 64 };
+    const parsed = customizationDocumentSchema.parse({ ...DEFAULT_CUSTOMIZATION, sections: [multimediaHero] });
+    expect(parsed.sections[0]?.type === 'hero' && parsed.sections[0]).toMatchObject({ width: 'full', heightDesktop: 740, heightTablet: 480, heightMobile: 380, focalX: 62, focalY: 50, overlayOpacity: 56, textTone: 'light', titleSize: 64, cornerRadius: '0px', gradient: true });
+    expect(customizationDocumentSchema.safeParse({ ...DEFAULT_CUSTOMIZATION, sections: [{ ...multimediaHero, heightMobile: 1000 }] }).success).toBe(false);
+    expect(customizationDocumentSchema.safeParse({ ...DEFAULT_CUSTOMIZATION, sections: [{ ...multimediaHero, mediaItems: [{ type: 'video', path: '/uploads/storefront/hero.mp4', poster: '/uploads/../../secret.png', alt: '' }] }] }).success).toBe(false);
     expect(customizationDocumentSchema.safeParse({ ...DEFAULT_CUSTOMIZATION, sections: [multimediaHero] }).success).toBe(true);
     expect(customizationDocumentSchema.safeParse({ ...DEFAULT_CUSTOMIZATION, sections: [{ ...multimediaHero, mediaItems: [{ type: 'video', path: '/uploads/storefront/hero.png', alt: '' }] }] }).success).toBe(false);
     expect(customizationDocumentSchema.safeParse({ ...DEFAULT_CUSTOMIZATION, sections: [{ ...multimediaHero, intervalSeconds: 1 }] }).success).toBe(false);
@@ -40,6 +46,10 @@ describe('customization document contract', () => {
     expect(parsed.brandIdentity.businessName).toBe('Marketplace');
     expect(parsed.brandIdentity.logoPath).toBeNull();
     expect(parsed.brandIdentity.headerPosition).toBe('static');
+    expect(parsed.brandIdentity.headerAppearance).toBe('solid');
+    expect(parsed.brandIdentity.logoHeight).toBe(48);
+    expect(customizationDocumentSchema.safeParse({ ...DEFAULT_CUSTOMIZATION, brandIdentity: { ...DEFAULT_CUSTOMIZATION.brandIdentity, headerBlur: 25 } }).success).toBe(false);
+    expect(customizationDocumentSchema.safeParse({ ...DEFAULT_CUSTOMIZATION, brandIdentity: { ...DEFAULT_CUSTOMIZATION.brandIdentity, logoHeight: 120 } }).success).toBe(false);
     expect(customizationDocumentSchema.safeParse({ ...DEFAULT_CUSTOMIZATION, brandIdentity: { ...DEFAULT_CUSTOMIZATION.brandIdentity, headerOpacity: 101 } }).success).toBe(false);
     expect(customizationDocumentSchema.safeParse({ ...DEFAULT_CUSTOMIZATION, brandIdentity: { ...DEFAULT_CUSTOMIZATION.brandIdentity, headerOpacity: 0 } }).success).toBe(false);
     expect(customizationDocumentSchema.safeParse({ ...DEFAULT_CUSTOMIZATION, brandIdentity: { ...DEFAULT_CUSTOMIZATION.brandIdentity, headerZIndex: '999' } }).success).toBe(false);

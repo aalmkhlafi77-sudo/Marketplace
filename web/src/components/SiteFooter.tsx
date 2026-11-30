@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { api } from '../api';
+import { useCustomization } from '../contexts/CustomizationContext';
 import { categoryBrowseHref } from '../lib/navigation';
 
 interface Category {
@@ -10,14 +11,15 @@ interface Category {
   slug: string;
 }
 interface FooterSettings { tagline: string; links: Array<{ label: string; path: string }> }
-interface BrandIdentity { businessName: string; logoPath: string | null; iconPath: string | null; headerBackground: string; headerScrolledBackground: string; headerOpacity: number; headerScrolledOpacity: number; headerForeground: 'light' | 'dark'; headerScrolledForeground: 'light' | 'dark'; headerPosition: 'static' | 'sticky' | 'fixed'; headerZIndex: '10' | '20' | '30' | '50' | '100'; footerBackground: string; footerForeground: 'light' | 'dark' }
+interface BrandIdentity { businessName: string; logoPath: string | null; iconPath: string | null; headerBackground: string; headerScrolledBackground: string; headerOpacity: number; headerScrolledOpacity: number; headerForeground: 'light' | 'dark'; headerScrolledForeground: 'light' | 'dark'; headerPosition: 'static' | 'sticky' | 'fixed'; headerAppearance: 'solid' | 'transparent' | 'glass'; headerBlur: number; logoHeight: number; headerZIndex: '10' | '20' | '30' | '50' | '100'; footerBackground: string; footerForeground: 'light' | 'dark' }
 const defaultFooter: FooterSettings = { tagline: 'اكتشف منتجات المتاجر وتواصل معها مباشرة.', links: [] };
-const defaultIdentity: BrandIdentity = { businessName: 'Marketplace', logoPath: null, iconPath: null, headerBackground: '#ffffff', headerScrolledBackground: '#ffffff', headerOpacity: 100, headerScrolledOpacity: 100, headerForeground: 'dark', headerScrolledForeground: 'dark', headerPosition: 'static', headerZIndex: '30', footerBackground: '#183f33', footerForeground: 'light' };
+const defaultIdentity: BrandIdentity = { businessName: 'Marketplace', logoPath: null, iconPath: null, headerBackground: '#ffffff', headerScrolledBackground: '#ffffff', headerOpacity: 100, headerScrolledOpacity: 100, headerForeground: 'dark', headerScrolledForeground: 'dark', headerPosition: 'static', headerAppearance: 'solid', headerBlur: 12, logoHeight: 48, headerZIndex: '30', footerBackground: '#183f33', footerForeground: 'light' };
 
 export default function SiteFooter() {
   const [categories, setCategories] = useState<Category[]>([]);
-  const [footer, setFooter] = useState<FooterSettings>(defaultFooter);
-  const [identity, setIdentity] = useState<BrandIdentity>(defaultIdentity);
+  const { customization } = useCustomization();
+  const footer = customization?.footer ?? defaultFooter;
+  const identity = customization?.brandIdentity ?? defaultIdentity;
   useEffect(() => {
     let active = true;
     api<{ categories: Category[] }>('GET', '/api/categories')
@@ -27,14 +29,6 @@ export default function SiteFooter() {
       active = false;
     };
   }, []);
-  useEffect(() => {
-    let active = true;
-    api<{ customization: { footer: FooterSettings; brandIdentity?: BrandIdentity } }>('GET', '/api/storefront/customization')
-      .then((result) => { if (active) { setFooter(result.customization.footer); if (result.customization.brandIdentity) setIdentity({ ...defaultIdentity, ...result.customization.brandIdentity }); } })
-      .catch(() => { if (active) { setFooter(defaultFooter); setIdentity(defaultIdentity); } });
-    return () => { active = false; };
-  }, []);
-
   return (
     <footer className={`site-footer brand-footer-${identity.footerForeground}`} style={{ backgroundColor: identity.footerBackground }}>
       <div className="site-container footer-grid">

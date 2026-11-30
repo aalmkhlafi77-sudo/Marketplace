@@ -44,7 +44,7 @@ const imageRef = managedMediaPath.refine((value) => /\.(png|jpe?g|webp)$/i.test(
 const videoRef = managedMediaPath.refine((value) => /\.(mp4|webm)$/i.test(value), 'video path must use MP4 or WebM');
 const heroMediaSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('image'), path: imageRef, alt: z.string().trim().max(160).default('') }),
-  z.object({ type: z.literal('video'), path: videoRef, alt: z.string().trim().max(160).default('') }),
+  z.object({ type: z.literal('video'), path: videoRef, poster: imageRef.nullable().default(null), alt: z.string().trim().max(160).default('') }),
 ]);
 const brandIdentitySchema = z.object({
   businessName: z.string().trim().min(1).max(100).default('Marketplace'),
@@ -57,15 +57,24 @@ const brandIdentitySchema = z.object({
   headerForeground: z.enum(['dark', 'light']).default('dark'),
   headerScrolledForeground: z.enum(['dark', 'light']).default('dark'),
   headerPosition: z.enum(['static', 'sticky', 'fixed']).default('static'),
+  headerAppearance: z.enum(['solid', 'transparent', 'glass']).default('solid'),
+  headerBlur: z.number().int().min(0).max(24).default(12),
+  logoHeight: z.number().int().min(24).max(96).default(48),
   headerZIndex: z.enum(['10', '20', '30', '50', '100']).default('30'),
   footerBackground: color.default('#183f33'),
   footerForeground: z.enum(['dark', 'light']).default('light'),
-}).default({ businessName: 'Marketplace', logoPath: null, iconPath: null, headerBackground: '#ffffff', headerScrolledBackground: '#ffffff', headerOpacity: 100, headerScrolledOpacity: 100, headerForeground: 'dark', headerScrolledForeground: 'dark', headerPosition: 'static', headerZIndex: '30', footerBackground: '#183f33', footerForeground: 'light' });
+}).default({ businessName: 'Marketplace', logoPath: null, iconPath: null, headerBackground: '#ffffff', headerScrolledBackground: '#ffffff', headerOpacity: 100, headerScrolledOpacity: 100, headerForeground: 'dark', headerScrolledForeground: 'dark', headerPosition: 'static', headerAppearance: 'solid', headerBlur: 12, logoHeight: 48, headerZIndex: '30', footerBackground: '#183f33', footerForeground: 'light' });
 const safePath = z.string().trim().max(300).refine(
   (value) => value.startsWith('/') && !value.startsWith('//') && !value.includes('\\') && !value.includes('..'),
   'link must be an internal path',
 );
-const sectionBase = { id: z.string().uuid(), enabled: z.boolean(), title: z.string().trim().max(120).default('') };
+const sectionBase = {
+  id: z.string().uuid(),
+  enabled: z.boolean(),
+  title: z.string().trim().max(120).default(''),
+  width: z.enum(['full', 'wide', 'boxed', 'custom']).default('wide'),
+  customWidth: z.number().int().min(320).max(1920).default(1200),
+};
 const carouselGap = z.enum(['8', '12', '16', '20', '24']).default('16');
 const carouselSlides = z.array(z.object({
   id: z.string().uuid(), enabled: z.boolean().default(true), image: imageRef.nullable().default(null),
@@ -74,7 +83,7 @@ const carouselSlides = z.array(z.object({
 })).min(1).max(12);
 
 export const sectionSchema = z.discriminatedUnion('type', [
-  z.object({ ...sectionBase, type: z.literal('hero'), body: z.string().trim().max(500), image: imageRef.nullable(), mediaItems: z.array(heroMediaSchema).max(12).default([]), heroMode: z.enum(['split', 'background', 'carousel']).default('split'), intervalSeconds: z.number().int().min(3).max(60).default(8), actionLabel: z.string().trim().max(60), actionPath: safePath.nullable() }),
+  z.object({ ...sectionBase, width: z.enum(['full', 'wide', 'boxed', 'custom']).default('full'), type: z.literal('hero'), body: z.string().trim().max(500), image: imageRef.nullable(), mediaItems: z.array(heroMediaSchema).max(12).default([]), heroMode: z.enum(['split', 'background', 'carousel']).default('split'), intervalSeconds: z.number().int().min(3).max(60).default(8), heightDesktop: z.number().int().min(300).max(900).default(620), heightTablet: z.number().int().min(260).max(800).default(480), heightMobile: z.number().int().min(240).max(720).default(380), focalX: z.number().int().min(0).max(100).default(50), focalY: z.number().int().min(0).max(100).default(50), overlayOpacity: z.number().int().min(0).max(90).default(48), textTone: z.enum(['light', 'dark']).default('light'), titleSize: z.number().int().min(24).max(88).default(56), contentAlign: z.enum(['start', 'center', 'end']).default('start'), cornerRadius: z.enum(['0px', '8px', '16px', '24px']).default('0px'), gradient: z.boolean().default(true), actionLabel: z.string().trim().max(60), actionPath: safePath.nullable() }),
   z.object({ ...sectionBase, type: z.literal('promo-banner'), body: z.string().trim().max(300), image: imageRef.nullable(), actionLabel: z.string().trim().max(60), actionPath: safePath.nullable(), startsAt: z.string().datetime({ offset: true }).nullable().default(null), endsAt: z.string().datetime({ offset: true }).nullable().default(null) }),
   z.object({ ...sectionBase, type: z.literal('category-grid'), categoryIds: z.array(z.string().uuid()).max(24) }),
   z.object({ ...sectionBase, type: z.literal('category-carousel'), categoryIds: z.array(z.string().uuid()).max(24), limit: z.number().int().min(2).max(24).default(12), itemsPerView: z.enum(['2', '3', '4', '5', '6']).default('4'), gap: carouselGap, intervalSeconds: z.number().int().min(3).max(60).default(8), autoplay: z.boolean().default(false) }),
@@ -150,7 +159,7 @@ export const DEFAULT_CUSTOMIZATION: CustomizationDocument = {
     brand: '#245b48', brandDark: '#183f33', accent: '#c38b55', surface: '#ffffff',
     surfaceSoft: '#f3f5f1', ink: '#202a25', muted: '#65736b', radius: '16px', spacing: '16px', contentWidth: '1200px', font: 'system',
   },
-  brandIdentity: { businessName: 'Marketplace', logoPath: null, iconPath: null, headerBackground: '#ffffff', headerScrolledBackground: '#ffffff', headerOpacity: 100, headerScrolledOpacity: 100, headerForeground: 'dark', headerScrolledForeground: 'dark', headerPosition: 'static', headerZIndex: '30', footerBackground: '#183f33', footerForeground: 'light' },
+  brandIdentity: { businessName: 'Marketplace', logoPath: null, iconPath: null, headerBackground: '#ffffff', headerScrolledBackground: '#ffffff', headerOpacity: 100, headerScrolledOpacity: 100, headerForeground: 'dark', headerScrolledForeground: 'dark', headerPosition: 'static', headerAppearance: 'solid', headerBlur: 12, logoHeight: 48, headerZIndex: '30', footerBackground: '#183f33', footerForeground: 'light' },
   navigation: { showProducts: true, showStores: true, showCategories: true, megaMenu: true, rootLimit: 8 },
   footer: { tagline: 'اكتشف منتجات المتاجر وتواصل معها مباشرة.', links: [] },
   contact: { whatsappTemplate: contactTemplateDefault },

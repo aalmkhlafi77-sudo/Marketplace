@@ -23,6 +23,19 @@ let browserPngBytes: Buffer;
 let colorAttributeId = '';
 let sizeAttributeId = '';
 const screenshots = process.env.RUNNER_TEMP ?? '/tmp';
+const approvedViewportWidths = [360, 390, 768, 1024, 1440, 1920];
+
+async function captureResponsiveEvidence(targetPage: Page, prefix: string): Promise<void> {
+  for (const width of approvedViewportWidths) {
+    await targetPage.setViewportSize({ width, height: 900 });
+    await targetPage.evaluate(() => window.scrollTo(0, 0));
+    const dimensions = await targetPage.evaluate(() => ({ document: document.documentElement.scrollWidth, body: document.body.scrollWidth }));
+    expect(dimensions.document).toBeLessThanOrEqual(width);
+    expect(dimensions.body).toBeLessThanOrEqual(width);
+    await targetPage.screenshot({ path: path.join(screenshots, `${prefix}-${width}.png`), fullPage: true });
+  }
+  await targetPage.setViewportSize({ width: 390, height: 844 });
+}
 
 const videoBytes = () => {
   const bytes = Buffer.alloc(24);
@@ -90,6 +103,9 @@ describe('MariaDB-backed storefront admin acceptance', () => {
   it('edits brand/header and homepage sections, persists media, publishes, and restores a revision', async () => {
     await page.goto(`${baseUrl}/admin/customization`, { waitUntil: 'networkidle' });
     await page.getByRole('heading', { name: 'تخصيص الواجهة' }).waitFor();
+    const draftPreview = page.frameLocator('iframe[title="معاينة واجهة المتجر حسب مقاس الشاشة"]');
+    await draftPreview.locator('.customization-preview-storefront').waitFor();
+    await captureResponsiveEvidence(page, 'marketplace-admin-customization');
     await page.getByLabel('الاسم التجاري').fill('سوق الاختبار المرئي');
     await page.locator('.customization-brand-asset').first().locator('input[type="file"]').setInputFiles({ name: 'brand-logo.png', mimeType: 'image/png', buffer: browserPngBytes });
     await expect(page.locator('.brand-asset-preview').first().locator('img')).toBeVisible();
@@ -97,6 +113,12 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     await page.getByLabel('أيقونة المتجر').setInputFiles({ name: 'brand-icon.png', mimeType: 'image/png', buffer: browserPngBytes });
     await expect(page.locator('.brand-asset-preview.is-icon img')).toBeVisible();
     await page.getByLabel('موضع الهيدر').selectOption('sticky');
+    await page.getByLabel('نمط الهيدر').selectOption('transparent');
+    await expect(draftPreview.locator('.site-header')).toHaveCSS('position', 'absolute');
+    await page.getByLabel(/ارتفاع الشعار/).fill('68');
+    await expect(draftPreview.locator('.site-header .brand-logo')).toHaveCSS('height', '68px');
+    await page.getByLabel('نمط الهيدر').selectOption('glass');
+    await expect(draftPreview.locator('.site-header')).toHaveCSS('backdrop-filter', 'blur(12px)');
     await page.getByLabel(/شفافية قبل التمرير/).fill('92');
     await page.getByLabel('لون بعد التمرير').fill('#183f33');
     await page.getByLabel('لون النص بعد التمرير').selectOption('light');
@@ -110,18 +132,54 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     await expect(hero.locator('input[type="file"]')).toBeEnabled();
     await hero.locator('input[type="file"]').setInputFiles({ name: 'hero-proof.mp4', mimeType: 'video/mp4', buffer: videoBytes() });
     await expect(hero.locator('.customization-hero-media-row')).toHaveCount(2);
+    await hero.locator('.customization-hero-media-row').nth(1).getByLabel('صورة Poster للفيديو (اختيارية)').setInputFiles({ name: 'hero-poster.png', mimeType: 'image/png', buffer: browserPngBytes });
+    await expect(draftPreview.locator('.custom-home-hero video')).toHaveAttribute('poster', /\/uploads\/storefront\//);
+    await hero.locator('.customization-settings-grid input[type="range"]').nth(2).fill('420');
+    await hero.locator('.customization-settings-grid input[type="range"]').nth(3).fill('65');
+    await hero.locator('.customization-settings-grid input[type="range"]').nth(5).fill('55');
+    await hero.locator('.customization-settings-grid input[type="range"]').nth(6).fill('64');
+    await expect(draftPreview.locator('.custom-home-hero')).toHaveCSS('min-height', '420px');
     await hero.locator('label').filter({ hasText: 'نمط عرض الهيرو' }).locator('select').selectOption('carousel');
+
+    await page.getByRole('button', { name: 'إعلان', exact: true }).click();
+    const campaign = page.locator('.customization-section-item').last();
+    await campaign.locator('label').filter({ hasText: 'العنوان' }).locator('input').fill('حملة مجدولة للاختبار');
+    await campaign.locator('label').filter({ hasText: 'النص' }).locator('textarea').fill('تظهر الحملة ضمن المعاينة عندما تكون مجدولة.');
+    await campaign.locator('input[type="datetime-local"]').nth(0).fill('2035-01-01T00:00');
+    await campaign.locator('input[type="datetime-local"]').nth(1).fill('2035-01-02T00:00');
+    await expect(draftPreview.locator('.customization-preview-storefront .preview-campaign-status')).toContainText('مجدولة لوقت لاحق');
 
     await page.getByRole('button', { name: 'شريط إعلاني متحرك', exact: true }).click();
     const ticker = page.locator('.customization-section-item').last();
     await ticker.locator('label').filter({ hasText: 'العنوان' }).locator('input').fill('تنبيه المتجر');
     await ticker.locator('label').filter({ hasText: 'النص' }).locator('textarea').fill('شحن محلي وخيارات متعددة — اكتشفها الآن');
     await ticker.locator('label').filter({ hasText: 'سرعة الحركة' }).locator('select').selectOption('12');
+    await expect(draftPreview.locator('.customization-preview-storefront .custom-announcement-ticker-track')).toHaveCSS('animation-duration', '12s');
 
     await page.getByRole('button', { name: 'كروسيل تصنيفات', exact: true }).click();
     const categoryCarousel = page.locator('.customization-section-item').last();
     await categoryCarousel.locator('label').filter({ hasText: 'العنوان' }).locator('input').fill('تسوق حسب التصنيف');
     await categoryCarousel.locator('.customization-category-options input[type="checkbox"]').first().check();
+    const categoryCarouselSettings = categoryCarousel.locator('.customization-settings-grid select');
+    await categoryCarouselSettings.nth(0).selectOption('3');
+    await categoryCarouselSettings.nth(1).selectOption('20');
+    await categoryCarouselSettings.nth(2).selectOption('15');
+    await categoryCarousel.locator('.customization-settings-grid input[type="checkbox"]').check();
+    const previewCategoryRail = draftPreview.locator('.customization-preview-storefront .custom-home-content .custom-carousel-single').first();
+    await expect.poll(() => previewCategoryRail.evaluate((element) => getComputedStyle(element).getPropertyValue('--carousel-items').trim())).toBe('3');
+    await expect.poll(() => previewCategoryRail.evaluate((element) => getComputedStyle(element).getPropertyValue('--carousel-gap').trim())).toBe('20px');
+    await expect(previewCategoryRail.locator('.custom-carousel-controls')).toHaveCount(0);
+    await categoryCarousel.locator('.customization-section-layout-fields select').selectOption('custom');
+    await categoryCarousel.locator('.customization-section-layout-fields input[type="range"]').fill('900');
+    await page.getByLabel('مقاس معاينة المسودة').selectOption('desktop');
+    await expect(draftPreview.locator('.custom-home-block-custom').first()).toHaveCSS('width', '900px');
+    const previewMenuButton = draftPreview.getByRole('button', { name: 'فتح القائمة' });
+    await previewMenuButton.focus();
+    await previewMenuButton.press('Enter');
+    await expect(draftPreview.getByRole('navigation', { name: 'التنقل الرئيسي' })).toBeVisible();
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(draftPreview.locator('.custom-announcement-ticker-track')).toHaveCSS('animation-name', 'none');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
 
     await page.getByRole('button', { name: 'كروسيل متاجر', exact: true }).click();
     const partnerCarousel = page.locator('.customization-section-item').last();
@@ -144,7 +202,7 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     expect(draftState.statusCode).toBe(200);
     const draft = draftState.json().draft;
     expect(draft.brandIdentity).toMatchObject({ businessName: 'سوق الاختبار المرئي', headerPosition: 'sticky', headerOpacity: 92 });
-    expect(draft.sections.map((section: { type: string }) => section.type)).toEqual(expect.arrayContaining(['hero', 'announcement-ticker', 'category-carousel', 'partner-carousel', 'product-carousel', 'banner-carousel']));
+    expect(draft.sections.map((section: { type: string }) => section.type)).toEqual(expect.arrayContaining(['hero', 'promo-banner', 'announcement-ticker', 'category-carousel', 'partner-carousel', 'product-carousel', 'banner-carousel']));
     const heroMedia = draft.sections.find((section: { type: string }) => section.type === 'hero').mediaItems as Array<{ path: string; type: string }>;
     expect(heroMedia.map((item) => item.type)).toEqual(['image', 'video']);
     for (const media of [draft.brandIdentity.logoPath, draft.brandIdentity.iconPath, ...heroMedia.map((item) => item.path), draft.sections.find((section: { type: string }) => section.type === 'banner-carousel').slides[0].image]) {
@@ -186,6 +244,11 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     await expect(page.getByRole('heading', { name: 'متاجرنا الشريكة' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'منتجات مختارة' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'حملات المتجر' })).toBeVisible();
+    await expect(page.getByText('حملة مجدولة للاختبار')).toHaveCount(0);
+    await expect(page.locator('.custom-home-content .custom-announcement-ticker-track')).toHaveCSS('animation-duration', '12s');
+    const liveCategoryRail = page.locator('.custom-home-content .custom-carousel').first();
+    await expect.poll(() => liveCategoryRail.evaluate((element) => getComputedStyle(element).getPropertyValue('--carousel-items').trim())).toBe('3');
+    await expect.poll(() => liveCategoryRail.evaluate((element) => getComputedStyle(element).getPropertyValue('--carousel-gap').trim())).toBe('20px');
     await expect(page.locator('.category-menu')).toHaveClass(/has-mega-menu/);
     await page.getByRole('button', { name: 'فتح القائمة' }).click();
     await page.locator('.category-menu summary').click();
@@ -196,6 +259,7 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await expect(page.locator('.site-header')).toHaveClass(/is-scrolled/);
     await page.screenshot({ path: path.join(screenshots, 'marketplace-home-customization-scrolled.png'), fullPage: true });
+    await captureResponsiveEvidence(page, 'marketplace-home-customization');
   }, 120_000);
 
   it('creates simple shared options and variable combinations in the admin UI, uploads linked media, filters, searches and confirms WhatsApp selections', async () => {
@@ -360,6 +424,23 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     await page.screenshot({ path: path.join(screenshots, 'marketplace-variable-product-mobile.png'), fullPage: true });
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.screenshot({ path: path.join(screenshots, 'marketplace-variable-product-desktop.png'), fullPage: true });
+    await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
+    await expect(page.locator('.custom-home-content .product-card a[href="/products/browser-ui-variable-coat"]').first()).toBeVisible();
+    await captureResponsiveEvidence(page, 'marketplace-home-with-catalog');
+
+    await page.goto(`${baseUrl}/admin/customization`, { waitUntil: 'networkidle' });
+    const previewFrame = page.frameLocator('iframe[title="معاينة واجهة المتجر حسب مقاس الشاشة"]');
+    await expect(previewFrame.locator('.customization-preview-storefront .product-card a[href="/products/browser-ui-variable-coat"]').first()).toBeVisible();
+    await expect(previewFrame.locator('.customization-preview-storefront .preview-campaign-status')).toContainText('مجدولة لوقت لاحق');
+    const previewViewport = page.getByLabel('مقاس معاينة المسودة');
+    await previewViewport.selectOption('desktop');
+    await expect(previewFrame.locator('.customization-preview-storefront')).toHaveCSS('width', '1200px');
+    await previewViewport.selectOption('mobile');
+    await expect(previewFrame.locator('.customization-preview-storefront')).toHaveCSS('width', '390px');
+    const savedCategoryRail = previewFrame.locator('.customization-preview-storefront .custom-carousel-single').first();
+    await expect.poll(() => savedCategoryRail.evaluate((element) => getComputedStyle(element).getPropertyValue('--carousel-items').trim())).toBe('3');
+    await expect.poll(() => savedCategoryRail.evaluate((element) => getComputedStyle(element).getPropertyValue('--carousel-gap').trim())).toBe('20px');
+    await previewFrame.locator('.customization-preview-storefront').screenshot({ path: path.join(screenshots, 'marketplace-draft-preview-mobile.png'), animations: 'disabled' });
 
     const persistedRows = (await h.app.inject({ method: 'GET', url: `/api/products/${variable.slug}` })).json();
     expect(persistedRows.variants).toHaveLength(3);

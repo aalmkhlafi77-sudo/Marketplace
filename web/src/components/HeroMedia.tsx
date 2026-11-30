@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-export interface HeroMediaItem { type: 'image' | 'video'; path: string; alt: string }
+export interface HeroMediaItem { type: 'image' | 'video'; path: string; alt: string; poster?: string | null }
 
 export default function HeroMedia({
   items,
@@ -26,7 +26,7 @@ export default function HeroMedia({
   const item = slides[active]!;
   const change = (delta: -1 | 1) => setActive((current) => (current + delta + slides.length) % slides.length);
   return <div className={`custom-hero-media custom-hero-media-${mode}`} onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocusCapture={() => setPaused(true)} onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setPaused(false); }}>
-    {item.type === 'video' ? <video className="custom-hero-media-content" src={item.path} aria-label={item.alt || 'فيديو الهيرو'} autoPlay muted loop playsInline controls /> : <img className="custom-hero-media-content" src={item.path} alt={item.alt} />}
+    {item.type === 'video' ? <video className="custom-hero-media-content" src={item.path} poster={item.poster ?? undefined} aria-label={item.alt || 'فيديو الهيرو'} autoPlay muted loop playsInline controls /> : <img className="custom-hero-media-content" src={item.path} alt={item.alt} />}
     {slides.length > 1 && <div className="custom-hero-media-controls"><button type="button" aria-label="الوسيط السابق" onClick={() => change(-1)}>‹</button><span aria-live="polite" dir="ltr">{active + 1} / {slides.length}</span><button type="button" aria-label="الوسيط التالي" onClick={() => change(1)}>›</button></div>}
   </div>;
 }

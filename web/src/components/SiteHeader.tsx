@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { api } from '../api';
 import type { User } from '../App';
+import { useCustomization } from '../contexts/CustomizationContext';
 import { categoryBrowseHref, productSearchHref } from '../lib/navigation';
 
 interface Category {
@@ -11,9 +12,9 @@ interface Category {
   slug: string;
 }
 interface NavigationSettings { showProducts: boolean; showStores: boolean; showCategories: boolean; megaMenu: boolean; rootLimit: number }
-interface BrandIdentity { businessName: string; logoPath: string | null; iconPath: string | null; headerBackground: string; headerScrolledBackground: string; headerOpacity: number; headerScrolledOpacity: number; headerForeground: 'light' | 'dark'; headerScrolledForeground: 'light' | 'dark'; headerPosition: 'static' | 'sticky' | 'fixed'; headerZIndex: '10' | '20' | '30' | '50' | '100'; footerBackground: string; footerForeground: 'light' | 'dark' }
+interface BrandIdentity { businessName: string; logoPath: string | null; iconPath: string | null; headerBackground: string; headerScrolledBackground: string; headerOpacity: number; headerScrolledOpacity: number; headerForeground: 'light' | 'dark'; headerScrolledForeground: 'light' | 'dark'; headerPosition: 'static' | 'sticky' | 'fixed'; headerAppearance: 'solid' | 'transparent' | 'glass'; headerBlur: number; logoHeight: number; headerZIndex: '10' | '20' | '30' | '50' | '100'; footerBackground: string; footerForeground: 'light' | 'dark' }
 const defaultNavigation: NavigationSettings = { showProducts: true, showStores: true, showCategories: true, megaMenu: true, rootLimit: 8 };
-const defaultIdentity: BrandIdentity = { businessName: 'Marketplace', logoPath: null, iconPath: null, headerBackground: '#ffffff', headerScrolledBackground: '#ffffff', headerOpacity: 100, headerScrolledOpacity: 100, headerForeground: 'dark', headerScrolledForeground: 'dark', headerPosition: 'static', headerZIndex: '30', footerBackground: '#183f33', footerForeground: 'light' };
+const defaultIdentity: BrandIdentity = { businessName: 'Marketplace', logoPath: null, iconPath: null, headerBackground: '#ffffff', headerScrolledBackground: '#ffffff', headerOpacity: 100, headerScrolledOpacity: 100, headerForeground: 'dark', headerScrolledForeground: 'dark', headerPosition: 'static', headerAppearance: 'solid', headerBlur: 12, logoHeight: 48, headerZIndex: '30', footerBackground: '#183f33', footerForeground: 'light' };
 
 function rgba(hex: string, opacityPercent: number): string {
   const match = /^#([0-9a-f]{6})$/i.exec(hex);
@@ -41,8 +42,9 @@ export default function SiteHeader({
   const navigate = useNavigate();
   const location = useLocation();
   const [categories, setCategories] = useState<Category[]>([]);
-  const [navigation, setNavigation] = useState<NavigationSettings>(defaultNavigation);
-  const [identity, setIdentity] = useState<BrandIdentity>(defaultIdentity);
+  const { customization } = useCustomization();
+  const navigation = customization?.navigation ?? defaultNavigation;
+  const identity = customization?.brandIdentity ?? defaultIdentity;
   const [isScrolled, setIsScrolled] = useState(false);
   const [headerHeight, setHeaderHeight] = useState(174);
   const headerRef = useRef<HTMLElement>(null);
@@ -60,18 +62,11 @@ export default function SiteHeader({
   }, []);
 
   useEffect(() => {
-    let active = true;
-    api<{ customization: { navigation: NavigationSettings; brandIdentity?: BrandIdentity } }>('GET', '/api/storefront/customization')
-      .then((result) => { if (active) { setNavigation({ ...defaultNavigation, ...result.customization.navigation }); if (result.customization.brandIdentity) setIdentity({ ...defaultIdentity, ...result.customization.brandIdentity }); } })
-      .catch(() => { if (active) { setNavigation(defaultNavigation); setIdentity(defaultIdentity); } });
-    return () => { active = false; };
-  }, []);
-
-  useEffect(() => {
-    const updateScrollState = () => setIsScrolled(window.scrollY > 12);
+    const frameWindow = headerRef.current?.ownerDocument.defaultView ?? window;
+    const updateScrollState = () => setIsScrolled(frameWindow.scrollY > 12);
     updateScrollState();
-    window.addEventListener('scroll', updateScrollState, { passive: true });
-    return () => window.removeEventListener('scroll', updateScrollState);
+    frameWindow.addEventListener('scroll', updateScrollState, { passive: true });
+    return () => frameWindow.removeEventListener('scroll', updateScrollState);
   }, []);
 
   useLayoutEffect(() => {
@@ -85,8 +80,9 @@ export default function SiteHeader({
   }, [identity.headerPosition, menuOpen, navigation]);
 
   useEffect(() => {
-    let link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
-    if (!link) { link = document.createElement('link'); link.rel = 'icon'; document.head.appendChild(link); }
+    const headerDocument = headerRef.current?.ownerDocument ?? document;
+    let link = headerDocument.querySelector<HTMLLinkElement>('link[rel="icon"]');
+    if (!link) { link = headerDocument.createElement('link'); link.rel = 'icon'; headerDocument.head.appendChild(link); }
     if (identity.iconPath) link.href = identity.iconPath;
     else link.removeAttribute('href');
   }, [identity.iconPath]);
@@ -113,18 +109,23 @@ export default function SiteHeader({
 
   const roots = categories.filter((category) => category.parentId === null).slice(0, navigation.rootLimit);
   const foreground = isScrolled ? identity.headerScrolledForeground : identity.headerForeground;
+  const headerOverHero = identity.headerAppearance === 'transparent' && location.pathname === '/';
   const headerStyle = {
-    backgroundColor: rgba(isScrolled ? identity.headerScrolledBackground : identity.headerBackground, isScrolled ? identity.headerScrolledOpacity : identity.headerOpacity),
+    backgroundColor: identity.headerAppearance === 'transparent' && !isScrolled
+      ? 'transparent'
+      : rgba(isScrolled ? identity.headerScrolledBackground : identity.headerBackground, isScrolled ? identity.headerScrolledOpacity : identity.headerOpacity),
+    backdropFilter: identity.headerAppearance === 'glass' ? `blur(${identity.headerBlur}px)` : undefined,
+    WebkitBackdropFilter: identity.headerAppearance === 'glass' ? `blur(${identity.headerBlur}px)` : undefined,
     zIndex: Number(identity.headerZIndex),
-    position: identity.headerPosition === 'static' ? undefined : identity.headerPosition,
-    top: identity.headerPosition === 'static' ? undefined : 0,
-    insetInline: identity.headerPosition === 'fixed' ? 0 : undefined,
+    position: headerOverHero ? isScrolled ? 'fixed' : 'absolute' : identity.headerPosition === 'static' ? undefined : identity.headerPosition,
+    top: headerOverHero || identity.headerPosition !== 'static' ? 0 : undefined,
+    insetInline: headerOverHero || identity.headerPosition === 'fixed' ? 0 : undefined,
   } as const;
 
   return (
     <>
     {identity.headerPosition === 'fixed' && <div className="site-header-spacer" style={{ height: headerHeight }} aria-hidden="true" />}
-    <header ref={headerRef} className={`site-header brand-header-${foreground}${identity.headerPosition === 'sticky' ? ' is-sticky' : identity.headerPosition === 'fixed' ? ' is-fixed' : ''}${isScrolled ? ' is-scrolled' : ''}`} style={headerStyle}>
+    <header ref={headerRef} className={`site-header brand-header-${foreground}${identity.headerPosition === 'sticky' ? ' is-sticky' : identity.headerPosition === 'fixed' ? ' is-fixed' : ''}${identity.headerAppearance === 'transparent' && !isScrolled ? ' is-transparent-over-hero' : ''}${identity.headerAppearance === 'glass' ? ' is-glass' : ''}${isScrolled ? ' is-scrolled' : ''}`} style={headerStyle}>
       <div className="utility-bar">
         <div className="site-container utility-inner">
           <span>اكتشف منتجات المتاجر المحلية</span>
@@ -133,7 +134,7 @@ export default function SiteHeader({
       </div>
       <div className="site-container header-main">
         <Link to="/" className="brand-lockup" aria-label={`${identity.businessName} — الصفحة الرئيسية`}>
-          {identity.logoPath ? <img className="brand-logo" src={identity.logoPath} alt="" /> : <span className="brand-mark" aria-hidden="true">{identity.businessName.slice(0, 1).toUpperCase()}</span>}
+          {identity.logoPath ? <img className="brand-logo" style={{ height: identity.logoHeight }} src={identity.logoPath} alt="" /> : <span className="brand-mark" aria-hidden="true">{identity.businessName.slice(0, 1).toUpperCase()}</span>}
           <span className="brand-name">{identity.businessName}</span>
         </Link>
 

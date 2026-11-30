@@ -62,6 +62,7 @@ export async function api<T>(
       method,
       headers,
       credentials: 'same-origin',
+      cache: method === 'GET' ? 'no-store' : 'default',
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {

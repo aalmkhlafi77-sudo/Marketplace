@@ -17,7 +17,7 @@ import ProductPage from './pages/ProductPage';
 import Register from './pages/Register';
 import VendorRegister from './pages/VendorRegister';
 import Setup from './pages/Setup';
-import { CustomizationProvider, DEFAULT_WHATSAPP_TEMPLATE } from './contexts/CustomizationContext';
+import { useCustomization } from './contexts/CustomizationContext';
 import StorePage from './pages/StorePage';
 import Stores from './pages/Stores';
 
@@ -73,33 +73,7 @@ export default function App() {
   }, [setUser]);
   const location = useLocation();
   const isAdminArea = location.pathname.startsWith('/admin');
-  const [whatsappTemplate, setWhatsappTemplate] = useState(DEFAULT_WHATSAPP_TEMPLATE);
-
-  useEffect(() => {
-    let active = true;
-    api<{ customization: { tokens: { brand: string; brandDark: string; accent: string; surface: string; surfaceSoft: string; ink: string; muted: string; radius: string; spacing: string; contentWidth: string; font: string }; contact: { whatsappTemplate: string } } }>('GET', '/api/storefront/customization')
-      .then(({ customization }) => {
-        if (!active) return;
-        setWhatsappTemplate(customization.contact.whatsappTemplate);
-        const root = document.documentElement;
-        const tokens = customization.tokens;
-        root.style.setProperty('--brand', tokens.brand);
-        root.style.setProperty('--brand-dark', tokens.brandDark);
-        root.style.setProperty('--accent', tokens.accent);
-        root.style.setProperty('--surface', tokens.surface);
-        root.style.setProperty('--surface-soft', tokens.surfaceSoft);
-        root.style.setProperty('--ink', tokens.ink);
-        root.style.setProperty('--muted', tokens.muted);
-        root.style.setProperty('--radius-md', tokens.radius);
-        root.style.setProperty('--space-4', tokens.spacing);
-        root.style.setProperty('--content-width', tokens.contentWidth);
-        root.style.setProperty('--brand-soft', `color-mix(in srgb, ${tokens.brand} 10%, white)`);
-        root.style.setProperty('--accent-soft', `color-mix(in srgb, ${tokens.accent} 12%, white)`);
-        root.style.fontFamily = tokens.font === 'noto-sans-arabic' ? '"Noto Sans Arabic", Tahoma, sans-serif' : 'Tahoma, "Segoe UI", Arial, sans-serif';
-      })
-      .catch(() => undefined);
-    return () => { active = false; };
-  }, []);
+  const { customization, loading: customizationLoading, error: customizationError, refresh: refreshCustomization, cssVariables } = useCustomization();
   const routes = (
     <Routes>
       <Route path="/" element={<Home />} />
@@ -129,15 +103,20 @@ export default function App() {
     </Routes>
   );
 
+  const storefrontReady = Boolean(customization) && !customizationLoading;
   return (
-    <CustomizationProvider value={whatsappTemplate}>
-    <div className={`app-frame${isAdminArea ? ' is-admin-area' : ''}`}>
+    <div className={`app-frame${isAdminArea ? ' is-admin-area' : ''}`} style={cssVariables}>
       <a className="skip-link" href="#main-content">تجاوز إلى المحتوى</a>
-      {!isAdminArea && <SiteHeader user={user} authLoading={loading} onLogout={() => setUser(null)} />}
-      {isAdminArea ? <div id="main-content" className="admin-route-content">{routes}</div> : <main id="main-content" className="site-main">{routes}</main>}
-      {!isAdminArea && <SiteFooter />}
+      {!isAdminArea && storefrontReady && <SiteHeader user={user} authLoading={loading} onLogout={() => setUser(null)} />}
+      {isAdminArea
+        ? <div id="main-content" className="admin-route-content">{routes}</div>
+        : customizationLoading
+          ? <main id="main-content" className="site-main"><section className="site-container page-content" role="status" aria-live="polite">جارٍ تحميل إعدادات المتجر المنشورة…</section></main>
+          : customizationError || !customization
+            ? <main id="main-content" className="site-main"><section className="site-container page-content state-panel state-error" role="alert"><h1>تعذر تحميل واجهة المتجر</h1><p>{customizationError ?? 'لا توجد إعدادات منشورة قابلة للقراءة حالياً.'}</p><button className="button button-outline" type="button" onClick={() => void refreshCustomization()}>إعادة المحاولة</button></section></main>
+            : <main id="main-content" className="site-main">{routes}</main>}
+      {!isAdminArea && storefrontReady && <SiteFooter />}
     </div>
-    </CustomizationProvider>
   );
 }
 

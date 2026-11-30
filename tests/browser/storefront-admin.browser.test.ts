@@ -440,7 +440,9 @@ describe('MariaDB-backed storefront admin acceptance', () => {
 
     await page.goto(`${baseUrl}/admin/customization`, { waitUntil: 'networkidle' });
     const previewFrame = page.frameLocator('iframe[title="معاينة واجهة المتجر حسب مقاس الشاشة"]');
+    await expect(previewFrame.locator('.customization-preview-storefront[data-preview-mode="draft"]')).toBeVisible();
     await expect(previewFrame.locator('.customization-preview-storefront .product-card a[href="/products/browser-ui-variable-coat"]').first()).toBeVisible();
+    await expect(previewFrame.locator('.customization-preview-storefront .custom-home-promo').filter({ hasText: 'حملة مجدولة للاختبار' })).toBeVisible();
     await expect(previewFrame.locator('.customization-preview-storefront .preview-campaign-status')).toContainText('مجدولة لوقت لاحق');
     const previewViewport = page.getByLabel('مقاس معاينة المسودة');
     await previewViewport.selectOption('desktop');
@@ -468,6 +470,10 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     expect(productAfterRestart.json().images).toHaveLength(2);
     const customizationAfterRestart = (await h.app.inject({ method: 'GET', url: '/api/admin/storefront-customization', headers: { cookie: world.adminCookie } })).json();
     expect(customizationAfterRestart.published.brandIdentity.businessName).toBe('سوق الاختبار المرئي');
+    const publicCustomizationAfterRestart = await h.app.inject({ method: 'GET', url: '/api/storefront/customization' });
+    expect(publicCustomizationAfterRestart.statusCode).toBe(200);
+    expect(publicCustomizationAfterRestart.json().customization.brandIdentity.businessName).toBe('سوق الاختبار المرئي');
+    expect(publicCustomizationAfterRestart.json().publishedRevision).toBe(customizationAfterRestart.publishedRevision);
     const customizationMediaPaths = [
       customizationAfterRestart.published.brandIdentity.logoPath,
       customizationAfterRestart.published.brandIdentity.iconPath,
@@ -479,5 +485,11 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     for (const mediaPath of [...productImagePaths, ...customizationMediaPaths]) {
       expect((await fs.stat(resolveUploadPath(mediaPath.startsWith('/') ? mediaPath.slice(1) : mediaPath))).size).toBeGreaterThan(0);
     }
+    await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
+    await expect(page.locator('.site-header .brand-name')).toHaveText('سوق الاختبار المرئي');
+    await expect(page.getByRole('heading', { name: 'واجهة السوق الحقيقية' })).toBeVisible();
+    await page.getByRole('button', { name: 'الوسيط التالي' }).click();
+    await expect(page.locator('.custom-home-hero video')).toHaveAttribute('src', new RegExp('/uploads/storefront/.+\\.mp4$'));
+    await page.screenshot({ path: path.join(screenshots, 'marketplace-customization-after-server-restart.png'), fullPage: true });
   }, 120_000);
 });

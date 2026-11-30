@@ -22,8 +22,8 @@ M04 builds on the existing `users`/session/role model, `stores` lifecycle, `prod
 - `npm run build`: passed for web and server; Vite emitted the chunk-size advisory only.
 - `git diff --check`: passed.
 - A local targeted test attempt could not run because `MYSQL_DATABASE_URL` was not configured; it was explicitly not counted as a test pass.
-- GitHub Actions run [46496808288](https://github.com/aalmkhlafi77-sudo/Marketplace/actions/runs/46496808288) passed on both MariaDB 10.5 and 10.11 at `da5a5a0`: schema migrations and checks, full integration suite (including M04 ownership and application restart persistence), browser acceptance suite, build, and Hostinger-mode smoke checks.
-- An additional CI migration-upgrade scenario has now been added to first apply legacy migrations 0000–0003, seed an existing category row, apply M04 migration 0004, and verify the existing row and new schema remain. This new scenario is **pending a fresh GitHub Actions run**; do not treat it as verified yet.
+- GitHub Actions run [46497763235](https://github.com/aalmkhlafi77-sudo/Marketplace/actions/runs/46497763235) passed on both MariaDB 10.5 and 10.11 at `09d21f4`: the legacy-data migration upgrade (0000–0003 plus existing row through 0004), migration rerun/schema checks, full integration suite (including M04 ownership and application restart persistence), browser acceptance suite, build, compiled migration/server smoke checks, and Hostinger-mode smoke checks.
+- Earlier CI run [46496808288](https://github.com/aalmkhlafi77-sudo/Marketplace/actions/runs/46496808288) also passed before the migration-upgrade-specific CI step was added.
 - Local MariaDB/Docker executables are not available. M04-specific seller UI has compilation coverage but no dedicated real-browser acceptance flow yet.
 
 ## Deferred boundaries

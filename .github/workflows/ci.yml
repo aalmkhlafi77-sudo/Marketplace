@@ -55,7 +55,9 @@ jobs:
           }
           NODE
       - run: npm audit
-      - name: Apply MySQL/MariaDB migrations to a fresh service database
+      - name: Upgrade a legacy 0000–0003 database containing existing data through M04
+        run: npx tsx scripts/test-m04-upgrade.ts
+      - name: Apply MySQL/MariaDB migrations to the service database
         run: npm run db:mysql:migrate
       - name: Re-run migrations and verify InnoDB, charset, and foreign keys
         run: |

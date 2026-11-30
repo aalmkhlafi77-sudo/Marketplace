@@ -1,0 +1,63 @@
+import { mkdtemp, mkdir, readFile, rm, writeFile, copyFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { createPool, runMigrations } from '../src/server/db.js';
+
+const databaseUrl = process.env.MYSQL_DATABASE_URL;
+if (!databaseUrl) throw new Error('MYSQL_DATABASE_URL must be explicitly set for M04 migration-upgrade acceptance');
+const migrationUrl: string = databaseUrl;
+
+async function main() {
+  const root = path.resolve('drizzle/mysql');
+  const legacyFolder = await mkdtemp(path.join(os.tmpdir(), 'marketplace-m04-legacy-'));
+  const legacyMeta = path.join(legacyFolder, 'meta');
+  await mkdir(legacyMeta, { recursive: true });
+  try {
+    const journalPath = path.join(root, 'meta/_journal.json');
+    const journal = JSON.parse(await readFile(journalPath, 'utf8')) as { entries: Array<{ tag: string }> };
+    const legacyEntries = journal.entries.filter((entry) => Number(entry.tag.slice(0, 4)) <= 3);
+    if (legacyEntries.length !== 4) throw new Error(`expected legacy migrations 0000–0003; found ${legacyEntries.length}`);
+    for (const entry of legacyEntries) await copyFile(path.join(root, `${entry.tag}.sql`), path.join(legacyFolder, `${entry.tag}.sql`));
+    await writeFile(path.join(legacyMeta, '_journal.json'), JSON.stringify({ ...journal, entries: legacyEntries }, null, 2));
+
+    // Build the prior released schema, seed a real row, then apply current 0004 against it.
+    await runMigrations(migrationUrl, legacyFolder);
+    const pool = createPool(migrationUrl, 1);
+    const id = randomUUID();
+    const slug = `m04-upgrade-${id.slice(0, 8)}`;
+    try {
+      await pool.execute('INSERT INTO categories (id, name, slug, position) VALUES (?, ?, ?, ?)', [id, 'بيانات قائمة قبل ترقية M04', slug, 17]);
+    } finally {
+      await pool.end();
+    }
+
+    await runMigrations(migrationUrl, root);
+    const verifyPool = createPool(migrationUrl, 1);
+    try {
+      const [rows] = await verifyPool.execute('SELECT name, slug, position FROM categories WHERE id = ?', [id]);
+      const retained = (rows as Array<{ name: string; slug: string; position: number }>)[0];
+      if (!retained || retained.name !== 'بيانات قائمة قبل ترقية M04' || retained.slug !== slug || Number(retained.position) !== 17) {
+        throw new Error('M04 migration did not preserve the pre-existing category row');
+      }
+      const [columns] = await verifyPool.query("SHOW COLUMNS FROM stores LIKE 'logo_path'");
+      if ((columns as unknown[]).length !== 1) throw new Error('store media column missing after M04 migration');
+      const [events] = await verifyPool.query("SHOW TABLES LIKE 'inquiry_events'");
+      if ((events as unknown[]).length !== 1) throw new Error('inquiry_events table missing after M04 migration');
+      console.log(`[mariadb:m04-upgrade] upgraded 0000–0003 to 0004 and retained category ${slug}`);
+      if (process.env.GITHUB_STEP_SUMMARY) {
+        const { appendFile } = await import('node:fs/promises');
+        await appendFile(process.env.GITHUB_STEP_SUMMARY, `## M04 migration upgrade acceptance\n\nApplied migrations 0000–0003, seeded existing category \`${slug}\`, upgraded through 0004, and verified the original row plus new media/inquiry schema.\n`);
+      }
+    } finally {
+      await verifyPool.end();
+    }
+  } finally {
+    await rm(legacyFolder, { recursive: true, force: true });
+  }
+}
+
+void main().catch((error: unknown) => {
+  console.error('[mariadb:m04-upgrade] verification failed', error instanceof Error ? error.message : 'unknown error');
+  process.exitCode = 1;
+});

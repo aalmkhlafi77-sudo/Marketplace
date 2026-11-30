@@ -49,7 +49,7 @@ export default function VendorRegister({ onLogin }: { onLogin: (user: User) => v
         contactChannels: channelValue.trim() ? [{ type: channelType, value: channelValue.trim() }] : [],
       });
       onLogin(result.user);
-      navigate('/account');
+      navigate('/seller');
     } catch (cause) {
       setError(cause instanceof RequestError ? cause.message : 'تعذر إرسال طلب التسجيل. حاول مرة أخرى.');
     } finally {

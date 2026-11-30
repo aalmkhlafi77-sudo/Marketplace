@@ -2,15 +2,15 @@ import { createHash, randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { FastifyInstance } from 'fastify';
-import { asc, eq, and, inArray } from 'drizzle-orm';
+import { asc, desc, eq, and, inArray, or, count } from 'drizzle-orm';
 import { z } from 'zod';
 import {
-  categories,
-  cities,
   productImages,
   products,
   stores,
   variants,
+  productAttributeValues,
+  variantAttributeValues,
 } from '../../../db/schema.mysql.js';
 import { badRequest, conflict, notFound } from '../../../shared/errors.js';
 import { parse } from '../../../shared/validate.js';
@@ -18,6 +18,7 @@ import { auditIp, writeAudit } from '../../../server/audit.js';
 import { requireRole } from '../../../server/auth.js';
 import { isUniqueViolation } from '../../../server/mysql-errors.js';
 import { insertAndFetch, updateAndFetch } from '../../../server/mysql-queries.js';
+import { containsLike } from '../../../server/mysql-search.js';
 import { resolveUploadPath, uploadKey } from '../../../server/uploads.js';
 import { getProfile } from '../../core/profile-read.js';
 import {
@@ -26,6 +27,7 @@ import {
   assertVariantStock,
   type AvailabilityState,
 } from '../product-rules.js';
+import { assertReferences, productInput, productValues, validateAttributes, validateAttributeCategoryScope, validateVariantAttributes } from './admin-products.js';
 
 const MAX_IMAGES_PER_PRODUCT = 8;
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
@@ -35,12 +37,14 @@ const ALLOWED_IMAGE_TYPES: Record<string, string> = {
   'image/webp': '.webp',
 };
 
+const attributeValueInput = z.object({ attributeId: z.string().uuid(), value: z.string().trim().min(1).max(500) });
 const variantInput = z.object({
   sku: z.string().min(1).max(64),
   color: z.string().min(1).max(60).nullish(),
   size: z.string().min(1).max(60).nullish(),
   priceMinor: z.number().int().min(0).max(9_000_000_000),
   stockOnHand: z.number().int().min(0).max(1_000_000_000).nullish(),
+  attributeValues: z.array(attributeValueInput).max(20).default([]),
 });
 
 const createSchema = z.object({
@@ -53,10 +57,13 @@ const createSchema = z.object({
     .optional(),
   description: z.string().max(5000).default(''),
   categoryId: z.string().uuid().nullish(),
+  brandId: z.string().uuid().nullish(),
+  unitId: z.string().uuid().nullish(),
   cityId: z.string().uuid().nullish(),
-  availabilityState: z
-    .enum(['available', 'unavailable_hidden', 'coming_soon'])
-    .default('available'),
+  productType: z.enum(['simple', 'variable']).default('simple'),
+  showPrice: z.boolean().default(true),
+  availabilityState: z.enum(['available', 'unavailable_hidden', 'coming_soon']).default('available'),
+  attributeValues: z.array(attributeValueInput).max(50).default([]),
   variants: z.array(variantInput).min(1).max(20),
 });
 
@@ -64,10 +71,12 @@ const patchSchema = z.object({
   title: z.string().min(2).max(160).optional(),
   description: z.string().max(5000).optional(),
   categoryId: z.string().uuid().nullish(),
+  brandId: z.string().uuid().nullish(),
+  unitId: z.string().uuid().nullish(),
   cityId: z.string().uuid().nullish(),
-  availabilityState: z
-    .enum(['available', 'unavailable_hidden', 'coming_soon'])
-    .optional(),
+  showPrice: z.boolean().optional(),
+  attributeValues: z.array(attributeValueInput).max(50).optional(),
+  availabilityState: z.enum(['available', 'unavailable_hidden', 'coming_soon']).optional(),
 });
 
 const variantPatchSchema = z.object({
@@ -75,6 +84,15 @@ const variantPatchSchema = z.object({
   color: z.string().min(1).max(60).nullish(),
   size: z.string().min(1).max(60).nullish(),
   stockOnHand: z.number().int().min(0).max(1_000_000_000).optional(),
+});
+const productListSchema = z.object({
+  q: z.string().trim().min(1).max(120).optional(),
+  editorialStatus: z.enum(['draft', 'pending_review', 'published', 'rejected', 'archived']).optional(),
+  availabilityState: z.enum(['available', 'unavailable_hidden', 'coming_soon']).optional(),
+  productType: z.enum(['simple', 'variable']).optional(),
+  category: z.string().uuid().optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(25),
+  offset: z.coerce.number().int().min(0).default(0),
 });
 
 function autoProductSlug(): string {
@@ -107,29 +125,6 @@ async function loadOwnProduct(
   return product;
 }
 
-async function assertReferences(
-  app: FastifyInstance,
-  categoryId?: string | null,
-  cityId?: string | null,
-): Promise<void> {
-  if (categoryId) {
-    const rows = await app.db
-      .select({ id: categories.id })
-      .from(categories)
-      .where(eq(categories.id, categoryId))
-      .limit(1);
-    if (rows.length === 0) throw badRequest('CATEGORY_NOT_FOUND', 'unknown category');
-  }
-  if (cityId) {
-    const rows = await app.db
-      .select({ id: cities.id })
-      .from(cities)
-      .where(eq(cities.id, cityId))
-      .limit(1);
-    if (rows.length === 0) throw badRequest('CITY_NOT_FOUND', 'unknown city');
-  }
-}
-
 function serializeVariant(row: typeof variants.$inferSelect) {
   return {
     id: row.id,
@@ -152,7 +147,13 @@ function serializeProduct(row: typeof products.$inferSelect) {
     slug: row.slug,
     description: row.description,
     editorialStatus: row.editorialStatus,
+    reviewNote: row.reviewNote,
+    reviewedAt: row.reviewedAt?.toISOString() ?? null,
+    productType: row.productType,
+    showPrice: row.showPrice,
     categoryId: row.categoryId,
+    brandId: row.brandId,
+    unitId: row.unitId,
     cityId: row.cityId,
     availabilityState: row.availabilityState,
     createdAt: row.createdAt.toISOString(),
@@ -193,37 +194,33 @@ export function registerVendorProductRoutes(app: FastifyInstance): void {
     const profile = await getProfile(app.db);
     if (!profile) throw conflict('PROFILE_NOT_FOUNDED', 'founding profile missing');
 
-    const input = parse(createSchema, req.body);
+    const input = productInput.parse({ ...parse(createSchema, req.body), storeId: store.id, editorialStatus: 'draft' });
     assertAvailabilityState(profile, input.availabilityState as AvailabilityState);
-    await assertReferences(app, input.categoryId, input.cityId);
-    const stockValues = input.variants.map((v) =>
-      assertVariantStock(profile, v.stockOnHand),
-    );
+    await assertReferences(app, { storeId: store.id, categoryId: input.categoryId, brandId: input.brandId, unitId: input.unitId });
+    await validateAttributes(app, input.attributeValues);
+    await validateVariantAttributes(app, input.variants);
+    await validateAttributeCategoryScope(app, input.categoryId, [...input.attributeValues, ...input.variants.flatMap((variant) => variant.attributeValues)]);
+    const stockValues = input.variants.map((v) => assertVariantStock(profile, v.stockOnHand));
+    const slug = input.slug ?? autoProductSlug();
 
     try {
       const result = await app.db.transaction(async (tx) => {
-        const [product] = await insertAndFetch(tx, products, {
-          storeId: store.id,
-          title: input.title.trim(),
-          slug: input.slug ?? autoProductSlug(),
-          description: input.description,
-          categoryId: input.categoryId ?? null,
-          cityId: input.cityId ?? null,
-          availabilityState: input.availabilityState,
-          editorialStatus: 'draft',
-        });
+        const [product] = await insertAndFetch(tx, products, productValues(input, slug));
         if (!product) throw badRequest('CREATE_FAILED', 'product insert failed');
-        const variantRows = await insertAndFetch(tx, variants,
-          input.variants.map((v, i) => ({
-            productId: product.id,
-            sku: v.sku,
-            color: v.color ?? null,
-            size: v.size ?? null,
-            priceMinor: v.priceMinor,
-            stockOnHand: stockValues[i] ?? null,
-            stockReserved: stockValues[i] === null ? null : 0,
-            position: i,
-          })));
+        const variantRows = await insertAndFetch(tx, variants, input.variants.map((v, i) => ({
+          productId: product.id,
+          sku: v.sku,
+          color: v.color ?? null,
+          size: v.size ?? null,
+          priceMinor: v.priceMinor,
+          stockOnHand: stockValues[i] ?? null,
+          stockReserved: stockValues[i] === null ? null : 0,
+          position: i,
+        })));
+        const productAttributeRows = input.attributeValues.map((value) => ({ productId: product.id, ...value }));
+        if (productAttributeRows.length) await tx.insert(productAttributeValues).values(productAttributeRows);
+        const variantValues = variantRows.flatMap((variant, index) => input.variants[index]!.attributeValues.map((value) => ({ variantId: variant.id, ...value })));
+        if (variantValues.length) await tx.insert(variantAttributeValues).values(variantValues);
         return { product, variants: variantRows };
       });
       await writeAudit(app.db, {
@@ -250,22 +247,25 @@ export function registerVendorProductRoutes(app: FastifyInstance): void {
   app.get('/vendor/products', async (req) => {
     const auth = requireRole(req, 'vendor');
     const store = await loadOwnStore(app, auth.user.id);
-    const rows = await app.db
-      .select()
-      .from(products)
-      .where(eq(products.storeId, store.id))
-      .orderBy(asc(products.createdAt));
+    const query = parse(productListSchema, req.query);
+    const conditions = [eq(products.storeId, store.id)];
+    if (query.q) conditions.push(or(containsLike(products.title, query.q), containsLike(products.slug, query.q))!);
+    if (query.editorialStatus) conditions.push(eq(products.editorialStatus, query.editorialStatus));
+    if (query.availabilityState) conditions.push(eq(products.availabilityState, query.availabilityState));
+    if (query.productType) conditions.push(eq(products.productType, query.productType));
+    if (query.category) conditions.push(eq(products.categoryId, query.category));
+    const where = and(...conditions);
+    const totals = await app.db.select({ total: count() }).from(products).where(where);
+    const rows = await app.db.select().from(products).where(where).orderBy(desc(products.updatedAt), asc(products.title)).limit(query.limit).offset(query.offset);
     const ids = rows.map((p) => p.id);
-    const variantRows = ids.length
-      ? await app.db.select().from(variants).where(inArray(variants.productId, ids))
-      : [];
+    const variantRows = ids.length ? await app.db.select().from(variants).where(inArray(variants.productId, ids)) : [];
+    const imageRows = ids.length ? await app.db.select().from(productImages).where(inArray(productImages.productId, ids)) : [];
     return {
-      products: rows.map((p) => ({
-        ...serializeProduct(p),
-        variants: variantRows
-          .filter((v) => v.productId === p.id)
-          .map(serializeVariant),
+      products: rows.map((p) => ({ ...serializeProduct(p),
+        variants: variantRows.filter((v) => v.productId === p.id).map(serializeVariant),
+        images: imageRows.filter((image) => image.productId === p.id).sort((a, b) => a.position - b.position),
       })),
+      total: totals[0]?.total ?? 0, limit: query.limit, offset: query.offset,
     };
   });
 
@@ -279,14 +279,13 @@ export function registerVendorProductRoutes(app: FastifyInstance): void {
       .from(variants)
       .where(eq(variants.productId, product.id))
       .orderBy(asc(variants.position));
-    const imageRows = await app.db
-      .select()
-      .from(productImages)
-      .where(eq(productImages.productId, product.id))
-      .orderBy(asc(productImages.position));
+    const imageRows = await app.db.select().from(productImages).where(eq(productImages.productId, product.id)).orderBy(asc(productImages.position));
+    const productAttributes = await app.db.select().from(productAttributeValues).where(eq(productAttributeValues.productId, product.id));
+    const variantAttributes = variantRows.length ? await app.db.select().from(variantAttributeValues).where(inArray(variantAttributeValues.variantId, variantRows.map((row) => row.id))) : [];
     return {
       product: serializeProduct(product),
-      variants: variantRows.map(serializeVariant),
+      variants: variantRows.map((variant) => ({ ...serializeVariant(variant), attributeValues: variantAttributes.filter((value) => value.variantId === variant.id).map(({ attributeId, value }) => ({ attributeId, value })) })),
+      attributeValues: productAttributes.map(({ attributeId, value }) => ({ attributeId, value })),
       images: imageRows,
     };
   });
@@ -298,22 +297,34 @@ export function registerVendorProductRoutes(app: FastifyInstance): void {
     const product = await loadOwnProduct(app, store.id, id);
     const profile = await getProfile(app.db);
     if (!profile) throw conflict('PROFILE_NOT_FOUNDED', 'founding profile missing');
+    if (store.status === 'disabled') throw conflict('STORE_DISABLED', 'disabled stores cannot edit products');
     const input = parse(patchSchema, req.body);
-    if (input.availabilityState) {
-      assertAvailabilityState(
-        profile,
-        input.availabilityState as AvailabilityState,
-      );
+    if (input.availabilityState) assertAvailabilityState(profile, input.availabilityState as AvailabilityState);
+    await assertReferences(app, { storeId: store.id, categoryId: input.categoryId, brandId: input.brandId, unitId: input.unitId });
+    if (input.attributeValues !== undefined) {
+      await validateAttributes(app, input.attributeValues);
+      await validateAttributeCategoryScope(app, input.categoryId !== undefined ? input.categoryId : product.categoryId, input.attributeValues);
     }
-    await assertReferences(app, input.categoryId, input.cityId);
-    const [updated] = await updateAndFetch(app.db, products, {
-      ...(input.title !== undefined ? { title: input.title.trim() } : {}),
-      ...(input.description !== undefined ? { description: input.description } : {}),
-      ...(input.categoryId !== undefined ? { categoryId: input.categoryId } : {}),
-      ...(input.cityId !== undefined ? { cityId: input.cityId } : {}),
-      ...(input.availabilityState !== undefined ? { availabilityState: input.availabilityState } : {}),
-      updatedAt: new Date(),
-    }, eq(products.id, product.id));
+    const updated = await app.db.transaction(async (tx) => {
+      const needsReview = product.editorialStatus !== 'draft' && product.editorialStatus !== 'archived';
+      await tx.update(products).set({
+        ...(input.title !== undefined ? { title: input.title.trim() } : {}),
+        ...(input.description !== undefined ? { description: input.description } : {}),
+        ...(input.categoryId !== undefined ? { categoryId: input.categoryId } : {}),
+        ...(input.brandId !== undefined ? { brandId: input.brandId } : {}),
+        ...(input.unitId !== undefined ? { unitId: input.unitId } : {}),
+        ...(input.cityId !== undefined ? { cityId: input.cityId } : {}),
+        ...(input.showPrice !== undefined ? { showPrice: input.showPrice } : {}),
+        ...(input.availabilityState !== undefined ? { availabilityState: input.availabilityState } : {}),
+        ...(needsReview ? { editorialStatus: 'draft', reviewNote: null, reviewedBy: null, reviewedAt: null } : {}),
+        updatedAt: new Date(),
+      }).where(eq(products.id, product.id));
+      if (input.attributeValues !== undefined) {
+        await tx.delete(productAttributeValues).where(eq(productAttributeValues.productId, product.id));
+        if (input.attributeValues.length) await tx.insert(productAttributeValues).values(input.attributeValues.map((value) => ({ productId: product.id, ...value })));
+      }
+      return (await tx.select().from(products).where(eq(products.id, product.id)).limit(1))[0]!;
+    });
     await writeAudit(app.db, {
       actorUserId: auth.user.id,
       action: 'product.updated',
@@ -330,14 +341,13 @@ export function registerVendorProductRoutes(app: FastifyInstance): void {
     const store = await loadOwnStore(app, auth.user.id);
     const { id } = req.params as { id: string };
     const product = await loadOwnProduct(app, store.id, id);
-    assertStoreCanPublish(store.status); // DEC-16: on_hold may publish (editorial preserved)
-    if (product.editorialStatus === 'published') {
-      throw conflict('ALREADY_PUBLISHED', 'product is already published');
-    }
-    const [updated] = await updateAndFetch(app.db, products, { editorialStatus: 'published', updatedAt: new Date() }, eq(products.id, product.id));
+    assertStoreCanPublish(store.status);
+    if (product.editorialStatus === 'published') throw conflict('ALREADY_PUBLISHED', 'product is already published');
+    if (product.editorialStatus === 'pending_review') throw conflict('ALREADY_PENDING_REVIEW', 'product is already awaiting review');
+    const [updated] = await updateAndFetch(app.db, products, { editorialStatus: 'pending_review', reviewNote: null, reviewedBy: null, reviewedAt: null, updatedAt: new Date() }, eq(products.id, product.id));
     await writeAudit(app.db, {
       actorUserId: auth.user.id,
-      action: 'product.published',
+      action: 'product.submitted_for_review',
       entity: 'product',
       entityId: product.id,
       details: { storeStatus: store.status },

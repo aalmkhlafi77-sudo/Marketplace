@@ -44,6 +44,8 @@ export function registerPublicStoreRoutes(app: FastifyInstance): void {
         name: store.name,
         slug: store.slug,
         description: store.description,
+        logoPath: store.logoPath,
+        coverPath: store.coverPath,
         status: store.status,
         city: cityName ? { name: cityName, slug: citySlug } : null,
       })),
@@ -74,6 +76,8 @@ export function registerPublicStoreRoutes(app: FastifyInstance): void {
         name: row.store.name,
         slug: row.store.slug,
         description: row.store.description,
+        logoPath: row.store.logoPath,
+        coverPath: row.store.coverPath,
         status: row.store.status,
         contactChannels: row.store.contactChannels,
         city: row.cityName

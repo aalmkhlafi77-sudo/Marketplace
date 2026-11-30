@@ -79,7 +79,7 @@ export default function Account({
             <h2 id="store-account-heading">ملف المتجر</h2>
             {storeError && <p className="error" role="alert">تعذر تحميل ملف المتجر: {storeError}</p>}
             {!store && !storeError && <p className="muted" role="status">جارٍ تحميل بيانات المتجر…</p>}
-            {store && <><p className="account-store-name">{store.name}</p><p className="muted">الحالة: <strong>{STORE_STATUS_LABELS[store.status] ?? store.status}</strong></p>{['approved', 'selling_enabled', 'on_hold'].includes(store.status) && <Link to={`/stores/${store.slug}`}>معاينة صفحة المتجر <span aria-hidden="true">←</span></Link>}<p className="form-footnote">إدارة المتجر والمنتجات من لوحة البائع ليست ضمن الحزمة الحالية.</p></>}
+            {store && <><p className="account-store-name">{store.name}</p><p className="muted">الحالة: <strong>{STORE_STATUS_LABELS[store.status] ?? store.status}</strong></p>{['approved', 'selling_enabled', 'on_hold'].includes(store.status) && <Link to={`/stores/${store.slug}`}>معاينة صفحة المتجر <span aria-hidden="true">←</span></Link>}<Link className="button button-outline" to="/seller">فتح لوحة البائع</Link></>}
           </section>
         )}
       </div>

@@ -32,7 +32,7 @@ import { assertAvailabilityState, assertStoreCanPublish, assertVariantStock, typ
 
 const id = z.string().uuid();
 const variantAttributeValueSchema = z.object({ attributeId: id, value: z.string().trim().min(1).max(500) });
-const variantSchema = z.object({
+export const variantSchema = z.object({
   id: id.optional(),
   sku: z.string().trim().min(1).max(64),
   color: z.string().trim().min(1).max(60).nullish(),
@@ -58,7 +58,7 @@ const productFields = z.object({
   variants: z.array(variantSchema).min(1).max(20),
   attributeValues: z.array(attributeValueSchema).max(50).default([]),
 });
-const productInput = productFields.superRefine((value, ctx) => {
+export const productInput = productFields.superRefine((value, ctx) => {
   if (value.productType === 'simple' && value.variants.length !== 1) {
     ctx.addIssue({ code: 'custom', path: ['variants'], message: 'Simple products require exactly one variant.' });
   }
@@ -87,7 +87,7 @@ const productInput = productFields.superRefine((value, ctx) => {
 
 // Declare patch fields explicitly instead of partialing productFields: create-schema
 // defaults must never be applied to omitted fields in a PATCH request.
-const patchInput = z.object({
+export const patchInput = z.object({
   storeId: id.optional(),
   title: z.string().trim().min(2).max(160).optional(),
   slug: z.string().trim().min(3).max(60).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).optional(),
@@ -108,7 +108,7 @@ const listQuery = z.object({
   category: id.optional(),
   brand: id.optional(),
   productType: z.enum(['simple', 'variable']).optional(),
-  editorialStatus: z.enum(['draft', 'published', 'archived']).optional(),
+  editorialStatus: z.enum(['draft', 'pending_review', 'published', 'rejected', 'archived']).optional(),
   availabilityState: z.enum(['available', 'unavailable_hidden', 'coming_soon']).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(25),
   offset: z.coerce.number().int().min(0).default(0),
@@ -149,13 +149,13 @@ function uniqueError(err: unknown): never {
   if (isUniqueViolation(err)) throw conflict('DUPLICATE_CATALOG_VALUE', 'slug or SKU already exists');
   throw err;
 }
-async function assertReferences(app: FastifyInstance, input: { storeId?: string | null; categoryId?: string | null; brandId?: string | null; unitId?: string | null }) {
+export async function assertReferences(app: FastifyInstance, input: { storeId?: string | null; categoryId?: string | null; brandId?: string | null; unitId?: string | null }) {
   if (input.storeId && !(await app.db.select({ id: stores.id }).from(stores).where(eq(stores.id, input.storeId)).limit(1))[0]) throw badRequest('STORE_NOT_FOUND', 'unknown store');
   if (input.categoryId && !(await app.db.select({ id: categories.id }).from(categories).where(eq(categories.id, input.categoryId)).limit(1))[0]) throw badRequest('CATEGORY_NOT_FOUND', 'unknown category');
   if (input.brandId && !(await app.db.select({ id: brands.id }).from(brands).where(eq(brands.id, input.brandId)).limit(1))[0]) throw badRequest('BRAND_NOT_FOUND', 'unknown brand');
   if (input.unitId && !(await app.db.select({ id: measurementUnits.id }).from(measurementUnits).where(eq(measurementUnits.id, input.unitId)).limit(1))[0]) throw badRequest('UNIT_NOT_FOUND', 'unknown unit');
 }
-async function validateAttributes(app: FastifyInstance, values: Array<{ attributeId: string; value: string }>) {
+export async function validateAttributes(app: FastifyInstance, values: Array<{ attributeId: string; value: string }>) {
   if (!values.length) return;
   const attributeIds = [...new Set(values.map((value) => value.attributeId))];
   const rows = await app.db.select().from(catalogAttributes).where(inArray(catalogAttributes.id, attributeIds));
@@ -168,7 +168,7 @@ async function validateAttributes(app: FastifyInstance, values: Array<{ attribut
     if (attribute.valueType === 'select' && !attribute.options.includes(value)) throw badRequest('INVALID_ATTRIBUTE_VALUE', `${attribute.name} must use one of its configured options`);
   }
 }
-async function validateVariantAttributes(app: FastifyInstance, variantsInput: Array<z.infer<typeof variantSchema>>) {
+export async function validateVariantAttributes(app: FastifyInstance, variantsInput: Array<z.infer<typeof variantSchema>>) {
   const values = variantsInput.flatMap((variant) => variant.attributeValues);
   await validateAttributes(app, values);
   const attributeIds = [...new Set(values.map((item) => item.attributeId))];
@@ -176,7 +176,7 @@ async function validateVariantAttributes(app: FastifyInstance, variantsInput: Ar
   const rows = await app.db.select().from(catalogAttributes).where(inArray(catalogAttributes.id, attributeIds));
   if (rows.some((attribute) => !attribute.useInVariants)) throw badRequest('ATTRIBUTE_NOT_VARIANT', 'variant dimensions must be marked for variant use');
 }
-async function validateAttributeCategoryScope(app: FastifyInstance, categoryId: string | null | undefined, values: Array<{ attributeId: string; value: string }>) {
+export async function validateAttributeCategoryScope(app: FastifyInstance, categoryId: string | null | undefined, values: Array<{ attributeId: string; value: string }>) {
   const attributeIds = [...new Set(values.map((item) => item.attributeId))];
   if (!attributeIds.length) return;
   const mappings = await app.db.select().from(categoryAttributes).where(inArray(categoryAttributes.attributeId, attributeIds));
@@ -189,7 +189,7 @@ async function validateAttributeCategoryScope(app: FastifyInstance, categoryId: 
   if (restrictedIds.some((attributeId) => !mappings.some((mapping) => mapping.attributeId === attributeId && ancestryIds.has(mapping.categoryId)))) throw badRequest('ATTRIBUTE_CATEGORY_MISMATCH', 'one or more attributes are not assigned to this product category');
 }
 
-function productValues(input: z.infer<typeof productInput>, slug: string) {
+export function productValues(input: z.infer<typeof productInput>, slug: string) {
   return {
     storeId: input.storeId,
     title: input.title,

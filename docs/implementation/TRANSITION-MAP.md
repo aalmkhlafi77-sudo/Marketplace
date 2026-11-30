@@ -6,7 +6,7 @@
 |---|---|---|---|
 | P0: جرد القرارات، ADR-001، نطاق/traceability/evidence | منفذ ووثائقه موجودة؛ اختيارات المالك/Stack محفوظة | M00 | المحافظة على القرار والوثائق؛ تحويل ترتيب الأولويات إلى هذه الخريطة. |
 | P1: Node/Fastify/PostgreSQL/Drizzle، migrations، identity/session/roles، audit، Profile lock، shell RTL | منفذ ومختبر؛ ليست لوحة إدارة مكتملة ولا تحقق بصري | M00، ثم M01/M04 | لا تغيير تقني؛ shell الحالية نقطة بدء، وليست تصميماً نهائياً. |
-| P2 Vendors/Stores/Cities/store lifecycle | API/DB أساسي مع عزل وحالات ومراجعة/تعليق؛ UI البائع/الإدارة غير مكتملة | M04؛ ربط القنوات M03؛ عرض عام M01 | إعادة استخدام routes/schema، لا بناء متجر/هوية موازية. |
+| P2 Vendors/Stores/Cities/store lifecycle | APIs/UI التشغيلية للبائع والإدارة موجودة في worktree الجاري؛ اختبارات MariaDB/browser وreview لم تكتمل | M04؛ ربط القنوات M03؛ عرض عام M01 | إعادة استخدام routes/schema، لا بناء متجر/هوية موازية. أدلة الحالة الحالية: [`M04-CURRENT-EVIDENCE.md`](M04-CURRENT-EVIDENCE.md). |
 | P2 Catalog: Product/Variant/Category tree/Image upload | API/DB للمنتجات والمتغيرات والكتالوج؛ نشر/أرشفة وصور/فلاتر موجودة جزئياً وفق scope الحالي. لا brand/attributes/taxonomy/units أو admin product manager مكتمل؛ product lifecycle أساساً Vendor-owned | M02؛ العرض M01؛ inquiry M03 | فحص فجوة schema/واجهة أولاً عند تكليف M02؛ لا اعتبار الموجود دعمًا لSimple/Variable كامل. |
 | P2 Browse/Product/Store/Inquiry | REST/list/detail/filter + React صفحات أساسية ورابط استفسار؛ ليست الهوية/الواجهة الاحترافية المطلوبة بعد ولا فحصاً بصرياً | M01 ثم M03 | حفظ endpoints والواجهات كمادة أولية؛ إكمال UI فقط بتكليف M01/M03. |
 | P2 Inventory adjustment/restock DEC-15 | API أدمن + أدلة وتزامن، مشروط بوضع الكمية | M09 (محرك مخزون مؤجل) | محفوظ ومغلق عن مسار Direct Contact؛ لا restock من inquiry/refund/failure. |
@@ -20,7 +20,7 @@
 | M01 visual identity and public shell | لا هوية نهائية مختارة، لا شعار نهائي | M01 | بداية التنفيذ بعد تكليف مستقل. |
 | M02 admin-led catalog | مفقود وظيفياً في الواجهة | M02 | يبدأ بعد M01، بتدقيق catalog schema. |
 | M03 direct contact-first | profile supports DirectContact at founding; backend quote/order explicitly rejects it; inquiry context exists, but polish/phone/WhatsApp UX incomplete | M03 | يعمل على fresh isolated profile only; no mutation of any existing founded profile. |
-| M04 seller experience | lifecycle backend موجود؛ لوحة البائع غير مكتملة | M04 | إعادة استخدام الهوية والمتجر والمنتجات، إكمال UI بالتكليف. |
+| M04 seller experience | لوحة البائع ومراجعة المنتجات وإدارة المتاجر أضيفت؛ backend integration/CI والتأكد من قبول DB ما زالا غير مثبتين | M04 | إعادة استخدام الهوية والمتجر والمنتجات؛ لا إعلان إنجاز قبل اختبارات MariaDB 10.5/10.11 وCI. |
 | M05 customization | research/design history موجودة، no engine | M05 | لا editor ضمن M00. |
 | M06 mode switch/availability | تعارض جوهري مع fixed founding axes in v4/workorder/DECISIONS | M06 — **owner decision required** | لا تعديل؛ انظر `TECHNICAL-READINESS.md`. |
 | M07 messaging | غير منفذ | M07 | boundaries future-only. |

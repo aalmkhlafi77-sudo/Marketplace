@@ -213,6 +213,9 @@ export const products = mysqlTable(
     slug: varchar('slug', { length: 191 }).notNull().unique(),
     description: text('description').notNull().default(''),
     editorialStatus: text('editorial_status').notNull().default('draft'),
+    reviewNote: text('review_note'),
+    reviewedBy: varchar('reviewed_by', { length: 36 }).references(() => users.id, { onDelete: 'set null' }),
+    reviewedAt: datetime('reviewed_at', { mode: 'date', fsp: 3 }),
     productType: text('product_type').notNull().default('simple'),
     showPrice: boolean('show_price').notNull().default(true),
     categoryId: varchar('category_id', { length: 36 }).references(() => categories.id, {
@@ -232,7 +235,7 @@ export const products = mysqlTable(
   (t) => ({
     editorialChk: check(
       'products_editorial_chk',
-      sql`${t.editorialStatus} in ('draft', 'published', 'archived')`,
+      sql`${t.editorialStatus} in ('draft', 'pending_review', 'published', 'rejected', 'archived')`,
     ),
     productTypeChk: check('products_type_chk', sql`${t.productType} in ('simple', 'variable')`),
     availabilityChk: check(
@@ -384,6 +387,8 @@ export const stores = mysqlTable(
     name: text('name').notNull(),
     slug: varchar('slug', { length: 191 }).notNull().unique(),
     description: text('description').notNull().default(''),
+    logoPath: text('logo_path'),
+    coverPath: text('cover_path'),
     status: text('status').notNull().default('registered'),
     cityId: varchar('city_id', { length: 36 }).references(() => cities.id, {
       onDelete: 'set null',
@@ -411,6 +416,25 @@ export const stores = mysqlTable(
       sql`${t.status} in ('registered', 'pending_review', 'approved', 'selling_enabled', 'on_hold', 'disabled')`,
     ),
     slugChk: check('stores_slug_chk', sql`length(${t.slug}) between 3 and 60`),
+  }),
+);
+
+/** Aggregate-only customer contact-start events; never records message contents or customer identity. */
+export const inquiryEvents = mysqlTable(
+  'inquiry_events',
+  {
+    id: varchar('id', { length: 36 }).primaryKey().$defaultFn(() => randomUUID()),
+    storeId: varchar('store_id', { length: 36 }).notNull().references(() => stores.id, { onDelete: 'cascade' }),
+    productId: varchar('product_id', { length: 36 }).notNull().references(() => products.id, { onDelete: 'cascade' }),
+    variantId: varchar('variant_id', { length: 36 }).references(() => variants.id, { onDelete: 'set null' }),
+    channelType: varchar('channel_type', { length: 24 }).notNull(),
+    eventType: varchar('event_type', { length: 32 }).notNull().default('contact_started'),
+    createdAt: datetime('created_at', { mode: 'date', fsp: 3 }).notNull().default(sql`CURRENT_TIMESTAMP(3)`),
+  },
+  (t) => ({
+    storeDateIdx: index('inquiry_events_store_date_idx').on(t.storeId, t.createdAt),
+    productDateIdx: index('inquiry_events_product_date_idx').on(t.productId, t.createdAt),
+    eventTypeChk: check('inquiry_events_event_type_chk', sql`${t.eventType} = 'contact_started'`),
   }),
 );
 

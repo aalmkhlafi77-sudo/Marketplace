@@ -323,7 +323,7 @@ export function registerBrowseRoutes(app: FastifyInstance): void {
             : null,
         inquiry: {
           channels: r.storeChannels,
-          context: { productTitle: r.product.title, productSlug: r.product.slug, storeName: r.storeName },
+          context: { productId: r.product.id, productTitle: r.product.title, productSlug: r.product.slug, storeName: r.storeName },
         },
       };
     });
@@ -407,6 +407,7 @@ export function registerBrowseRoutes(app: FastifyInstance): void {
     }
     return {
       product: {
+        id: row.product.id,
         slug: row.product.slug,
         title: row.product.title,
         description: row.product.description,
@@ -447,6 +448,7 @@ export function registerBrowseRoutes(app: FastifyInstance): void {
       inquiry: {
         channels: row.store.contactChannels,
         context: {
+          productId: row.product.id,
           productTitle: row.product.title,
           productSlug: row.product.slug,
           storeName: row.store.name,

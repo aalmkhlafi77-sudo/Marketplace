@@ -12,6 +12,7 @@ import AdminProducts from './pages/AdminProducts';
 import AdminCatalogResources from './pages/AdminCatalogResources';
 import AdminVendors from './pages/AdminVendors';
 import AdminCustomization from './pages/AdminCustomization';
+import AdminProductReviews from './pages/AdminProductReviews';
 import Login from './pages/Login';
 import ProductPage from './pages/ProductPage';
 import Register from './pages/Register';
@@ -20,6 +21,7 @@ import Setup from './pages/Setup';
 import { useCustomization } from './contexts/CustomizationContext';
 import StorePage from './pages/StorePage';
 import Stores from './pages/Stores';
+import SellerDashboard from './pages/SellerDashboard';
 
 export interface User {
   id: string;
@@ -60,6 +62,7 @@ function AdminPages() {
   if (pathname === '/admin/attributes') return <AdminCatalogResources key={pathname} kind="attributes" />;
   if (pathname === '/admin/units') return <AdminCatalogResources key={pathname} kind="units" />;
   if (pathname === '/admin/vendors') return <AdminVendors />;
+  if (pathname === '/admin/product-reviews') return <AdminProductReviews />;
   if (pathname === '/admin/customization') return <AdminCustomization />;
   return <AdminHome />;
 }
@@ -85,6 +88,7 @@ export default function App() {
       <Route path="/login" element={<Login onLogin={setUser} />} />
       <Route path="/register" element={<Register onLogin={setUser} />} />
       <Route path="/register/vendor" element={<VendorRegister onLogin={setUser} />} />
+      <Route path="/seller" element={loading ? <section className="site-container page-content" role="status">جارٍ التحقق من حساب البائع…</section> : user?.role === 'vendor' ? <SellerDashboard user={user} onLogout={() => setUser(null)} /> : !user ? <Navigate to="/login?next=%2Fseller" replace /> : <section className="site-container page-content state-panel state-error"><h1>هذه المساحة للبائعين</h1><p>سجّل الدخول بحساب بائع لإدارة متجرك.</p><Link className="button" to="/account">العودة إلى حسابي</Link></section>} />
       <Route path="/admin/*" element={<AdminGate user={user} loading={loading} authUnavailable={authUnavailable} onRetry={retrySessionCheck} onLogout={() => setUser(null)}><AdminPages /></AdminGate>} />
       <Route
         path="/account"

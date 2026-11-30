@@ -14,6 +14,8 @@ interface PublicStore {
   name: string;
   slug: string;
   description: string | null;
+  logoPath: string | null;
+  coverPath: string | null;
   status: string;
   city: { name: string; slug: string } | null;
 }
@@ -107,7 +109,7 @@ export default function Stores() {
       {!loading && !error && <div className="store-directory-grid">
         {stores.map((store) => (
           <article className="store-directory-card" key={store.id}>
-            <span className="store-initial" aria-hidden="true">{store.name.slice(0, 1)}</span>
+            {store.logoPath ? <img className="store-initial" style={{ objectFit: 'cover' }} src={`/${store.logoPath}`} alt={`شعار ${store.name}`} /> : <span className="store-initial" aria-hidden="true">{store.name.slice(0, 1)}</span>}
             <div className="store-directory-copy">
               <div className="store-directory-title"><h2><Link to={`/stores/${store.slug}`}>{store.name}</Link></h2><span className={`badge${store.status === 'selling_enabled' ? ' ok' : ' warn'}`}>{STATUS_LABELS[store.status] ?? 'متجر'}</span></div>
               {store.city && <span className="muted small">{store.city.name}</span>}

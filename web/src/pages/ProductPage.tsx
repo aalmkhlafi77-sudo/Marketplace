@@ -15,6 +15,7 @@ import { useWhatsAppTemplate } from '../contexts/CustomizationContext';
 
 interface Detail {
   product: {
+    id: string;
     slug: string;
     title: string;
     description: string | null;
@@ -101,6 +102,8 @@ export default function ProductPage() {
   const activeSize = variant?.size ?? variant?.attributeValues.find((item) => item.slug === 'size')?.value ?? selectedSize;
   const variantDescription = [activeColor, activeSize, ...(variant?.attributeValues ?? []).filter((item) => !(item.slug === 'color' && variant?.color) && !(item.slug === 'size' && variant?.size) && item.slug !== 'color' && item.slug !== 'size').map((item) => `${item.name}: ${item.value}`)].filter(Boolean).join(' · ');
   const variantContext: InquiryContext = {
+    productId: product.id,
+    variantId: variant?.id,
     productTitle: product.title,
     productSlug: product.slug,
     storeName: store.name,

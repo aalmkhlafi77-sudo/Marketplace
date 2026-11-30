@@ -12,12 +12,13 @@ const CATALOG_AREAS = [
 ];
 const OPERATIONS_AREAS = [
   { label: 'البائعون والمتاجر', path: '/admin/vendors', icon: 'stores' },
+  { label: 'مراجعة المنتجات', path: '/admin/product-reviews', icon: 'review' },
 ];
 const FUTURE_AREAS = [
   { label: 'الإعدادات', icon: 'settings' },
 ];
 
-type AdminIconName = 'overview' | 'products' | 'categories' | 'brand' | 'attributes' | 'units' | 'stores' | 'settings';
+type AdminIconName = 'overview' | 'products' | 'categories' | 'brand' | 'attributes' | 'units' | 'stores' | 'review' | 'settings';
 const ADMIN_ICON_PATHS: Record<AdminIconName, string> = {
   overview: 'M3 10.5 12 3l9 7.5M5.5 9v11h13V9M9 20v-6h6v6',
   products: 'M4 7.5 12 3l8 4.5v9L12 21l-8-4.5zM4 7.5l8 4.5m8-4.5-8 4.5m0 0V21m-4-10.5v4m8-4v4',
@@ -26,6 +27,7 @@ const ADMIN_ICON_PATHS: Record<AdminIconName, string> = {
   attributes: 'M5 4h14v16H5zM8 8h8M8 12h8M8 16h5',
   units: 'M4 19V5m0 14h16M8 16v-3m4 3V8m4 8v-5m4 5V6',
   stores: 'M3 10 5 4h14l2 6M4 10v10h16V10M3 10h18M9 20v-6h6v6',
+  review: 'M5 3h14v18H5zM8 8h8M8 12h5m-5 4 2 2 5-5',
   settings: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM4 12l-2-1 2-4 2 1 2-2-1-2 4-2 1 2h3l1-2 4 2-1 2 2 2 2-1 2 4-2 1v3l2 1-2 4-2-1-2 2 1 2-4 2-1-2h-3l-1 2-4-2 1-2-2-2-2 1-2-4 2-1z',
 };
 

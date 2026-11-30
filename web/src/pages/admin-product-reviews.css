@@ -1,0 +1,22 @@
+.admin-product-reviews { display: grid; gap: 18px; }
+.admin-review-controls { display: grid; grid-template-columns: minmax(0,2fr) minmax(180px,1fr); gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.admin-review-controls label { display: grid; gap: 6px; font-size: .9rem; }
+.admin-review-list { display: grid; gap: 13px; }
+.admin-review-card { display: grid; grid-template-columns: 116px minmax(0,1fr); gap: 17px; padding: 18px; border: 1px solid var(--line); border-radius: 15px; background: var(--surface); }
+.admin-review-media { width: 116px; height: 116px; display: grid; place-items: center; overflow: hidden; border-radius: 12px; background: var(--surface-soft); color: var(--brand); font-size: 1.6rem; font-weight: 800; }
+.admin-review-media img { width: 100%; height: 100%; object-fit: cover; }
+.admin-review-title { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.admin-review-title h2 { margin: 0; font-size: 1.15rem; }
+.admin-review-title p { margin: 3px 0; color: var(--muted); font-size: .85rem; }
+.admin-review-main > p { margin: 8px 0; color: var(--ink-soft); }
+.admin-review-main dl { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; margin: 12px 0; }
+.admin-review-main dl div { min-width: 0; padding: 10px; border-radius: 9px; background: var(--canvas); }
+.admin-review-main dt { margin-bottom: 4px; color: var(--muted); font-size: .78rem; }
+.admin-review-main dd { margin: 0; overflow-wrap: anywhere; font-size: .88rem; }
+.admin-review-rejection { padding: 10px; border-inline-start: 4px solid var(--danger); background: var(--danger-soft); }
+.admin-review-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.admin-review-actions .button { min-height: 38px; padding: 7px 13px; }
+.admin-product-reviews .seller-status-badge { display: inline-flex; border-radius: 999px; padding: 6px 10px; color: var(--ink-soft); background: var(--surface-soft); font-size: .82rem; }
+.admin-product-reviews .product-pending_review { color: #765411; background: #fff9e8; }
+.admin-product-reviews .product-rejected { color: #973b36; background: #fff4f3; }
+@media (max-width: 760px) { .admin-review-controls { grid-template-columns: 1fr; } .admin-review-card { grid-template-columns: 76px minmax(0,1fr); gap: 10px; padding: 12px; } .admin-review-media { width: 76px; height: 76px; } .admin-review-title { flex-direction: column; } .admin-review-main dl { grid-template-columns: 1fr; } }

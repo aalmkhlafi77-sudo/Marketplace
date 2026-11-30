@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { and, asc, count, eq } from 'drizzle-orm';
+import { and, asc, count, eq, or } from 'drizzle-orm';
 import { z } from 'zod';
 import { cities, products, stores, users } from '../../../db/schema.mysql.js';
 import { badRequest, conflict, notFound } from '../../../shared/errors.js';
@@ -9,8 +9,15 @@ import { hashPassword, requireRole } from '../../../server/auth.js';
 import { isUniqueViolation } from '../../../server/mysql-errors.js';
 import { optionalPhoneValueSchema, optionalWhatsappValueSchema } from '../contact-channels.js';
 import { insertAndFetch, updateAndFetch } from '../../../server/mysql-queries.js';
+import { containsLike } from '../../../server/mysql-search.js';
 
 const slugSchema = z.string().trim().min(3).max(60).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+const vendorListQuery = z.object({
+  q: z.string().trim().min(1).max(120).optional(), cityId: z.string().uuid().optional(),
+  storeStatus: z.enum(['registered', 'pending_review', 'approved', 'selling_enabled', 'on_hold', 'disabled']).optional(),
+  vendorStatus: z.enum(['active', 'disabled']).optional(), limit: z.coerce.number().int().min(1).max(100).default(100),
+  offset: z.coerce.number().int().min(0).default(0),
+});
 const createSchema = z.object({
   email: z.string().trim().email().max(254),
   password: z.string().min(10).max(200),
@@ -48,6 +55,8 @@ function serialize(user: typeof users.$inferSelect, store: typeof stores.$inferS
       name: store.name,
       slug: store.slug,
       description: store.description,
+      logoPath: store.logoPath,
+      coverPath: store.coverPath,
       status: store.status,
       cityId: store.cityId,
       cityName,
@@ -72,13 +81,18 @@ function mergeChannels(existing: Array<{ type: string; value: string }>, email: 
 export function registerAdminVendorRoutes(app: FastifyInstance): void {
   app.get('/admin/vendors', async (req) => {
     requireRole(req, 'admin');
+    const query = parse(vendorListQuery, req.query);
+    const conditions = [eq(users.role, 'vendor')];
+    if (query.q) conditions.push(or(containsLike(users.displayName, query.q), containsLike(users.email, query.q), containsLike(stores.name, query.q), containsLike(stores.slug, query.q), containsLike(cities.name, query.q))!);
+    if (query.cityId) conditions.push(eq(stores.cityId, query.cityId));
+    if (query.storeStatus) conditions.push(eq(stores.status, query.storeStatus));
+    if (query.vendorStatus) conditions.push(eq(users.status, query.vendorStatus));
+    const where = and(...conditions);
+    const totals = await app.db.select({ total: count() }).from(users).innerJoin(stores, eq(stores.ownerUserId, users.id)).leftJoin(cities, eq(stores.cityId, cities.id)).where(where);
     const rows = await app.db.select({ user: users, store: stores, cityName: cities.name })
-      .from(users)
-      .innerJoin(stores, eq(stores.ownerUserId, users.id))
-      .leftJoin(cities, eq(stores.cityId, cities.id))
-      .where(eq(users.role, 'vendor'))
-      .orderBy(asc(users.displayName), asc(users.email));
-    return { vendors: rows.map(({ user, store, cityName }) => serialize(user, store, cityName)) };
+      .from(users).innerJoin(stores, eq(stores.ownerUserId, users.id)).leftJoin(cities, eq(stores.cityId, cities.id))
+      .where(where).orderBy(asc(users.displayName), asc(users.email)).limit(query.limit).offset(query.offset);
+    return { vendors: rows.map(({ user, store, cityName }) => serialize(user, store, cityName)), total: totals[0]?.total ?? 0, limit: query.limit, offset: query.offset };
   });
 
   app.post('/admin/vendors', async (req, reply) => {

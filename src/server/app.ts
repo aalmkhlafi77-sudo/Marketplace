@@ -10,6 +10,8 @@ import { registerAuthRoutes } from '../modules/core/routes/auth.js';
 import { registerProfileRoutes } from '../modules/core/routes/profile.js';
 import { registerSetupRoutes } from '../modules/core/routes/setup.js';
 import { registerVendorRoutes } from '../modules/vendors/routes/vendor.js';
+import { registerVendorMediaRoutes } from '../modules/vendors/routes/vendor-media.js';
+import { registerInquiryRoutes } from '../modules/vendors/routes/inquiries.js';
 import { registerAdminStoreRoutes } from '../modules/vendors/routes/admin-stores.js';
 import { registerAdminVendorRoutes } from '../modules/vendors/routes/admin-vendors.js';
 import { registerPublicStoreRoutes } from '../modules/vendors/routes/public-stores.js';
@@ -17,6 +19,7 @@ import { registerVendorProductRoutes } from '../modules/catalog/routes/vendor-pr
 import { registerAdminCatalogRoutes } from '../modules/catalog/routes/admin-catalog.js';
 import { registerAdminMetadataRoutes } from '../modules/catalog/routes/admin-metadata.js';
 import { registerAdminProductRoutes } from '../modules/catalog/routes/admin-products.js';
+import { registerAdminProductReviewRoutes } from '../modules/catalog/routes/admin-product-reviews.js';
 import { registerPublicCatalogRoutes } from '../modules/catalog/routes/public-catalog.js';
 import { registerBrowseRoutes } from '../modules/catalog/routes/browse.js';
 import { registerLedgerRoutes } from '../modules/finance/routes/admin-ledger.js';
@@ -173,6 +176,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       registerAuthRoutes(api);
       registerProfileRoutes(api);
       registerVendorRoutes(api);
+      registerVendorMediaRoutes(api);
+      registerInquiryRoutes(api);
       registerAdminStoreRoutes(api);
       registerAdminVendorRoutes(api);
       registerPublicStoreRoutes(api);
@@ -180,6 +185,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       registerAdminCatalogRoutes(api);
       registerAdminMetadataRoutes(api);
       registerAdminProductRoutes(api);
+      registerAdminProductReviewRoutes(api);
       registerPublicCatalogRoutes(api);
       registerBrowseRoutes(api);
       registerLedgerRoutes(api);

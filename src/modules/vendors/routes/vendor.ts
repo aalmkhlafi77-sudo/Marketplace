@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
-import { eq } from 'drizzle-orm';
+import { and, count, eq, gte } from 'drizzle-orm';
 import { z } from 'zod';
-import { cities, stores, users } from '../../../db/schema.mysql.js';
+import { cities, inquiryEvents, products, stores, users } from '../../../db/schema.mysql.js';
 import { badRequest, conflict, notFound } from '../../../shared/errors.js';
 import { parse } from '../../../shared/validate.js';
 import { auditIp, writeAudit } from '../../../server/audit.js';
@@ -14,6 +14,7 @@ import { canTransition } from '../store-state.js';
 import { errorChainText, isUniqueViolation } from '../../../server/mysql-errors.js';
 import { contactChannelsSchema } from '../contact-channels.js';
 import { insertAndFetch, updateAndFetch } from '../../../server/mysql-queries.js';
+import { getProfile } from '../../core/profile-read.js';
 
 const channelsSchema = contactChannelsSchema;
 
@@ -64,6 +65,8 @@ function serializeStore(row: typeof stores.$inferSelect) {
     description: row.description,
     status: row.status,
     cityId: row.cityId,
+    logoPath: row.logoPath,
+    coverPath: row.coverPath,
     contactChannels: row.contactChannels,
     holdReason: row.holdReason,
     reviewNote: row.reviewNote,
@@ -164,6 +167,36 @@ export function registerVendorRoutes(app: FastifyInstance): void {
   app.get('/vendor/store', async (req) => {
     const auth = requireRole(req, 'vendor');
     return { store: serializeStore(await loadOwnStore(app, auth.user.id)) };
+  });
+
+  app.get('/vendor/dashboard', async (req) => {
+    const auth = requireRole(req, 'vendor');
+    const store = await loadOwnStore(app, auth.user.id);
+    const productStates = await app.db.select({ status: products.editorialStatus, total: count() })
+      .from(products).where(eq(products.storeId, store.id)).groupBy(products.editorialStatus);
+    const unavailableRows = await app.db.select({ total: count() }).from(products)
+      .where(and(eq(products.storeId, store.id), eq(products.availabilityState, 'unavailable_hidden')));
+    const inquiryCounts = await app.db.select({ total: count() }).from(inquiryEvents).where(eq(inquiryEvents.storeId, store.id));
+    const recentInquiryCounts = await app.db.select({ total: count() }).from(inquiryEvents)
+      .where(and(eq(inquiryEvents.storeId, store.id), gte(inquiryEvents.createdAt, new Date(Date.now() - 30 * 24 * 60 * 60 * 1000))));
+    const byStatus = Object.fromEntries(productStates.map((row) => [row.status, row.total]));
+    const profile = await getProfile(app.db);
+    return {
+      store: serializeStore(store),
+      operatingProfile: profile ? { availabilityMode: profile.availabilityMode, currency: profile.currency } : null,
+      metrics: {
+        totalProducts: productStates.reduce((total, row) => total + row.total, 0),
+        publishedProducts: byStatus.published ?? 0,
+        unpublishedProducts: byStatus.draft ?? 0,
+        pendingReviewProducts: byStatus.pending_review ?? 0,
+        rejectedProducts: byStatus.rejected ?? 0,
+        unavailableProducts: unavailableRows[0]?.total ?? 0,
+        archivedProducts: byStatus.archived ?? 0,
+        contactStartsRecorded: inquiryCounts[0]?.total ?? 0,
+        contactStartsLast30Days: recentInquiryCounts[0]?.total ?? 0,
+      },
+      subscription: { available: false, status: null },
+    };
   });
 
   app.patch('/vendor/store', async (req) => {

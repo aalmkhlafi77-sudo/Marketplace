@@ -87,7 +87,17 @@ export default function InquiryDialog({
         <label><input type="checkbox" checked={motionEnabled && !reducedMotion} disabled={reducedMotion} onChange={(event) => setMotionEnabled(event.target.checked)} /> حركة انتقالية بسيطة{reducedMotion ? ' (موقوفة حسب إعداد الجهاز)' : ''}</label>
       </details>
       <div className="btn-row inquiry-actions">
-        {href ? <a className="button" href={href} target={href.startsWith('tel:') ? undefined : '_blank'} rel="noreferrer" onClick={() => { applyOptInEffects(); onClose(); }}>متابعة إلى {label[selectedType] ?? 'التواصل'}</a> : <p className="error" role="alert">لا توجد قناة صالحة للتواصل حالياً.</p>}
+        {href ? <a className="button" href={href} target={href.startsWith('tel:') ? undefined : '_blank'} rel="noreferrer" onClick={() => {
+          applyOptInEffects();
+          if (context.productId) {
+            void fetch('/api/inquiries/started', {
+              method: 'POST', credentials: 'same-origin', keepalive: true,
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ productId: context.productId, ...(context.variantId ? { variantId: context.variantId } : {}), channelType: selectedType }),
+            }).catch(() => undefined);
+          }
+          onClose();
+        }}>متابعة إلى {label[selectedType] ?? 'التواصل'}</a> : <p className="error" role="alert">لا توجد قناة صالحة للتواصل حالياً.</p>}
         <button type="button" className="button button-outline" onClick={onClose}>إلغاء</button>
       </div>
     </dialog>

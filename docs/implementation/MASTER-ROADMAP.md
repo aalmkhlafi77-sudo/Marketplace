@@ -2,7 +2,7 @@
 
 **خريطة تاريخية لمنتج M00–M09؛ نطاق هذه المهمة مستقل ومحدد في `DB-MIGRATION-STATUS.md`.**
 
-> التكليف الحالي يحوّل طبقة البيانات MySQL/MariaDB ضمن DB02–DB08 مع الحفاظ على وظائف M01–M03. لا يبدأ M04، ولا ينفذ deploy أو merge. لم تعد قيود خطة E01 القديمة (PostgreSQL/runtime) مرجعاً تقنياً نشطاً؛ راجع [`ADR-001-STACK.md`](ADR-001-STACK.md) و[`DB-MIGRATION-STATUS.md`](DB-MIGRATION-STATUS.md).
+> أعمال DB02–DB08 موثقة في [`DB-MIGRATION-STATUS.md`](DB-MIGRATION-STATUS.md). التكليف الحالي ينفذ M04 على عقد MySQL/MariaDB القائمة، دون merge أو نشر؛ لا تبدأ أي مرحلة لاحقة. حالة التنفيذ والأدلة وحدود التحقق في [`M04-CURRENT-EVIDENCE.md`](M04-CURRENT-EVIDENCE.md). لم تعد قيود خطة E01 القديمة (PostgreSQL/runtime) مرجعاً تقنياً نشطاً؛ راجع [`ADR-001-STACK.md`](ADR-001-STACK.md).
 
 ## مبادئ ثابتة
 

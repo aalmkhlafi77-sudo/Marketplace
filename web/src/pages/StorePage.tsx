@@ -10,6 +10,8 @@ interface StoreDetail {
     slug: string;
     name: string;
     description: string | null;
+    logoPath: string | null;
+    coverPath: string | null;
     status: string;
     contactChannels: InquiryChannel[];
     city: { name: string; slug: string } | null;
@@ -74,8 +76,8 @@ export default function StorePage() {
       <nav className="breadcrumbs" aria-label="مسار التنقل">
         <Link to="/">الرئيسية</Link><span aria-hidden="true">/</span><Link to="/products">المنتجات</Link><span aria-hidden="true">/</span><span>{store.name}</span>
       </nav>
-      <div className="store-profile">
-        <span className="store-initial store-profile-mark" aria-hidden="true">{store.name.slice(0, 1)}</span>
+      <div className="store-profile" style={store.coverPath ? { backgroundImage: `linear-gradient(90deg, rgb(255 255 255 / 92%), rgb(255 255 255 / 76%)), url('/${store.coverPath}')`, backgroundSize: 'cover', backgroundPosition: 'center' } : undefined}>
+        {store.logoPath ? <img className="store-initial store-profile-mark" style={{ objectFit: 'cover' }} src={`/${store.logoPath}`} alt={`شعار ${store.name}`} /> : <span className="store-initial store-profile-mark" aria-hidden="true">{store.name.slice(0, 1)}</span>}
         <div><span className="eyebrow">صفحة المتجر</span><h1>{store.name}</h1>
           <p className="muted">{store.city?.name ? `${store.city.name} · ` : ''}<span className="badge ok">{STATUS_LABELS[store.status] ?? store.status}</span></p>
           {store.description && <p className="store-description">{store.description}</p>}

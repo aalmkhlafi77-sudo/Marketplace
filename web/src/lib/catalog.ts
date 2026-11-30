@@ -20,7 +20,7 @@ export function formatMinor(value: number, currency: string | null): string {
 }
 
 export interface InquiryChannel { type: string; value: string }
-export interface InquiryContext { productTitle: string; productSlug: string; storeName?: string; variantLabel?: string }
+export interface InquiryContext { productTitle: string; productSlug: string; productId?: string; variantId?: string; storeName?: string; variantLabel?: string }
 
 function digitsOnly(value: string): string {
   return value.replace(/\D/g, '');

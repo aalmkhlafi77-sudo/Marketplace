@@ -5,14 +5,15 @@ import { loadConfig } from '../../src/server/config.js';
 import { createDb, createPool } from '../../src/server/db.js';
 
 export interface Harness {
-  app: FastifyInstance;
+  readonly app: FastifyInstance;
   reset: () => Promise<void>;
+  restart: () => Promise<void>;
   close: () => Promise<void>;
 }
 
 // Child-first deletes preserve real InnoDB FK enforcement (no FOREIGN_KEY_CHECKS bypass).
 const RESET_TABLES = [
-  'storefront_customization_state', 'storefront_customization_revisions',
+  'storefront_customization_state', 'storefront_customization_revisions', 'inquiry_events',
   'inbox_processed', 'order_items', 'reservations', 'payment_attempts',
   'postings', 'outbox_events', 'payment_operations', 'journals', 'accounts',
   'orders', 'product_images', 'product_attribute_values', 'variant_attribute_values', 'variants', 'products',
@@ -22,14 +23,21 @@ const RESET_TABLES = [
 
 export async function createHarness(env: NodeJS.ProcessEnv = process.env): Promise<Harness> {
   const config = loadConfig(env);
-  const pool = createPool(config.databaseUrl, 5);
-  const db = createDb(pool);
-  const app = await buildApp({ config, db, pool });
+  let pool = createPool(config.databaseUrl, 5);
+  let db = createDb(pool);
+  let app = await buildApp({ config, db, pool });
   return {
-    app,
+    get app() { return app; },
     async reset() {
       for (const table of RESET_TABLES) await db.execute(sql.raw(`DELETE FROM \`${table}\``));
       await db.execute(sql.raw('ALTER TABLE `audit_log` AUTO_INCREMENT = 1'));
+    },
+    async restart() {
+      await app.close();
+      await pool.end();
+      pool = createPool(config.databaseUrl, 5);
+      db = createDb(pool);
+      app = await buildApp({ config, db, pool });
     },
     async close() {
       await app.close();

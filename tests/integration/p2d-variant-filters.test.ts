@@ -29,6 +29,7 @@ beforeAll(async () => {
     headers: { cookie: vendor.cookie },
     payload: {
       title: 'منتج بلونين ومقاسين',
+      productType: 'variable',
       categoryId: world.categoryId,
       cityId: world.cityId,
       variants: [

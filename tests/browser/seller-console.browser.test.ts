@@ -248,7 +248,7 @@ describe('real browser seller console acceptance backed by isolated MariaDB', ()
     await expect(page.locator('.store-profile img')).toBeVisible();
     const publicCoverBackground = await page.locator('.store-profile').evaluate((element) => getComputedStyle(element).backgroundImage);
     expect(publicCoverBackground).toContain(savedStore.coverPath);
-    await expect(page.getByRole('link', { name: /M04 منتج بسيط/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'M04 منتج بسيط', exact: true })).toBeVisible();
     await assertResponsive(page, 'marketplace-seller-storefront');
   }, 90_000);
 });

@@ -112,8 +112,10 @@ describe('real browser seller console acceptance backed by isolated MariaDB', ()
     await expect(page.getByText('إدارة الاشتراكات غير متاحة بعد ضمن المحرك الحالي.')).toBeVisible();
 
     await page.getByRole('button', { name: 'إدارة بيانات المتجر' }).click();
-    await page.getByLabel('اسم المتجر', { exact: true }).fill('متجر قبول M04 بعد التعديل');
-    await page.getByLabel('وصف المتجر', { exact: true }).fill('وصف متجر محدث للاختبار الفعلي.');
+    await page.getByRole('heading', { name: 'بيانات المتجر وقنوات التواصل' }).waitFor();
+    const storeEditor = page.locator('.seller-panel').filter({ has: page.getByRole('heading', { name: 'بيانات المتجر وقنوات التواصل' }) });
+    await storeEditor.getByLabel('اسم المتجر').fill('متجر قبول M04 بعد التعديل');
+    await storeEditor.locator('textarea').fill('وصف متجر محدث للاختبار الفعلي.');
     await page.getByLabel('واتساب', { exact: true }).fill('+966509876543');
     await page.getByLabel('شعار المتجر').setInputFiles({ name: 'seller-logo.png', mimeType: 'image/png', buffer: pixels });
     await page.getByLabel('صورة الغلاف').setInputFiles({ name: 'seller-cover.png', mimeType: 'image/png', buffer: pixels });

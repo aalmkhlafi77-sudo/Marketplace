@@ -4,7 +4,7 @@ import { api } from '../api';
 import ProductCard, { PriceRange, type ProductListItem } from '../components/ProductCard';
 import HeroMedia from '../components/HeroMedia';
 import CarouselRail from '../components/CarouselRail';
-import { formatNumber } from '../lib/catalog';
+import CatalogDiscoveryBar from '../components/CatalogDiscoveryBar';
 import { categoryBrowseHref, productSearchHref } from '../lib/navigation';
 import { isSectionActive } from '../lib/customization';
 import { useCustomization, type CustomizationSection } from '../contexts/CustomizationContext';
@@ -14,18 +14,25 @@ interface Profile {
 }
 
 type CustomSection = CustomizationSection;
-function sectionLayoutClass(section: CustomSection): string { return `custom-home-block custom-home-block-${section.width ?? 'wide'}`; }
-function sectionLayoutStyle(section: CustomSection): CSSProperties { return { '--section-custom-width': `${section.customWidth ?? 1200}px` } as CSSProperties; }
+
+function sectionLayoutClass(section: CustomSection): string {
+  return `custom-home-block custom-home-block-${section.width ?? 'wide'}`;
+}
+
+function sectionLayoutStyle(section: CustomSection): CSSProperties {
+  return { '--section-custom-width': `${section.customWidth ?? 1200}px` } as CSSProperties;
+}
+
 function heroLayoutStyle(section: CustomSection): CSSProperties {
   return {
     ...sectionLayoutStyle(section),
-    '--hero-height-desktop': `${section.heightDesktop ?? 620}px`,
-    '--hero-height-tablet': `${section.heightTablet ?? 480}px`,
-    '--hero-height-mobile': `${section.heightMobile ?? 380}px`,
+    '--hero-height-desktop': `${section.heightDesktop ?? 680}px`,
+    '--hero-height-tablet': `${section.heightTablet ?? 540}px`,
+    '--hero-height-mobile': `${section.heightMobile ?? 460}px`,
     '--hero-focus-x': `${section.focalX ?? 50}%`,
     '--hero-focus-y': `${section.focalY ?? 50}%`,
-    '--hero-overlay-opacity': (section.overlayOpacity ?? 48) / 100,
-    '--hero-text-color': section.textTone === 'dark' ? '#202a25' : '#ffffff',
+    '--hero-overlay-opacity': (section.overlayOpacity ?? 46) / 100,
+    '--hero-text-color': section.textTone === 'dark' ? '#1c241f' : '#ffffff',
     '--hero-title-size': `${section.titleSize ?? 56}px`,
     '--hero-content-align': section.contentAlign ?? 'start',
     '--hero-corner-radius': section.cornerRadius ?? '0px',
@@ -41,13 +48,68 @@ interface Category {
   icon: string | null;
   imagePath: string | null;
 }
-interface PartnerStore { id: string; name: string; slug: string; description: string; status: string; city: { name: string; slug: string } | null }
 
-function AnnouncementTicker({ text, speedSeconds = '20', pauseOnHover = true, sectionClass = '', sectionStyle }: { text: string; speedSeconds?: string; pauseOnHover?: boolean; sectionClass?: string; sectionStyle?: CSSProperties }) {
-  return <section className={`${sectionClass} custom-announcement-ticker${pauseOnHover ? ' pause-on-hover' : ''}`} style={sectionStyle} aria-label="إعلان متحرك">
-    <span className="sr-only">{text}</span>
-    <div className="custom-announcement-ticker-track" aria-hidden="true" style={{ animationDuration: `${speedSeconds}s` }}><span>{text}</span><span>{text}</span></div>
-  </section>;
+interface PartnerStore {
+  id: string;
+  name: string;
+  slug: string;
+  description: string;
+  status: string;
+  city: { name: string; slug: string } | null;
+}
+
+function AnnouncementTicker({
+  text,
+  speedSeconds = '20',
+  pauseOnHover = true,
+  sectionClass = '',
+  sectionStyle,
+  dockedInHero = false,
+}: {
+  text: string;
+  speedSeconds?: string;
+  pauseOnHover?: boolean;
+  sectionClass?: string;
+  sectionStyle?: CSSProperties;
+  dockedInHero?: boolean;
+}) {
+  const cleanText = text.trim();
+  const segments = cleanText
+    .split(/\s*[•◆|]\s*/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+  const unitItems = segments.length > 0 ? segments : [cleanText];
+  const repeatCount = cleanText.length < 70 ? 6 : cleanText.length < 140 ? 4 : 3;
+  const repeatedItems = Array.from({ length: repeatCount }, () => unitItems).flat();
+
+  const renderGroup = (groupKey: string) => (
+    <div className="ticker-group" key={groupKey}>
+      {repeatedItems.map((item, index) => (
+        <span className="ticker-segment" key={`${groupKey}:${index}`}>
+          <span className="ticker-text">{item}</span>
+          <span className="ticker-sep" aria-hidden="true">◆</span>
+        </span>
+      ))}
+    </div>
+  );
+
+  return (
+    <section
+      className={`${sectionClass} custom-announcement-ticker${pauseOnHover ? ' pause-on-hover' : ''}${dockedInHero ? ' is-hero-docked' : ''}`}
+      style={sectionStyle}
+      aria-label="إعلان متحرك"
+    >
+      <span className="sr-only">{cleanText}</span>
+      <div
+        className="custom-announcement-ticker-track"
+        aria-hidden="true"
+        style={{ animationDuration: `${speedSeconds}s` }}
+      >
+        {renderGroup('g1')}
+        {renderGroup('g2')}
+      </div>
+    </section>
+  );
 }
 
 export default function Home() {
@@ -77,14 +139,16 @@ export default function Home() {
     Promise.all([
       api<{ founded: boolean; profile?: Profile }>('GET', '/api/profile'),
       api<{ categories: Category[] }>('GET', '/api/categories'),
-      api<{ items: ProductListItem[] }>('GET', '/api/products?limit=8&offset=0'),
+      api<{ items: ProductListItem[] }>('GET', '/api/products?limit=10&offset=0'),
+      api<{ stores: PartnerStore[] }>('GET', '/api/stores?limit=12&offset=0').catch(() => ({ stores: [] as PartnerStore[] })),
     ])
-      .then(([profileResult, categoryResult, productResult]) => {
+      .then(([profileResult, categoryResult, productResult, storeResult]) => {
         if (!active) return;
         setFounded(profileResult.founded);
         setProfile(profileResult.profile ?? null);
         setCategories(categoryResult.categories);
         setProducts(productResult.items);
+        setPartnerStores(storeResult.stores);
         setError(null);
       })
       .catch(() => active && setError('تعذر تحميل السوق الآن. تحقق من اتصالك ثم حاول مرة أخرى.'))
@@ -97,26 +161,34 @@ export default function Home() {
   useEffect(() => {
     let active = true;
     const sections = customization?.sections.filter((section) => section.enabled && section.type === 'product-carousel') ?? [];
-    const partnerSections = customization?.sections.filter((section) => section.enabled && section.type === 'partner-carousel') ?? [];
-    setCarouselProducts({}); setCarouselErrors({});
-    if (partnerSections.length) api<{ stores: PartnerStore[] }>('GET', '/api/stores?limit=24&offset=0').then((result) => active && setPartnerStores(result.stores)).catch(() => active && setPartnerStores([]));
-    else setPartnerStores([]);
-    if (!sections.length || !categories.length) { return () => { active = false; }; }
-    void Promise.all(sections.map(async (section) => {
-      const categorySlug = section.categoryId ? categories.find((category) => category.id === section.categoryId)?.slug : undefined;
-      if (section.categoryId && !categorySlug) return { id: section.id, items: [] as ProductListItem[], failed: false };
-      const params = new URLSearchParams({ limit: String(section.limit ?? 8), offset: '0' });
-      if (categorySlug) params.set('category', categorySlug);
-      try {
-        const result = await api<{ items: ProductListItem[] }>('GET', `/api/products?${params.toString()}`);
-        return { id: section.id, items: result.items, failed: false };
-      } catch { return { id: section.id, items: [] as ProductListItem[], failed: true }; }
-    })).then((results) => {
+    setCarouselProducts({});
+    setCarouselErrors({});
+    if (!sections.length || !categories.length) {
+      return () => {
+        active = false;
+      };
+    }
+    void Promise.all(
+      sections.map(async (section) => {
+        const categorySlug = section.categoryId ? categories.find((category) => category.id === section.categoryId)?.slug : undefined;
+        if (section.categoryId && !categorySlug) return { id: section.id, items: [] as ProductListItem[], failed: false };
+        const params = new URLSearchParams({ limit: String(section.limit ?? 10), offset: '0' });
+        if (categorySlug) params.set('category', categorySlug);
+        try {
+          const result = await api<{ items: ProductListItem[] }>('GET', `/api/products?${params.toString()}`);
+          return { id: section.id, items: result.items, failed: false };
+        } catch {
+          return { id: section.id, items: [] as ProductListItem[], failed: true };
+        }
+      }),
+    ).then((results) => {
       if (!active) return;
       setCarouselProducts(Object.fromEntries(results.map((result) => [result.id, result.items])));
       setCarouselErrors(Object.fromEntries(results.map((result) => [result.id, result.failed])));
     });
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [customization, categories, reload]);
 
   if (founded === false) return <Navigate to="/setup" replace />;
@@ -126,177 +198,532 @@ export default function Home() {
     navigate(productSearchHref(query));
   }
 
-  const stores = [...new Map(products.map((item) => [item.store.slug, item.store])).values()];
+  function scrollToContent() {
+    const target = document.getElementById('home-below-hero');
+    target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
   const rootCategories = categories.filter((category) => category.parentId === null);
   const customSections = customization?.sections.filter((section) => section.enabled && (previewMode || isSectionActive(section, clock))) ?? [];
+  const heroFeatured = products[0];
+
+  // If an announcement-ticker sits immediately before a leading hero, dock it cleanly inside the bottom edge of the hero stage
+  const leadTickerBeforeHero =
+    customSections.length >= 2 &&
+    customSections[0]?.type === 'announcement-ticker' &&
+    customSections[1]?.type === 'hero';
+  const leadingHeroIndex = customSections.findIndex((s) => s.type === 'hero');
+  const headerOverlayActive =
+    customization?.brandIdentity.headerAppearance === 'transparent' ||
+    customization?.brandIdentity.headerAppearance === 'glass';
+
+  function renderHeroSection(section: CustomSection, isLead: boolean, dockedTicker?: CustomSection) {
+    const mode = section.heroMode ?? 'split';
+    const tone = section.textTone ?? 'light';
+    return (
+      <div className={`hero-stage-cluster${isLead ? ' is-lead-hero-cluster' : ''}`} key={section.id}>
+        <section
+          className={`${sectionLayoutClass(section)} custom-home-section custom-home-hero hero-mode-${mode} hero-tone-${tone}${isLead ? ' is-lead-hero' : ''}${isLead && headerOverlayActive ? ' has-floating-header' : ''}`}
+          style={heroLayoutStyle(section)}
+        >
+          <HeroMedia
+            items={section.mediaItems ?? []}
+            legacyImage={section.image}
+            mode={mode}
+            intervalSeconds={section.intervalSeconds}
+          />
+          <div className="custom-home-copy">
+            {section.title && <h1>{section.title}</h1>}
+            {section.body && <p>{section.body}</p>}
+            {section.actionLabel && section.actionPath && (
+              <div className="custom-hero-actions">
+                <Link className="button" to={section.actionPath}>
+                  {section.actionLabel} <span aria-hidden="true">←</span>
+                </Link>
+              </div>
+            )}
+          </div>
+          {isLead && (
+            <button
+              type="button"
+              className="hero-scroll-cue"
+              aria-label="التمرير لاستكشاف الأقسام والمنتجات"
+              onClick={scrollToContent}
+            >
+              <span>اكتشف السوق</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M6 9l6 6 6-6" />
+              </svg>
+            </button>
+          )}
+        </section>
+        {dockedTicker && (
+          <AnnouncementTicker
+            text={dockedTicker.body ?? ''}
+            speedSeconds={dockedTicker.speedSeconds}
+            pauseOnHover={dockedTicker.pauseOnHover}
+            sectionClass="custom-home-block custom-home-block-full"
+            sectionStyle={sectionLayoutStyle(dockedTicker)}
+            dockedInHero
+          />
+        )}
+      </div>
+    );
+  }
+
+  function renderCategoryCard(category: Category, index: number, extraClass = '') {
+    return (
+      <article className={`category-visual-card${extraClass ? ` ${extraClass}` : ''}`} key={category.id}>
+        <Link className="category-visual-link" to={categoryBrowseHref(category.slug)}>
+          <div className="category-visual-media">
+            {category.imagePath ? (
+              <img src={`/${category.imagePath}`} alt={category.name} loading="lazy" />
+            ) : (
+              <span className="category-visual-icon" aria-hidden="true">{category.icon || category.name.slice(0, 1)}</span>
+            )}
+          </div>
+          <span className="category-visual-title">{category.name}</span>
+        </Link>
+      </article>
+    );
+  }
 
   return (
-    <div className="home-page">
-      {customSections.length === 0 && <section className="hero-section">
-        <div className="site-container hero-layout">
-          <div className="hero-copy">
-            <span className="eyebrow"><span className="eyebrow-dot" /> سوق محلي، اختيارات أوسع</span>
-            <h1>اختيارات قريبة،<br /><span>وتفاصيل تصنع الفرق.</span></h1>
-            <p>تصفّح منتجات المتاجر المحلية، اكتشف العلامات، وتواصل مع المتجر الذي يناسبك.</p>
-            {profile?.commerceMode === 'direct_contact' && (
-              <p className="hero-note">تواصل مباشر مع المتجر — دون إنشاء طلب شراء داخل المنصة.</p>
-            )}
-            <form className="hero-search" role="search" onSubmit={search}>
-              <label className="sr-only" htmlFor="home-search">ما الذي تبحث عنه؟</label>
-              <span className="hero-search-symbol" aria-hidden="true">⌕</span>
-              <input
-                id="home-search"
-                type="search"
-                placeholder="ابحث عن منتج أو علامة تجارية"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-              />
-              <button className="button" type="submit">ابدأ البحث <span aria-hidden="true">←</span></button>
-            </form>
-            <div className="hero-quick-links" aria-label="روابط سريعة">
-              <span>تصفّح سريع:</span>
-              <Link to="/products">كل المنتجات</Link>
-              <Link to="/stores">المتاجر</Link>
-              {rootCategories[0] && <Link to={categoryBrowseHref(rootCategories[0].slug)}>{rootCategories[0].name}</Link>}
-            </div>
-          </div>
-          {products[0] ? (
-            <article className="hero-feature-card" aria-label="منتج من الكتالوج">
-              <Link className="hero-feature-visual" to={`/products/${products[0].slug}`} aria-label={`عرض ${products[0].title}`}>
-                {products[0].imagePath ? <img src={`/${products[0].imagePath}`} alt={products[0].title} /> : <span className="hero-feature-placeholder" aria-hidden="true">M</span>}
-                <span className="hero-feature-chip"><span aria-hidden="true">✦</span> من الكتالوج</span>
-                <span className="hero-feature-shape" aria-hidden="true" />
-              </Link>
-              <div className="hero-feature-details">
-                <div className="hero-feature-meta"><span>{products[0].brand?.name ?? 'اختيار المتجر'}</span>{products[0].cityName && <span>{products[0].cityName}</span>}</div>
-                <h2><Link to={`/products/${products[0].slug}`}>{products[0].title}</Link></h2>
-                <div className="hero-feature-bottom"><span className="hero-feature-store">من <Link to={`/stores/${products[0].store.slug}`}>{products[0].store.name}</Link></span><PriceRange item={products[0]} /></div>
+    <div className="home-page ui-studio-storefront">
+      {customSections.length === 0 && (
+        <section className={`hero-section is-lead-hero${headerOverlayActive ? ' has-floating-header' : ''}`}>
+          <div className="site-container hero-layout">
+            <div className="hero-copy">
+              <span className="eyebrow"><span className="eyebrow-dot" /> سوق متعدد المتاجر</span>
+              <h1>
+                منتجات مختارة،
+                <br />
+                <span>وتواصل مباشر مع صُنّاعها.</span>
+              </h1>
+              <p>تصفّح تشكيلات المتاجر المحلية، قارن الألوان والمقاسات، وتواصل مباشرة مع المتجر الذي يناسب ذوقك.</p>
+              {profile?.commerceMode === 'direct_contact' && (
+                <p className="hero-note">استعراض كتالوج وتنسيق مباشر مع المتاجر المعتمدة.</p>
+              )}
+              <form className="hero-search" role="search" onSubmit={search}>
+                <label className="sr-only" htmlFor="home-search">ما الذي تبحث عنه؟</label>
+                <span className="hero-search-symbol" aria-hidden="true">⌕</span>
+                <input
+                  id="home-search"
+                  type="search"
+                  placeholder="ابحث عن منتج، خامة، أو متجر"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                />
+                <button className="button" type="submit">ابدأ البحث <span aria-hidden="true">←</span></button>
+              </form>
+              <div className="hero-quick-links" aria-label="روابط سريعة">
+                <span>تصفّح سريع:</span>
+                <Link to="/products">كل المنتجات</Link>
+                <Link to="/stores">المتاجر</Link>
+                {rootCategories.slice(0, 3).map((cat) => (
+                  <Link key={cat.id} to={categoryBrowseHref(cat.slug)}>{cat.name}</Link>
+                ))}
               </div>
-            </article>
-          ) : (
-            <div className={`hero-showcase${loading ? ' is-loading' : ''}`} aria-hidden="true">
-              <span className="showcase-halo halo-large" /><span className="showcase-halo halo-small" />
-              <div className="showcase-object"><span className="showcase-object-top" /><span className="showcase-object-face" /><span className="showcase-object-label">M</span></div>
-              <span className="showcase-caption">Marketplace <i>•</i> اكتشف ما يلهمك</span>
+            </div>
+
+            {heroFeatured ? (
+              <article className="hero-feature-card" aria-label="منتج مميز من الكتالوج">
+                <Link className="hero-feature-visual" to={`/products/${heroFeatured.slug}`} aria-label={`عرض ${heroFeatured.title}`}>
+                  {heroFeatured.imagePath ? (
+                    <img src={`/${heroFeatured.imagePath}`} alt={heroFeatured.title} />
+                  ) : (
+                    <span className="hero-feature-placeholder" aria-hidden="true">M</span>
+                  )}
+                  <span className="hero-feature-chip"><span aria-hidden="true">✦</span> مختارات الكتالوج</span>
+                </Link>
+                <div className="hero-feature-details">
+                  <div className="hero-feature-meta">
+                    <span>{heroFeatured.brand?.name ?? 'اختيار المتجر'}</span>
+                    {heroFeatured.cityName && <span>{heroFeatured.cityName}</span>}
+                  </div>
+                  <h2><Link to={`/products/${heroFeatured.slug}`}>{heroFeatured.title}</Link></h2>
+                  <div className="hero-feature-bottom">
+                    <span className="hero-feature-store">
+                      من <Link to={`/stores/${heroFeatured.store.slug}`}>{heroFeatured.store.name}</Link>
+                    </span>
+                    <PriceRange item={heroFeatured} />
+                  </div>
+                </div>
+              </article>
+            ) : (
+              <div className={`hero-showcase${loading ? ' is-loading' : ''}`} aria-hidden="true">
+                <span className="showcase-halo halo-large" />
+                <span className="showcase-halo halo-small" />
+                <div className="showcase-object">
+                  <span className="showcase-object-top" />
+                  <span className="showcase-object-face" />
+                  <span className="showcase-object-label">M</span>
+                </div>
+                <span className="showcase-caption">Marketplace <i>•</i> اكتشف ما يلهمك</span>
+              </div>
+            )}
+          </div>
+          <button
+            type="button"
+            className="hero-scroll-cue"
+            aria-label="التمرير لاستكشاف الأقسام والمنتجات"
+            onClick={scrollToContent}
+          >
+            <span>اكتشف السوق</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M6 9l6 6 6-6" />
+            </svg>
+          </button>
+        </section>
+      )}
+
+      {customSections.length > 0 ? (
+        <div className="home-content custom-home-content">
+          {leadTickerBeforeHero && renderHeroSection(customSections[1]!, true, customSections[0]!)}
+
+          <div id="home-below-hero" className="home-below-anchor" aria-hidden="true" />
+
+          {error && (
+            <div className="custom-home-block custom-home-block-wide">
+              <div className="state-panel state-error" role="alert">
+                <div><strong>تعذر تحميل محتوى السوق</strong><p className="muted">{error}</p></div>
+                <button className="button button-outline" onClick={() => setReload((value) => value + 1)}>إعادة المحاولة</button>
+              </div>
             </div>
           )}
+
+          {customSections.map((section, index) => {
+            if (leadTickerBeforeHero && (index === 0 || index === 1)) {
+              return null;
+            }
+
+            if (section.type === 'hero') {
+              return renderHeroSection(section, index === leadingHeroIndex);
+            }
+
+            if (section.type === 'promo-banner') {
+              return (
+                <section className={`${sectionLayoutClass(section)} custom-home-section custom-home-promo`} style={sectionLayoutStyle(section)} key={section.id}>
+                  <div className="custom-home-copy">
+                    {previewMode && !isSectionActive(section, clock) && (
+                      <span className="preview-campaign-status">
+                        {section.startsAt && Date.parse(section.startsAt) > clock ? 'مجدولة لوقت لاحق' : 'انتهت الحملة'}
+                      </span>
+                    )}
+                    <span className="eyebrow">حملة موسمية</span>
+                    {section.title && <h2>{section.title}</h2>}
+                    {section.body && <p>{section.body}</p>}
+                    {section.actionLabel && section.actionPath && (
+                      <Link className="button" to={section.actionPath}>
+                        {section.actionLabel} <span aria-hidden="true">←</span>
+                      </Link>
+                    )}
+                  </div>
+                  {section.image && (
+                    <div className="custom-promo-media">
+                      <img src={section.image} alt="" loading="lazy" />
+                    </div>
+                  )}
+                </section>
+              );
+            }
+
+            if (section.type === 'announcement-ticker') {
+              return (
+                <AnnouncementTicker
+                  key={section.id}
+                  text={section.body ?? ''}
+                  speedSeconds={section.speedSeconds}
+                  pauseOnHover={section.pauseOnHover}
+                  sectionClass={sectionLayoutClass(section)}
+                  sectionStyle={sectionLayoutStyle(section)}
+                />
+              );
+            }
+
+            if (section.type === 'category-grid') {
+              const selected = categories.filter((category) => section.categoryIds?.includes(category.id));
+              return (
+                <section className={`custom-home-block-content custom-home-block-${section.width ?? 'wide'} content-section`} style={sectionLayoutStyle(section)} key={section.id}>
+                  <div className="section-heading">
+                    <div>
+                      <span className="eyebrow">استكشف السوق</span>
+                      <h2>{section.title || 'تصفح حسب التصنيف'}</h2>
+                    </div>
+                    <Link to="/products">كل المنتجات <span aria-hidden="true">←</span></Link>
+                  </div>
+                  {loading ? (
+                    <div className="category-skeletons" role="status" aria-label="جارٍ تحميل التصنيفات"><span /><span /><span /><span /></div>
+                  ) : selected.length ? (
+                    <div className={`category-visual-grid count-${Math.min(selected.length, 4)}`}>
+                      {selected.map((category, idx) => renderCategoryCard(category, idx))}
+                    </div>
+                  ) : (
+                    <div className="empty-state compact-empty">
+                      <strong>لا توجد تصنيفات متاحة في هذا القسم</strong>
+                      <p>اختر تصنيفات منشورة في إعدادات القسم.</p>
+                    </div>
+                  )}
+                </section>
+              );
+            }
+
+            if (section.type === 'category-carousel') {
+              const selected = categories.filter((category) => section.categoryIds?.includes(category.id)).slice(0, section.limit ?? 12);
+              return (
+                <section className={`custom-home-block-content custom-home-block-${section.width ?? 'wide'} content-section`} style={sectionLayoutStyle(section)} key={section.id}>
+                  <div className="section-heading">
+                    <div>
+                      <span className="eyebrow">استكشف السوق</span>
+                      <h2>{section.title || 'تصنيفات مختارة'}</h2>
+                    </div>
+                    <Link to="/products">تصفح الكل <span aria-hidden="true">←</span></Link>
+                  </div>
+                  {selected.length ? (
+                    <CarouselRail
+                      label={section.title || 'تصنيفات مختارة'}
+                      itemsPerView={Number(section.itemsPerView ?? 4)}
+                      gap={Number(section.gap ?? 16)}
+                      intervalSeconds={section.intervalSeconds}
+                      autoplay={section.autoplay}
+                    >
+                      {selected.map((category, idx) => renderCategoryCard(category, idx, 'custom-carousel-item'))}
+                    </CarouselRail>
+                  ) : (
+                    <div className="empty-state compact-empty">
+                      <strong>اختر التصنيفات لعرضها في الكروسيل</strong>
+                    </div>
+                  )}
+                </section>
+              );
+            }
+
+            if (section.type === 'partner-carousel') {
+              const items = partnerStores.slice(0, section.limit ?? 12);
+              return (
+                <section className={`custom-home-block-content custom-home-block-${section.width ?? 'wide'} content-section`} style={sectionLayoutStyle(section)} key={section.id}>
+                  <div className="section-heading">
+                    <div>
+                      <span className="eyebrow">متاجر السوق</span>
+                      <h2>{section.title || 'شركاؤنا'}</h2>
+                    </div>
+                    <Link to="/stores">عرض كل المتاجر <span aria-hidden="true">←</span></Link>
+                  </div>
+                  {items.length ? (
+                    <CarouselRail
+                      label={section.title || 'متاجر السوق'}
+                      itemsPerView={Number(section.itemsPerView ?? 4)}
+                      gap={Number(section.gap ?? 16)}
+                      intervalSeconds={section.intervalSeconds}
+                      autoplay={section.autoplay}
+                    >
+                      {items.map((store) => (
+                        <Link className="store-card custom-carousel-item" key={store.id} to={`/stores/${store.slug}`}>
+                          <div className="store-card-head">
+                            <span className="store-initial" aria-hidden="true">{store.name.slice(0, 1)}</span>
+                            <div className="store-card-titles">
+                              <strong>{store.name}</strong>
+                              {store.city && <small>{store.city.name}</small>}
+                            </div>
+                          </div>
+                          <p>{store.description}</p>
+                          <span className="store-card-cta">زيارة المتجر <span aria-hidden="true">←</span></span>
+                        </Link>
+                      ))}
+                    </CarouselRail>
+                  ) : (
+                    <div className="empty-state compact-empty">ستظهر المتاجر المعتمدة هنا.</div>
+                  )}
+                </section>
+              );
+            }
+
+            if (section.type === 'banner-carousel') {
+              const slides = (section.slides ?? []).filter((slide) => slide.enabled);
+              return (
+                <section className={`custom-home-block-content custom-home-block-${section.width ?? 'wide'} content-section`} style={sectionLayoutStyle(section)} key={section.id}>
+                  <div className="section-heading">
+                    <div>
+                      <span className="eyebrow">عروض السوق</span>
+                      <h2>{section.title || 'عروض مختارة'}</h2>
+                    </div>
+                  </div>
+                  <CarouselRail
+                    label={section.title || 'عروض مختارة'}
+                    itemsPerView={Number(section.itemsPerView ?? 1)}
+                    gap={Number(section.gap ?? 16)}
+                    intervalSeconds={section.intervalSeconds}
+                    autoplay={section.autoplay}
+                  >
+                    {slides.map((slide) => (
+                      <article className="custom-home-section custom-home-promo custom-carousel-item" key={slide.id}>
+                        <div className="custom-home-copy">
+                          {slide.title && <h3>{slide.title}</h3>}
+                          {slide.body && <p>{slide.body}</p>}
+                          {slide.actionLabel && slide.actionPath && (
+                            <Link className="button button-outline" to={slide.actionPath}>{slide.actionLabel}</Link>
+                          )}
+                        </div>
+                        {slide.image && (
+                          <div className="custom-promo-media">
+                            <img src={slide.image} alt="" loading="lazy" />
+                          </div>
+                        )}
+                      </article>
+                    ))}
+                  </CarouselRail>
+                </section>
+              );
+            }
+
+            if (section.type === 'product-carousel') {
+              const items = carouselProducts[section.id];
+              return (
+                <section className={`custom-home-block-content custom-home-block-${section.width ?? 'wide'} content-section`} style={sectionLayoutStyle(section)} key={section.id}>
+                  <div className="section-heading">
+                    <div>
+                      <span className="eyebrow">من الكتالوج</span>
+                      <h2>{section.title || 'منتجات مختارة'}</h2>
+                    </div>
+                    <Link to="/products">عرض الكل <span aria-hidden="true">←</span></Link>
+                  </div>
+                  {carouselErrors[section.id] ? (
+                    <div className="state-panel state-error" role="alert">
+                      <p>تعذر تحميل منتجات هذا القسم.</p>
+                      <button className="button button-outline" onClick={() => setReload((value) => value + 1)}>إعادة المحاولة</button>
+                    </div>
+                  ) : !items ? (
+                    <div className="product-skeleton-grid" role="status" aria-label="جارٍ تحميل المنتجات"><span /><span /><span /><span /><span /></div>
+                  ) : items.length ? (
+                    <CarouselRail
+                      label={section.title || 'منتجات مختارة'}
+                      itemsPerView={Number(section.itemsPerView ?? 5)}
+                      gap={Number(section.gap ?? 16)}
+                      intervalSeconds={section.intervalSeconds}
+                      autoplay={section.autoplay}
+                    >
+                      {items.map((product) => (
+                        <div className="custom-carousel-item" key={product.slug}>
+                          <ProductCard item={product} />
+                        </div>
+                      ))}
+                    </CarouselRail>
+                  ) : (
+                    <div className="empty-state compact-empty">
+                      <strong>لا توجد منتجات متاحة في هذا القسم حالياً</strong>
+                      <p>ستظهر المنتجات المنشورة المطابقة هنا.</p>
+                    </div>
+                  )}
+                </section>
+              );
+            }
+
+            return (
+              <section className={`${sectionLayoutClass(section)} custom-home-section custom-home-text`} style={sectionLayoutStyle(section)} key={section.id}>
+                {section.title && <h2>{section.title}</h2>}
+                {section.body && <p>{section.body}</p>}
+              </section>
+            );
+          })}
+
+          <div className="custom-home-block-content custom-home-block-wide">
+            <CatalogDiscoveryBar categories={categories} showCategoryTree />
+          </div>
+
+          {products.length > 0 && (
+            <section className="custom-home-block-content custom-home-block-wide content-section" aria-labelledby="home-commercial-grid-heading">
+              <div className="section-heading">
+                <div>
+                  <span className="eyebrow">كتالوج السوق</span>
+                  <h2 id="home-commercial-grid-heading">أحدث الإصدارات المتاحة</h2>
+                </div>
+                <Link to="/products">تصفح الكل <span aria-hidden="true">←</span></Link>
+              </div>
+              <div className="product-grid">
+                {products.slice(0, 10).map((product) => (
+                  <ProductCard key={product.slug} item={product} />
+                ))}
+              </div>
+            </section>
+          )}
         </div>
-      </section>}
+      ) : (
+        <div id="home-below-hero" className="site-container home-content">
+          {error && (
+            <div className="state-panel state-error" role="alert">
+              <div><strong>تعذر تحميل محتوى السوق</strong><p className="muted">{error}</p></div>
+              <button className="button button-outline" onClick={() => setReload((value) => value + 1)}>إعادة المحاولة</button>
+            </div>
+          )}
 
-      {customSections.length > 0 ? <div className="home-content custom-home-content">
-        {error && <div className="state-panel state-error" role="alert"><div><strong>تعذر تحميل محتوى السوق</strong><p className="muted">{error}</p></div><button className="button button-outline" onClick={() => setReload((value) => value + 1)}>إعادة المحاولة</button></div>}
-        {customSections.map((section) => {
-          if (section.type === 'hero') return <section className={`${sectionLayoutClass(section)} custom-home-section custom-home-hero hero-mode-${section.heroMode ?? 'split'}`} style={heroLayoutStyle(section)} key={section.id}>
-            <HeroMedia items={section.mediaItems ?? []} legacyImage={section.image} mode={section.heroMode ?? 'split'} intervalSeconds={section.intervalSeconds} />
-            <div className="custom-home-copy">{section.title && <h1>{section.title}</h1>}{section.body && <p>{section.body}</p>}{section.actionLabel && section.actionPath && <Link className="button" to={section.actionPath}>{section.actionLabel}</Link>}</div>
-          </section>;
-          if (section.type === 'promo-banner') return <section className={`${sectionLayoutClass(section)} custom-home-section custom-home-promo`} style={sectionLayoutStyle(section)} key={section.id}>
-            {section.image && <img className="custom-home-image" src={section.image} alt="" />}
-            <div className="custom-home-copy">{previewMode && !isSectionActive(section, clock) && <span className="preview-campaign-status">{section.startsAt && Date.parse(section.startsAt) > clock ? 'مجدولة لوقت لاحق' : 'انتهت الحملة'}</span>}{section.title && <h2>{section.title}</h2>}{section.body && <p>{section.body}</p>}{section.actionLabel && section.actionPath && <Link className="button button-outline" to={section.actionPath}>{section.actionLabel}</Link>}</div>
-          </section>;
-          if (section.type === 'announcement-ticker') return <AnnouncementTicker key={section.id} text={section.body ?? ''} speedSeconds={section.speedSeconds} pauseOnHover={section.pauseOnHover} sectionClass={sectionLayoutClass(section)} sectionStyle={sectionLayoutStyle(section)} />;
-          if (section.type === 'category-grid') {
-            const selected = categories.filter((category) => section.categoryIds?.includes(category.id));
-            return <section className={`custom-home-block-content custom-home-block-${section.width ?? 'wide'} content-section`} style={sectionLayoutStyle(section)} key={section.id}><div className="section-heading"><div><span className="eyebrow">استكشف السوق</span><h2>{section.title || 'تصفح حسب التصنيف'}</h2></div></div>
-              {loading ? <div className="category-skeletons" role="status" aria-label="جارٍ تحميل التصنيفات"><span /><span /><span /><span /></div> : selected.length ? <div className={`category-chips count-${Math.min(selected.length, 4)}`}>{selected.map((category, index) => <Link className={`category-chip chip-tone-${index % 4}`} key={category.id} to={categoryBrowseHref(category.slug)}>{category.imagePath ? <img className="category-chip-image" src={`/${category.imagePath}`} alt="" loading="lazy" /> : <span className="category-chip-icon" aria-hidden="true">{category.icon || '◇'}</span>}<span className="category-chip-name">{category.name}</span><span className="chip-arrow" aria-hidden="true">↗</span></Link>)}</div> : <div className="empty-state compact-empty"><strong>لا توجد تصنيفات متاحة في هذا القسم</strong><p>اختر تصنيفات منشورة في إعدادات القسم.</p></div>}
-            </section>;
-          }
-          if (section.type === 'category-carousel') {
-            const selected = categories.filter((category) => section.categoryIds?.includes(category.id)).slice(0, section.limit ?? 12);
-            return <section className={`custom-home-block-content custom-home-block-${section.width ?? 'wide'} content-section`} style={sectionLayoutStyle(section)} key={section.id}><div className="section-heading"><div><span className="eyebrow">استكشف السوق</span><h2>{section.title || 'تصنيفات مختارة'}</h2></div></div><CarouselRail label={section.title || 'تصنيفات مختارة'} itemsPerView={Number(section.itemsPerView ?? 4)} gap={Number(section.gap ?? 16)} intervalSeconds={section.intervalSeconds} autoplay={section.autoplay}>{selected.map((category, index) => <Link className={`category-chip chip-tone-${index % 4} custom-carousel-item`} key={category.id} to={categoryBrowseHref(category.slug)}>{category.imagePath ? <img className="category-chip-image" src={`/${category.imagePath}`} alt="" loading="lazy" /> : <span className="category-chip-icon" aria-hidden="true">{category.icon || '◇'}</span>}<span className="category-chip-name">{category.name}</span></Link>)}</CarouselRail></section>;
-          }
-          if (section.type === 'partner-carousel') {
-            const items = partnerStores.slice(0, section.limit ?? 12);
-            return <section className={`custom-home-block-content custom-home-block-${section.width ?? 'wide'} content-section`} style={sectionLayoutStyle(section)} key={section.id}><div className="section-heading"><div><span className="eyebrow">متاجر السوق</span><h2>{section.title || 'شركاؤنا'}</h2></div><Link to="/stores">عرض الكل</Link></div>{items.length ? <CarouselRail label={section.title || 'متاجر السوق'} itemsPerView={Number(section.itemsPerView ?? 4)} gap={Number(section.gap ?? 16)} intervalSeconds={section.intervalSeconds} autoplay={section.autoplay}>{items.map((store) => <Link className="store-card custom-carousel-item" key={store.id} to={`/stores/${store.slug}`}><strong>{store.name}</strong><p>{store.description}</p>{store.city && <small>{store.city.name}</small>}</Link>)}</CarouselRail> : <div className="empty-state compact-empty">ستظهر المتاجر المعتمدة هنا.</div>}</section>;
-          }
-          if (section.type === 'banner-carousel') {
-            const slides = (section.slides ?? []).filter((slide) => slide.enabled);
-            return <section className={`custom-home-block-content custom-home-block-${section.width ?? 'wide'} content-section`} style={sectionLayoutStyle(section)} key={section.id}><div className="section-heading"><div><span className="eyebrow">عروض السوق</span><h2>{section.title || 'عروض مختارة'}</h2></div></div><CarouselRail label={section.title || 'عروض مختارة'} itemsPerView={Number(section.itemsPerView ?? 1)} gap={Number(section.gap ?? 16)} intervalSeconds={section.intervalSeconds} autoplay={section.autoplay}>{slides.map((slide) => <article className="custom-home-section custom-home-promo custom-carousel-item" key={slide.id}>{slide.image && <img className="custom-home-image" src={slide.image} alt="" loading="lazy" />}<div className="custom-home-copy">{slide.title && <h3>{slide.title}</h3>}{slide.body && <p>{slide.body}</p>}{slide.actionLabel && slide.actionPath && <Link className="button button-outline" to={slide.actionPath}>{slide.actionLabel}</Link>}</div></article>)}</CarouselRail></section>;
-          }
-          if (section.type === 'product-carousel') {
-            const items = carouselProducts[section.id];
-            return <section className={`custom-home-block-content custom-home-block-${section.width ?? 'wide'} content-section`} style={sectionLayoutStyle(section)} key={section.id}><div className="section-heading"><div><span className="eyebrow">من الكتالوج</span><h2>{section.title || 'منتجات مختارة'}</h2></div><Link to="/products">عرض الكل <span aria-hidden="true">←</span></Link></div>
-              {carouselErrors[section.id] ? <div className="state-panel state-error" role="alert"><p>تعذر تحميل منتجات هذا القسم.</p><button className="button button-outline" onClick={() => setReload((value) => value + 1)}>إعادة المحاولة</button></div> : !items ? <div className="product-skeleton-grid" role="status" aria-label="جارٍ تحميل المنتجات"><span /><span /><span /><span /></div> : items.length ? <CarouselRail label={section.title || 'منتجات مختارة'} itemsPerView={Number(section.itemsPerView ?? 4)} gap={Number(section.gap ?? 16)} intervalSeconds={section.intervalSeconds} autoplay={section.autoplay}>{items.map((product) => <div className="custom-carousel-item" key={product.slug}><ProductCard item={product} /></div>)}</CarouselRail> : <div className="empty-state compact-empty"><strong>لا توجد منتجات متاحة في هذا القسم حالياً</strong><p>ستظهر المنتجات المنشورة المطابقة هنا.</p></div>}
-            </section>;
-          }
-          return <section className={`${sectionLayoutClass(section)} custom-home-section custom-home-text`} style={sectionLayoutStyle(section)} key={section.id}>{section.title && <h2>{section.title}</h2>}{section.body && <p>{section.body}</p>}</section>;
-        })}
-      </div> : <div className="site-container home-content">
-        {error && (
-          <div className="state-panel state-error" role="alert">
-            <div><strong>تعذر تحميل محتوى السوق</strong><p className="muted">{error}</p></div>
-            <button className="button button-outline" onClick={() => setReload((value) => value + 1)}>إعادة المحاولة</button>
-          </div>
-        )}
-
-        <section className="content-section" aria-labelledby="categories-heading">
-          <div className="section-heading">
-            <div><span className="eyebrow">ابدأ من هنا</span><h2 id="categories-heading">تصفح حسب التصنيف</h2></div>
-            <Link to="/products">كل المنتجات <span aria-hidden="true">←</span></Link>
-          </div>
-          {loading ? (
-            <div className="category-skeletons" aria-label="جارٍ تحميل التصنيفات"><span /><span /><span /><span /></div>
-          ) : rootCategories.length ? (
-            <div className={`category-chips count-${Math.min(rootCategories.length, 4)}`}>
-              {rootCategories.slice(0, 8).map((category, index) => (
-                <Link className={`category-chip chip-tone-${index % 4}`} key={category.id} to={categoryBrowseHref(category.slug)}>
-                  <span className="chip-index">{formatNumber(index + 1, { minimumIntegerDigits: 2, useGrouping: false })}</span>
-                  {category.imagePath ? <img className="category-chip-image" src={`/${category.imagePath}`} alt="" loading="lazy" /> : <span className="category-chip-icon" aria-hidden="true">{category.icon || '◇'}</span>}
-                  <span className="category-chip-name">{category.name}</span>
-                  <span className="chip-arrow" aria-hidden="true">↗</span>
-                </Link>
-              ))}
+          <section className="content-section" aria-labelledby="categories-heading">
+            <div className="section-heading">
+              <div><span className="eyebrow">ابدأ من هنا</span><h2 id="categories-heading">تصفح حسب التصنيف</h2></div>
+              <Link to="/products">كل المنتجات <span aria-hidden="true">←</span></Link>
             </div>
-          ) : !error ? (
-            <div className="empty-state compact-empty"><strong>لا توجد تصنيفات منشورة بعد</strong><p>ستظهر التصنيفات هنا عند تجهيزها للمتسوقين.</p></div>
-          ) : null}
-        </section>
-
-        <section className="content-section" aria-labelledby="latest-heading">
-          <div className="section-heading">
-            <div><span className="eyebrow">من الكتالوج</span><h2 id="latest-heading">أحدث المنتجات</h2></div>
-            <Link to="/products">عرض الكل <span aria-hidden="true">←</span></Link>
-          </div>
-          {loading ? (
-            <div className="product-skeleton-grid" aria-label="جارٍ تحميل المنتجات"><span /><span /><span /><span /></div>
-          ) : products.length ? (
-            <div className="product-grid">
-              {products.map((product) => <ProductCard key={product.slug} item={product} />)}
-            </div>
-          ) : !error ? (
-            <div className="empty-state">
-              <span className="empty-mark" aria-hidden="true">M</span>
-              <strong>الكتالوج بانتظار أول منتج</strong>
-              <p>ستظهر المنتجات هنا عند نشر أول منتج في السوق.</p>
-              <Link className="button button-outline" to="/products">تصفح الكتالوج</Link>
-            </div>
-          ) : null}
-        </section>
-
-        {stores.length > 0 && (
-          <section className="store-discovery" aria-labelledby="stores-heading">
-            <div>
-              <span className="eyebrow">متاجر ظهرت في الكتالوج</span>
-              <h2 id="stores-heading">اكتشف المتاجر</h2>
-              <p>تعرف على المتجر وموقعه ومنتجاته المنشورة.</p>
-            </div>
-            <div className="store-links">
-              {stores.slice(0, 4).map((store) => (
-                <Link className="store-link-card" key={store.slug} to={`/stores/${store.slug}`}>
-                  <span className="store-initial" aria-hidden="true">{store.name.slice(0, 1)}</span>
-                  <span><strong>{store.name}</strong><small>عرض المتجر والمنتجات</small></span>
-                  <span className="chip-arrow" aria-hidden="true">↗</span>
-                </Link>
-              ))}
-            </div>
+            {loading ? (
+              <div className="category-skeletons" aria-label="جارٍ تحميل التصنيفات"><span /><span /><span /><span /></div>
+            ) : rootCategories.length ? (
+              <div className={`category-visual-grid count-${Math.min(rootCategories.length, 4)}`}>
+                {rootCategories.slice(0, 8).map((category, index) => renderCategoryCard(category, index))}
+              </div>
+            ) : !error ? (
+              <div className="empty-state compact-empty"><strong>لا توجد تصنيفات منشورة بعد</strong><p>ستظهر التصنيفات هنا عند تجهيزها للمتسوقين.</p></div>
+            ) : null}
           </section>
-        )}
 
-        <section className="seller-invite">
-          <div><span className="eyebrow">للمتسوقين</span><h2>ابدأ باستكشاف الكتالوج</h2><p>ابحث عن المنتجات وتواصل مع المتاجر عبر القنوات التي يعلنونها.</p></div>
-          <Link className="button button-light" to="/products">تصفح المنتجات</Link>
-        </section>
-      </div>}
+          <CatalogDiscoveryBar categories={categories} showCategoryTree={false} />
+
+          <section className="content-section" aria-labelledby="latest-heading">
+            <div className="section-heading">
+              <div><span className="eyebrow">من الكتالوج</span><h2 id="latest-heading">أحدث المنتجات</h2></div>
+              <Link to="/products">عرض الكل <span aria-hidden="true">←</span></Link>
+            </div>
+            {loading ? (
+              <div className="product-skeleton-grid" aria-label="جارٍ تحميل المنتجات"><span /><span /><span /><span /><span /></div>
+            ) : products.length ? (
+              <div className="product-grid">
+                {products.map((product) => <ProductCard key={product.slug} item={product} />)}
+              </div>
+            ) : !error ? (
+              <div className="empty-state">
+                <span className="empty-mark" aria-hidden="true">M</span>
+                <strong>الكتالوج بانتظار أول منتج</strong>
+                <p>ستظهر المنتجات هنا عند نشر أول منتج في السوق.</p>
+                <Link className="button button-outline" to="/products">تصفح الكتالوج</Link>
+              </div>
+            ) : null}
+          </section>
+
+          {partnerStores.length > 0 && (
+            <section className="store-discovery" aria-labelledby="stores-heading">
+              <div>
+                <span className="eyebrow">متاجر معتمدة في السوق</span>
+                <h2 id="stores-heading">اكتشف المتاجر</h2>
+                <p>تعرف على المتجر وموقعه ومنتجاته المنشورة وتواصل معه مباشرة.</p>
+              </div>
+              <div className="store-links">
+                {partnerStores.slice(0, 4).map((store) => (
+                  <Link className="store-link-card" key={store.slug} to={`/stores/${store.slug}`}>
+                    <span className="store-initial" aria-hidden="true">{store.name.slice(0, 1)}</span>
+                    <span><strong>{store.name}</strong><small>{store.city ? store.city.name : 'عرض المتجر والمنتجات'}</small></span>
+                    <span className="chip-arrow" aria-hidden="true">↗</span>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
+
+          <section className="seller-invite">
+            <div>
+              <span className="eyebrow">للمتسوقين والتجار</span>
+              <h2>ابدأ باستكشاف الكتالوج أو افتح متجرك</h2>
+              <p>ابحث عن المنتجات وتواصل مع المتاجر عبر القنوات التي يعلنونها.</p>
+            </div>
+            <Link className="button button-light" to="/products">تصفح المنتجات</Link>
+          </section>
+        </div>
+      )}
     </div>
   );
 }

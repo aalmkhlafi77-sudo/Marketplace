@@ -198,7 +198,7 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     const previewMenuButton = draftPreview.getByRole('button', { name: 'فتح القائمة' });
     await previewMenuButton.focus();
     await previewMenuButton.press('Enter');
-    await expect(draftPreview.getByRole('navigation', { name: 'التنقل الرئيسي' })).toBeVisible();
+    await expect(draftPreview.getByRole('navigation', { name: 'التنقل عبر الجوال' })).toBeVisible();
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await expect(draftPreview.locator('.custom-announcement-ticker-track')).toHaveCSS('animation-name', 'none');
     await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -264,13 +264,13 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     await expect(page.locator('.site-header .brand-logo')).toBeVisible();
     await expect(page.locator('.site-header')).toHaveCSS('position', 'sticky');
     await expect(page.getByRole('heading', { name: 'واجهة السوق الحقيقية' })).toBeVisible();
-    await expect(page.locator('.site-header .primary-navigation a[href="/stores"]')).toHaveCount(0);
+    await expect(page.locator('.site-header a[href="/stores"]')).toHaveCount(0);
     await expect(page.locator('.site-footer .footer-brand p')).toHaveText('سوق متنوع بخيارات تجارية مصممة لكل مجال.');
     await expect(page.getByRole('link', { name: 'اكتشف الكتالوج' })).toHaveAttribute('href', '/products');
     await expect(page.locator('.app-frame')).toHaveCSS('--brand', '#165b47');
-    await expect(page.locator('.custom-home-hero .custom-hero-media-content')).toBeVisible();
+    await expect(page.locator('.custom-home-hero .custom-hero-slide.is-active .custom-hero-media-content')).toBeVisible();
     await page.getByRole('button', { name: 'الوسيط التالي' }).click();
-    await expect(page.locator('.custom-home-hero video')).toBeVisible();
+    await expect(page.locator('.custom-home-hero .custom-hero-slide.is-active video')).toBeVisible();
     await expect(page.locator('.custom-home-hero video')).toHaveAttribute('src', /\.mp4$/);
     await page.getByRole('button', { name: 'الوسيط السابق' }).click();
     await expect(page.locator('.custom-home-hero img')).toBeVisible();
@@ -286,8 +286,9 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     await expect.poll(() => liveCategoryRail.evaluate((element) => getComputedStyle(element).getPropertyValue('--carousel-gap').trim())).toBe('20px');
     await expect(page.locator('.category-menu')).toHaveClass(/has-mega-menu/);
     await page.getByRole('button', { name: 'فتح القائمة' }).click();
-    await page.locator('.category-menu summary').click();
-    await expect(page.locator('.category-popover')).toHaveClass(/is-mega-menu/);
+    await expect(page.locator('.mobile-dropdown-drawer .mega-mobile-explorer')).toBeVisible();
+    await expect(page.locator('.mobile-dropdown-drawer a[href="/stores"]')).toHaveCount(0);
+
     await page.screenshot({ path: path.join(screenshots, 'marketplace-home-customization-mobile.png'), fullPage: true });
     const headerBg = await page.locator('.site-header').evaluate((element) => getComputedStyle(element).backgroundColor);
     expect(headerBg).toContain('0.92');
@@ -431,6 +432,7 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     await page.goto(`${baseUrl}/products?category=${encodeURIComponent(categorySlug)}&city=riyadh&brand=browser-brand&color=${encodeURIComponent('أحمر')}&color=${encodeURIComponent('أزرق')}&size=M`, { waitUntil: 'networkidle' });
     await expect(page.locator('.product-card a[href="/products/browser-ui-simple-shirt"]').first()).toBeVisible();
     await expect(page.locator('.product-card a[href="/products/browser-ui-variable-coat"]').first()).toBeVisible();
+    await page.getByRole('button', { name: 'بحث في السوق' }).click();
     await page.locator('#site-search').fill('Browser UI Variable Coat');
     await page.locator('#site-search').press('Enter');
     await page.waitForURL(/q=/);

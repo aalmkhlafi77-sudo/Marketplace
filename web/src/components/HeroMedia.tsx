@@ -16,17 +16,93 @@ export default function HeroMedia({
   const slides = items.length ? items : legacyImage ? [{ type: 'image' as const, path: legacyImage, alt: '' }] : [];
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
-  useEffect(() => setActive((current) => Math.min(current, Math.max(0, slides.length - 1))), [slides.length]);
+  const [reducedMotion, setReducedMotion] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  );
+
   useEffect(() => {
-    if (mode !== 'carousel' || slides.length < 2 || paused || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const onChange = (event: MediaQueryListEvent) => setReducedMotion(event.matches);
+    setReducedMotion(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  useEffect(() => setActive((current) => Math.min(current, Math.max(0, slides.length - 1))), [slides.length]);
+
+  useEffect(() => {
+    if (mode !== 'carousel' || slides.length < 2 || paused || reducedMotion) return;
     const timer = window.setInterval(() => setActive((current) => (current + 1) % slides.length), intervalSeconds * 1000);
     return () => window.clearInterval(timer);
-  }, [mode, slides.length, paused, intervalSeconds]);
+  }, [mode, slides.length, paused, intervalSeconds, reducedMotion]);
+
   if (!slides.length) return null;
-  const item = slides[active]!;
+
   const change = (delta: -1 | 1) => setActive((current) => (current + delta + slides.length) % slides.length);
-  return <div className={`custom-hero-media custom-hero-media-${mode}`} onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocusCapture={() => setPaused(true)} onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setPaused(false); }}>
-    {item.type === 'video' ? <video className="custom-hero-media-content" src={item.path} poster={item.poster ?? undefined} aria-label={item.alt || 'فيديو الهيرو'} autoPlay muted loop playsInline controls /> : <img className="custom-hero-media-content" src={item.path} alt={item.alt} />}
-    {slides.length > 1 && <div className="custom-hero-media-controls"><button type="button" aria-label="الوسيط السابق" onClick={() => change(-1)}>‹</button><span aria-live="polite" dir="ltr">{active + 1} / {slides.length}</span><button type="button" aria-label="الوسيط التالي" onClick={() => change(1)}>›</button></div>}
-  </div>;
+
+  return (
+    <div
+      className={`custom-hero-media custom-hero-media-${mode}`}
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocusCapture={() => setPaused(true)}
+      onBlurCapture={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setPaused(false);
+      }}
+    >
+      <div className="custom-hero-media-stage">
+        {slides.map((slide, index) => {
+          const isCurrent = index === active;
+          return (
+            <div
+              key={`${slide.path}:${index}`}
+              className={`custom-hero-slide${isCurrent ? ' is-active' : ''}`}
+              aria-hidden={!isCurrent}
+            >
+              {slide.type === 'video' ? (
+                <video
+                  className="custom-hero-media-content"
+                  src={slide.path}
+                  poster={slide.poster ?? undefined}
+                  aria-label={slide.alt || 'فيديو الهيرو'}
+                  autoPlay={isCurrent}
+                  muted
+                  loop
+                  playsInline
+                  controls={mode === 'split'}
+                />
+              ) : (
+                <img
+                  className="custom-hero-media-content"
+                  src={slide.path}
+                  alt={slide.alt}
+                  loading={index === 0 ? 'eager' : 'lazy'}
+                />
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      {slides.length > 1 && (
+        <div className="custom-hero-media-controls" role="group" aria-label="التحكم في وسائط الواجهة">
+          <button type="button" aria-label="الوسيط السابق" onClick={() => change(-1)}>‹</button>
+          <div className="custom-hero-dots">
+            {slides.map((slide, index) => (
+              <button
+                key={`dot:${slide.path}:${index}`}
+                type="button"
+                className={`custom-hero-dot${index === active ? ' is-active' : ''}`}
+                aria-label={`عرض الشريحة ${index + 1}`}
+                aria-current={index === active ? 'true' : undefined}
+                onClick={() => setActive(index)}
+              />
+            ))}
+          </div>
+          <span className="custom-hero-counter" aria-live="polite" dir="ltr">{active + 1} / {slides.length}</span>
+          <button type="button" aria-label="الوسيط التالي" onClick={() => change(1)}>›</button>
+        </div>
+      )}
+    </div>
+  );
 }

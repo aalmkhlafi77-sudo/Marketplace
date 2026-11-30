@@ -4,11 +4,11 @@ import { getUploadRoot, resolveUploadPath, uploadKey } from '../../src/server/up
 
 describe('persistent upload root', () => {
   it('keeps public keys stable while resolving files under configured UPLOAD_ROOT', () => {
-    const env = { UPLOAD_ROOT: '/srv/marketplace/media' } as NodeJS.ProcessEnv;
+    const env = { UPLOAD_ROOT: path.resolve('/srv/marketplace/media') } as NodeJS.ProcessEnv;
     const key = uploadKey('products', 'safe-image.webp');
     expect(key).toBe('uploads/products/safe-image.webp');
-    expect(getUploadRoot(env)).toBe('/srv/marketplace/media');
-    expect(resolveUploadPath(key, env)).toBe(path.join('/srv/marketplace/media', 'products', 'safe-image.webp'));
+    expect(getUploadRoot(env)).toBe(path.resolve('/srv/marketplace/media'));
+    expect(resolveUploadPath(key, env)).toBe(path.join(env.UPLOAD_ROOT!, 'products', 'safe-image.webp'));
   });
 
   it('rejects traversal, absolute paths, and malformed managed keys', () => {

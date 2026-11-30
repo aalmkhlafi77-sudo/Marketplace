@@ -129,6 +129,7 @@ describe('real-data browser acceptance for catalog attributes and variants', () 
     await page.goto(`${baseUrl}/products?category=${encodeURIComponent(categorySlug)}`, { waitUntil: 'networkidle' });
     const productCard = page.locator(`.product-card a[href="/products/${productSlug}"]`);
     await productCard.first().waitFor();
+    await page.getByRole('button', { name: 'تصفية النتائج' }).click();
     const weaveCheckbox = page.locator('input[name="attribute"][value="weave:يدوي"]');
     const originCheckbox = page.locator('input[name="attribute"][value="origin:محلي"]');
     await weaveCheckbox.click();

@@ -77,9 +77,9 @@ function variablesFor(customization: CustomizationDocument | null): CSSPropertie
   return {
     '--brand': tokens.brand,
     '--brand-dark': tokens.brandDark,
-    '--brand-soft': tokens.surfaceSoft,
+    '--brand-soft': `color-mix(in srgb, ${tokens.brand} 10%, ${tokens.surface})`,
     '--accent': tokens.accent,
-    '--accent-soft': `color-mix(in srgb, ${tokens.accent} 12%, white)`,
+    '--accent-soft': `color-mix(in srgb, ${tokens.accent} 13%, ${tokens.surface})`,
     '--surface': tokens.surface,
     '--surface-soft': tokens.surfaceSoft,
     '--ink': tokens.ink,
@@ -88,6 +88,7 @@ function variablesFor(customization: CustomizationDocument | null): CSSPropertie
     '--space-4': tokens.spacing,
     '--content-width': tokens.contentWidth,
     '--focus': tokens.brand,
+    '--ui-studio-font-family': tokens.font === 'noto-sans-arabic' ? '"Noto Sans Arabic", "IBM Plex Sans Arabic", sans-serif' : '"IBM Plex Sans Arabic", "Plus Jakarta Sans", system-ui, sans-serif',
     fontFamily: tokens.font === 'noto-sans-arabic' ? '"Noto Sans Arabic", Tahoma, sans-serif' : 'Tahoma, "Segoe UI", Arial, sans-serif',
   } as CSSProperties;
 }

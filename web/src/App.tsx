@@ -76,6 +76,7 @@ export default function App() {
   }, [setUser]);
   const location = useLocation();
   const isAdminArea = location.pathname.startsWith('/admin');
+  const isDesignArea = location.pathname === '/' || /^\/products\/?$/.test(location.pathname) || location.pathname.startsWith('/stores');
   const { customization, loading: customizationLoading, error: customizationError, refresh: refreshCustomization, cssVariables } = useCustomization();
   const routes = (
     <Routes>
@@ -109,7 +110,7 @@ export default function App() {
 
   const storefrontReady = Boolean(customization) && !customizationLoading;
   return (
-    <div className={`app-frame${isAdminArea ? ' is-admin-area' : ''}`} style={cssVariables}>
+    <div className={`app-frame${isAdminArea ? ' is-admin-area' : isDesignArea ? ' ui-studio-storefront' : ''}`} style={cssVariables}>
       <a className="skip-link" href="#main-content">تجاوز إلى المحتوى</a>
       {!isAdminArea && storefrontReady && <SiteHeader user={user} authLoading={loading} onLogout={() => setUser(null)} />}
       {isAdminArea

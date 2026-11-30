@@ -135,6 +135,16 @@ export async function enableVendor(
   return { cookie, storeId };
 }
 
+/** Admin approval is a separate mandatory step after a seller submits a product. */
+export async function approveSubmittedProduct(h: Harness, adminCookie: string, productId: string) {
+  const response = await h.app.inject({
+    method: 'POST', url: `/api/admin/products/${productId}/review`,
+    headers: { cookie: adminCookie }, payload: { action: 'approve' },
+  });
+  expect(response.statusCode).toBe(200);
+  return response;
+}
+
 /** Builds a multipart/form-data body for image upload tests. */
 export function multipartFile(
   field: string,

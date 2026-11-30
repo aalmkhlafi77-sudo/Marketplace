@@ -28,7 +28,6 @@ async function createProduct(
     payload: {
       title: 'منتج تجريبي',
       description: 'وصف المنتج التجريبي',
-      productType: 'variable',
       categoryId: world.categoryId,
       cityId: world.cityId,
       variants: [
@@ -48,6 +47,7 @@ async function createProduct(
         },
       ],
       ...overrides,
+      productType: overrides.productType ?? (Array.isArray(overrides.variants) && overrides.variants.length === 1 ? 'simple' : 'variable'),
     },
   });
   return res;

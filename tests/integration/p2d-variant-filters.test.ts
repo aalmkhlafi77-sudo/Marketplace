@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createHarness, type Harness } from '../support/harness.js';
 import {
+  approveSubmittedProduct,
   bootstrapCatalogWorld,
   enableVendor,
   type World,
@@ -44,6 +45,7 @@ beforeAll(async () => {
     headers: { cookie: vendor.cookie },
   });
   expect(publish.statusCode).toBe(200);
+  await approveSubmittedProduct(h, world.adminCookie, created.json().product.id);
 });
 
 afterAll(async () => {

@@ -10,6 +10,7 @@ import {
 } from '../../src/db/schema.mysql.js';
 import { createHarness, cookieHeader, type Harness } from '../support/harness.js';
 import {
+  approveSubmittedProduct,
   bootstrapCatalogWorld,
   enableVendor,
   type World,
@@ -102,6 +103,7 @@ async function createPublishedProduct(
     headers: { cookie },
   });
   expect(publish.statusCode).toBe(200);
+  await approveSubmittedProduct(h, adminCookie, productId);
   return { productId, variantId: created.json().variants[0].id };
 }
 

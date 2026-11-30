@@ -29,6 +29,9 @@ async function create(
     headers: { cookie: vendor.cookie },
   });
   expect(publish.statusCode).toBe(200);
+  expect(publish.json().product.editorialStatus).toBe('pending_review');
+  const approval = await h.app.inject({ method: 'POST', url: `/api/admin/products/${res.json().product.id}/review`, headers: { cookie: world.adminCookie }, payload: { action: 'approve' } });
+  expect(approval.statusCode).toBe(200);
 }
 
 beforeAll(async () => {

@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createHarness, type Harness } from '../support/harness.js';
 import {
+  approveSubmittedProduct,
   bootstrapCatalogWorld,
   enableVendor,
   type World,
@@ -85,6 +86,8 @@ describe('P2c catalog mode — no fake stock, three availability states', () => 
       headers: { cookie: vendor.cookie },
     });
     expect(publish.statusCode).toBe(200);
+    expect(publish.json().product.editorialStatus).toBe('pending_review');
+    await approveSubmittedProduct(h, world.adminCookie, body.product.id);
   });
 
   it('admin inventory adjust is rejected for untracked stock', async () => {

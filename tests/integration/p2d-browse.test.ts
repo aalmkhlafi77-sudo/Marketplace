@@ -271,6 +271,7 @@ describe('P2d — browse, search, filters, detail, inquiry (WA-01/02)', () => {
       value: '+966500000000',
     });
     expect(body.inquiry.context).toEqual({
+      productId: expect.any(String),
       productTitle: 'سجادة صوفية فاخرة',
       productSlug: slugs.p1,
       storeName: 'متجر browse-a',

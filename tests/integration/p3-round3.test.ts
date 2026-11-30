@@ -12,7 +12,7 @@ import { eq, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { createHarness, cookieHeader, type Harness } from '../support/harness.js';
 import { mysqlRows } from '../support/mysql-result.js';
-import { bootstrapCatalogWorld, enableVendor, type World } from '../support/fixtures.js';
+import { approveSubmittedProduct, bootstrapCatalogWorld, enableVendor, type World } from '../support/fixtures.js';
 import { auditLog, orders, stores, variants } from '../../src/db/schema.mysql.js';
 import { expireReservations } from '../../src/modules/commerce/routes/checkout.js';
 
@@ -95,6 +95,7 @@ async function createPublishedProduct(
     headers: { cookie },
   });
   expect(publish.statusCode).toBe(200);
+  await approveSubmittedProduct(h, adminCookie, productId);
   return created.json().variants[0].id as string;
 }
 
@@ -644,11 +645,17 @@ describe('R3-3 profile / sell-eligibility enforcement', () => {
     });
     expect(created.statusCode).toBe(201);
     dcVariant = created.json().variants[0].id;
-    await dcH.app.inject({
+    const submission = await dcH.app.inject({
       method: 'POST',
       url: `/api/vendor/products/${created.json().product.id}/publish`,
       headers: { cookie: dcVendor.cookie },
     });
+    expect(submission.statusCode).toBe(200);
+    const decision = await dcH.app.inject({
+      method: 'POST', url: `/api/admin/products/${created.json().product.id}/review`,
+      headers: { cookie: dcWorld.adminCookie }, payload: { action: 'approve' },
+    });
+    expect(decision.statusCode).toBe(200);
   }, 60_000);
 
   afterAll(async () => {

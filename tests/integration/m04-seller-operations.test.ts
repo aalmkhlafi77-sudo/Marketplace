@@ -18,9 +18,20 @@ async function registerSeller(suffix: string) {
   return { cookie: cookieHeader(response), storeId: response.json().store.id as string };
 }
 
-async function approveAndEnable(storeId: string) {
-  expect((await h.app.inject({ method: 'POST', url: `/api/admin/stores/${storeId}/review`, headers: { cookie: world.adminCookie }, payload: { action: 'approve', note: 'تم التحقق من الطلب' } })).statusCode).toBe(200);
-  expect((await h.app.inject({ method: 'POST', url: `/api/admin/stores/${storeId}/enable`, headers: { cookie: world.adminCookie } })).statusCode).toBe(200);
+async function approveAndEnable(storeId: string, sellerCookie: string) {
+  const ownStore = await h.app.inject({ method: 'GET', url: '/api/vendor/store', headers: { cookie: sellerCookie } });
+  let status = ownStore.json().store.status as string;
+  if (status === 'registered') {
+    const submitted = await h.app.inject({ method: 'POST', url: '/api/vendor/store/submit', headers: { cookie: sellerCookie } });
+    expect(submitted.statusCode).toBe(200);
+    status = submitted.json().store.status;
+  }
+  if (status === 'pending_review') {
+    const decision = await h.app.inject({ method: 'POST', url: `/api/admin/stores/${storeId}/review`, headers: { cookie: world.adminCookie }, payload: { action: 'approve', note: 'تم التحقق من الطلب' } });
+    expect(decision.statusCode).toBe(200);
+    status = decision.json().store.status;
+  }
+  if (status === 'approved') expect((await h.app.inject({ method: 'POST', url: `/api/admin/stores/${storeId}/enable`, headers: { cookie: world.adminCookie } })).statusCode).toBe(200);
 }
 
 beforeAll(async () => {
@@ -48,12 +59,12 @@ describe('M04 seller lifecycle and tenant isolation', () => {
     expect((await h.app.inject({ method: 'GET', url: '/api/vendor/store', headers: { cookie: sellerA.cookie } })).json().store.reviewNote).toBe('أكمل بيانات النشاط التجاري');
     await h.app.inject({ method: 'PATCH', url: '/api/vendor/store', headers: { cookie: sellerA.cookie }, payload: { description: 'تم استكمال ملف المتجر' } });
     expect((await h.app.inject({ method: 'POST', url: '/api/vendor/store/submit', headers: { cookie: sellerA.cookie } })).json().store.status).toBe('pending_review');
-    await approveAndEnable(sellerA.storeId);
+    await approveAndEnable(sellerA.storeId, sellerA.cookie);
     expect((await h.app.inject({ method: 'GET', url: '/api/vendor/dashboard', headers: { cookie: sellerA.cookie } })).json().store.status).toBe('selling_enabled');
   });
 
   it('protects store and product resources from another vendor, a customer, and anonymous access', async () => {
-    await approveAndEnable(sellerB.storeId);
+    await approveAndEnable(sellerB.storeId, sellerB.cookie);
     const uploaded = multipartFile('file', 'seller-logo.png', 'image/png', Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x01]));
     const logo = await h.app.inject({ method: 'POST', url: '/api/vendor/store/media?kind=logo', headers: { ...uploaded.headers, cookie: sellerA.cookie }, payload: uploaded.payload });
     expect(logo.statusCode).toBe(200);

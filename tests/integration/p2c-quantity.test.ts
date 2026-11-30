@@ -28,6 +28,7 @@ async function createProduct(
     payload: {
       title: 'منتج تجريبي',
       description: 'وصف المنتج التجريبي',
+      productType: 'variable',
       categoryId: world.categoryId,
       cityId: world.cityId,
       variants: [
@@ -50,6 +51,15 @@ async function createProduct(
     },
   });
   return res;
+}
+
+async function submitAndApprove(cookie: string, productId: string) {
+  const submitted = await h.app.inject({ method: 'POST', url: `/api/vendor/products/${productId}/publish`, headers: { cookie } });
+  expect(submitted.statusCode).toBe(200);
+  expect(submitted.json().product.editorialStatus).toBe('pending_review');
+  const decision = await h.app.inject({ method: 'POST', url: `/api/admin/products/${productId}/review`, headers: { cookie: world.adminCookie }, payload: { action: 'approve' } });
+  expect(decision.statusCode).toBe(200);
+  return decision;
 }
 
 beforeAll(async () => {
@@ -159,7 +169,10 @@ describe('P2c quantity mode — products, variants, editorial, stock, media', ()
       headers: { cookie: vendorB.cookie },
     });
     expect(publish.statusCode).toBe(200);
-    expect(publish.json().product.editorialStatus).toBe('published');
+    expect(publish.json().product.editorialStatus).toBe('pending_review');
+    const approval = await h.app.inject({ method: 'POST', url: `/api/admin/products/${id}/review`, headers: { cookie: world.adminCookie }, payload: { action: 'approve' } });
+    expect(approval.statusCode).toBe(200);
+    expect(approval.json().product.editorialStatus).toBe('published');
 
     const again = await h.app.inject({
       method: 'POST',
@@ -182,6 +195,10 @@ describe('P2c quantity mode — products, variants, editorial, stock, media', ()
       headers: { cookie: vendorB.cookie },
     });
     expect(republish.statusCode).toBe(200);
+    expect(republish.json().product.editorialStatus).toBe('pending_review');
+    const secondApproval = await h.app.inject({ method: 'POST', url: `/api/admin/products/${id}/review`, headers: { cookie: world.adminCookie }, payload: { action: 'approve' } });
+    expect(secondApproval.statusCode).toBe(200);
+    expect(secondApproval.json().product.editorialStatus).toBe('published');
   });
 
   it('DEC-16 (أ): on_hold store keeps editorial publish rights', async () => {
@@ -204,7 +221,10 @@ describe('P2c quantity mode — products, variants, editorial, stock, media', ()
       headers: { cookie: vendorA.cookie },
     });
     expect(publish.statusCode).toBe(200);
-    expect(publish.json().product.editorialStatus).toBe('published');
+    expect(publish.json().product.editorialStatus).toBe('pending_review');
+    const approved = await h.app.inject({ method: 'POST', url: `/api/admin/products/${created.json().product.id}/review`, headers: { cookie: world.adminCookie }, payload: { action: 'approve' } });
+    expect(approved.statusCode).toBe(200);
+    expect(approved.json().product.editorialStatus).toBe('published');
 
     const resume = await h.app.inject({
       method: 'POST',
@@ -231,11 +251,7 @@ describe('P2c quantity mode — products, variants, editorial, stock, media', ()
     expect(draftEdit.statusCode).toBe(200);
     expect(draftEdit.json().variant.stockOnHand).toBe(7);
 
-    await h.app.inject({
-      method: 'POST',
-      url: `/api/vendor/products/${productId}/publish`,
-      headers: { cookie: vendorA.cookie },
-    });
+    await submitAndApprove(vendorA.cookie, productId);
 
     const publishedEdit = await h.app.inject({
       method: 'PATCH',

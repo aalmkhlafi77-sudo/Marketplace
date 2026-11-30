@@ -194,7 +194,7 @@ export function registerVendorProductRoutes(app: FastifyInstance): void {
     const profile = await getProfile(app.db);
     if (!profile) throw conflict('PROFILE_NOT_FOUNDED', 'founding profile missing');
 
-    const input = productInput.parse({ ...parse(createSchema, req.body), storeId: store.id, editorialStatus: 'draft' });
+    const input = parse(productInput, { ...parse(createSchema, req.body), storeId: store.id, editorialStatus: 'draft' });
     assertAvailabilityState(profile, input.availabilityState as AvailabilityState);
     await assertReferences(app, { storeId: store.id, categoryId: input.categoryId, brandId: input.brandId, unitId: input.unitId });
     await validateAttributes(app, input.attributeValues);

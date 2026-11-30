@@ -42,6 +42,9 @@ async function publish(cookie: string, id: string) {
     headers: { cookie },
   });
   expect(res.statusCode).toBe(200);
+  expect(res.json().product.editorialStatus).toBe('pending_review');
+  const approval = await h.app.inject({ method: 'POST', url: `/api/admin/products/${id}/review`, headers: { cookie: world.adminCookie }, payload: { action: 'approve' } });
+  expect(approval.statusCode).toBe(200);
 }
 
 beforeAll(async () => {

@@ -1,40 +1,30 @@
-# M04 — Seller operations: current implementation and verification boundary
+# M04 — Seller operations: acceptance evidence
 
-**Status:** implementation in progress on `arena/c0d47223-marketplace`; not release-ready until MariaDB CI, full integration/browser suites, and review are green. No production database was contacted or changed.
+**Status:** M04 acceptance is complete on branch `arena/c0d47223-marketplace` at commit `929fc5ef45e4980a7a689225523cde2851f4a74f`. Work stayed within M04; PR #2 remains open as Draft. No production database was contacted or changed, and nothing was deployed or merged.
 
-## Existing engines reused
+## Delivered and verified
 
-M04 builds on the existing `users`/session/role model, `stores` lifecycle, `products`/`variants`/catalog attribute tables, public storefront routes, Fastify/Drizzle MariaDB stack, and append-only `audit_log`. No parallel identity, product, subscription, or payment engine was created. Store registration does not grant approval: an administrator must review and enable a store before sellers can submit products for public review. Product publication is a separate admin review decision.
+- Seller registration and store lifecycle: real-browser registration, profile/contact editing, logo and cover upload, submission for review, admin approval, and approved public store rendering.
+- Product lifecycle: simple and variable product creation, variant-specific image association, submission, admin approval/publication, and public detail page checks. The simple product image remains unlinked to a variant; variable images are checked against their actual variant IDs and the selected variant changes the public hero image.
+- Review-on-edit policy: editing a published product returns it to draft/unpublished; the public detail returns 404 until a fresh submission and admin decision republishes it.
+- Tenant isolation: another seller's dashboard does not show the first seller's product and a guessed foreign product ID returns 404.
+- Responsive acceptance: seller console and public store page checked for horizontal overflow and screenshots captured at 360px, 390px, and 1440px widths. This is a responsive/layout check, not a full accessibility audit.
+- Facet intersection: browser acceptance uses isolated MariaDB fixtures and verifies city → store → product → category → brand → color/size/attribute filters return the expected single item; mismatches for each dimension return no products. Separate rendered browse checks cover URL-persisted multi-select attributes on mobile and color/size/category on desktop.
+- `GET /api/units` exposes existing measurement-unit records for the seller form; it does not seed or create units.
+- Existing users/stores, products/variants, attributes, catalog, review, media, and audit mechanisms were extended/reused. No parallel engine or filter engine was built.
 
-## Delivered in this worktree
+## Verification
 
-- Seller registration routes to an Arabic `/seller` console for store profile/contact channels, logo/cover upload, existing product create/edit/variant/attribute flows, filters, and real API-backed dashboard counts. Subscription status is explicitly unavailable; no invented value or M08 subscription lifecycle is created.
-- Seller product APIs now support paginated/filterable own-store lists and product detail, create/edit, existing variants and attribute values, review submission, and image/media ownership checks. Mutating routes enforce role, owning store, and operational store status server-side; submissions go to `pending_review` rather than direct publication.
-- Admin product review list/decision routes and `/admin/product-reviews` UI are wired into the admin shell. Rejection requires a reason; decisions are audited.
-- Admin vendor list accepts query, city/status filters, limit/offset and returns a total. Existing admin vendor/store management remains in use.
-- Store public payloads include existing store media references. Store directory/detail pages render logo and cover where present. Customer contact-start tracking records only product/store/channel/time, does not collect message contents or customer identity, and labels delivery outcome as unknown.
-- Migration `0004_overjoyed_nightcrawler.sql` adds review metadata, store media references, and the inquiry event table, extending the product status check. It is cumulative and additive to existing data apart from replacing the status CHECK constraint; no data rewrite is specified.
-- Added `tests/integration/m04-seller-operations.test.ts` covering seller review lifecycle, two sellers, customer/admin access, cross-tenant product reads/writes, media, variable products, product review decisions, inquiry scope, truthful dashboard metrics, and DB persistence after application restart.
+GitHub Actions run [46503175202](https://github.com/aalmkhlafi77-sudo/Marketplace/actions/runs/46503175202) passed on both MariaDB 10.5 and 10.11 at the commit above. Both matrix jobs passed: install and audit checks, legacy data upgrade through migration 0004, schema/migration rerun checks, `npm run typecheck`, `npm test`, Chromium-backed `npm run test:browser` against MariaDB (seller console and catalog flows), browser screenshot artifact upload, `npm run build`, compiled migration/server smoke checks, and Hostinger-mode smoke checks. The corresponding PR check run [46503189677](https://github.com/aalmkhlafi77-sudo/Marketplace/actions/runs/46503189677) also passed on both MariaDB versions.
 
-## Verification performed so far
+Local checks after the final browser-test selector fix: `npm run typecheck` and `git diff --check` passed. `npm run build` passed earlier in this work; the final CI matrix independently passed the build. Local MariaDB tests were not run because no `MYSQL_DATABASE_URL` was configured; CI is the source of MariaDB-backed results.
 
-- `npm run typecheck`: passed after routing the admin review UI and updating integration fixtures.
-- `npm run build`: passed for web and server; Vite emitted the chunk-size advisory only.
-- `git diff --check`: passed.
-- A local targeted test attempt could not run because `MYSQL_DATABASE_URL` was not configured; it was explicitly not counted as a test pass.
-- GitHub Actions run [46497763235](https://github.com/aalmkhlafi77-sudo/Marketplace/actions/runs/46497763235) passed on both MariaDB 10.5 and 10.11 at `09d21f4`: the legacy-data migration upgrade (0000–0003 plus existing row through 0004), migration rerun/schema checks, full integration suite (including M04 ownership and application restart persistence), browser acceptance suite, build, compiled migration/server smoke checks, and Hostinger-mode smoke checks.
-- Earlier CI run [46496808288](https://github.com/aalmkhlafi77-sudo/Marketplace/actions/runs/46496808288) also passed before the migration-upgrade-specific CI step was added.
-- Local MariaDB/Docker executables are not available. M04-specific seller UI has compilation coverage but no dedicated real-browser acceptance flow yet.
+The final acceptance test is `tests/browser/seller-console.browser.test.ts`; the cross-filter tests are in `tests/browser/catalog.browser.test.ts`. Screenshots are uploaded by CI as the `catalog-browser-acceptance-mariadb-*` artifacts rather than committed to the repository.
 
-## Deferred boundaries
+## Historical CI issues resolved
 
-- M08 owns packages, trials, subscription activation/extension/expiration and related policy. M04 shows no fabricated subscription metrics.
-- No payment/funds/order/financial engine, public UI redesign, deployment, or production migration was started.
-- No claim of Hostinger persistence or exact server behavior is made by local compilation.
+Earlier CI runs caught browser-test issues, not a confirmed production/API failure: the seller form test selected an ambiguous editor field, then a product-link assertion matched both image and title links. The selectors were narrowed, and the complete suite subsequently passed on both MariaDB versions in run 46503175202. Do not treat the earlier failures as current blockers.
 
-## Next acceptance steps
+## Scope boundary
 
-1. Run this branch's CI against MariaDB 10.5 and 10.11; fix all integration, migration, browser, and build failures.
-2. Add/verify upgrade-from-prior-schema data preservation in the CI matrix, not just fresh-schema migration and repeated migration.
-3. Confirm PR #2 remains Draft and unchanged in status; keep all work on the current branch. Do not merge or deploy.
-4. Update this evidence with run links, test totals, residual limitations, and commit IDs only after actual results exist.
+M04 does not implement subscription lifecycle or metrics (M08), payments, orders, deployment, or production migration. The seller UI truthfully states subscriptions are unavailable. Responsive checks do not replace assistive-technology/accessibility review. PR #2 must remain Draft; do not merge, deploy, or start M05.

@@ -14,7 +14,7 @@ Paths below are the complete tracked path set changed from `a9b4d4f` through the
 
 - **Docs and CI:** `.github/workflows/ci.yml`; `docs/implementation/{M04-CURRENT-EVIDENCE.md,MASTER-ROADMAP.md,REQUIREMENTS-TRACEABILITY.csv,TRANSITION-MAP.md}`.
 - **MariaDB:** `drizzle/mysql/0004_overjoyed_nightcrawler.sql`, `drizzle/mysql/meta/{_journal.json,0004_snapshot.json}`, `src/db/schema.mysql.ts`, `scripts/check-mysql-schema.ts`, `scripts/test-m04-upgrade.ts`.
-- **Catalog API and visibility:** `src/modules/catalog/routes/{admin-product-reviews.ts,admin-products.ts,browse.ts,vendor-products.ts}`.
+- **Catalog API and visibility:** `src/modules/catalog/routes/{admin-product-reviews.ts,admin-products.ts,browse.ts,public-catalog.ts,vendor-products.ts}`.
 - **Vendor/store API:** `src/modules/vendors/routes/{admin-vendors.ts,inquiries.ts,public-stores.ts,vendor-media.ts,vendor.ts}`; registration and route composition in `src/server/app.ts`.
 - **React app and shared interaction:** `web/src/App.tsx`, `web/src/components/{AdminShell.tsx,InquiryDialog.tsx}`, `web/src/lib/catalog.ts`, `web/src/pages/{Account.tsx,AdminProductReviews.tsx,ProductPage.tsx,SellerDashboard.tsx,StorePage.tsx,Stores.tsx,VendorRegister.tsx}`, `web/src/pages/{admin-product-reviews.css,seller-dashboard.css}`.
 - **Integration/browser acceptance:** `tests/integration/{m04-seller-operations.test.ts,p2c-catalog.test.ts,p2c-quantity.test.ts,p2d-browse.test.ts,p2d-catalog-visibility.test.ts,p2d-variant-filters.test.ts,p3-checkout.test.ts,p3-round3.test.ts}`, `tests/support/{fixtures.ts,harness.ts}`; final UI acceptance is maintained in `tests/browser/seller-console.browser.test.ts` and related catalog browser tests.
@@ -31,6 +31,7 @@ Check the actual merge base and changed paths before integration; this list is a
 - `AdminProductReviews.tsx` and its dedicated CSS: review queue and admin approve/reject decisions with required rejection reason.
 - `vendor-products.ts`: server-side owner scoping, vendor product operations and variant-linked image attachment. Do not weaken ownership by moving checks to the UI.
 - `browse.ts`: retains the established relational search/filter implementation; the M04 delta adds product ID/context to externally initiated contact links. Do not replace this engine to achieve a visual filter design.
+- `public-catalog.ts`: exposes a read-only `/units` catalog option list, required by the seller's existing product editor; it returns only existing unit ID/name/symbol values.
 - `admin-products.ts`: exposes existing validators and accepts pending/rejected review-state filtering; it remains the canonical product/variant validator.
 - `vendor.ts`, `vendor-media.ts`, `admin-vendors.ts`, `public-stores.ts`, `inquiries.ts`: extend existing lifecycle/read models and admin/media/contact APIs; do not create a second vendor/store subsystem.
 
@@ -43,6 +44,7 @@ Check the actual merge base and changed paths before integration; this list is a
 - `POST /api/vendor/store/submit` submits the store for admin review. Admin review/enable/hold/resume remain the only lifecycle controls; sellers cannot self-approve or enable.
 - `POST /api/vendor/store/media?kind=logo|cover` accepts one validated multipart `file`, persists under managed uploads, and updates only the caller's store. Public store responses expose only the saved paths.
 - `GET /api/vendor/dashboard` returns persisted store state and derived product/contact counts. `subscription.available` is false until the separately planned M08 engine exists; never fabricate an active plan or statistics.
+- `GET /api/units` returns existing public product unit options (`id`, `name`, `symbol`) so the vendor editor can reuse platform catalog resources; it is read-only and does not create units.
 
 ### Seller products and review
 

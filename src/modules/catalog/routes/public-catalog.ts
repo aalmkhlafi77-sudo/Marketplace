@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
-import { brands, catalogAttributes, categories, categoryAttributes, cities, productAttributeValues, products, stores, variants, variantAttributeValues } from '../../../db/schema.mysql.js';
+import { brands, catalogAttributes, categories, categoryAttributes, cities, measurementUnits, productAttributeValues, products, stores, variants, variantAttributeValues } from '../../../db/schema.mysql.js';
 
 /** Public catalog read models used by browse UI (full search lands in P2d). */
 export function registerPublicCatalogRoutes(app: FastifyInstance): void {
@@ -51,6 +51,11 @@ export function registerPublicCatalogRoutes(app: FastifyInstance): void {
   app.get('/brands', async () => {
     const rows = await app.db.select().from(brands).orderBy(asc(brands.name));
     return { brands: rows.map((brand) => ({ id: brand.id, name: brand.name, slug: brand.slug, logoPath: brand.logoPath })) };
+  });
+
+  app.get('/units', async () => {
+    const rows = await app.db.select().from(measurementUnits).orderBy(asc(measurementUnits.name));
+    return { units: rows.map((unit) => ({ id: unit.id, name: unit.name, symbol: unit.symbol })) };
   });
 
   app.get('/attributes', async (req) => {

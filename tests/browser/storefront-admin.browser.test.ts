@@ -281,7 +281,7 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     await expect(page.getByRole('heading', { name: 'حملات المتجر' })).toBeVisible();
     await expect(page.getByText('حملة مجدولة للاختبار')).toHaveCount(0);
     await expect(page.locator('.custom-home-content .custom-announcement-ticker-track')).toHaveCSS('animation-duration', '12s');
-    const liveCategoryRail = page.locator('.custom-home-content .custom-carousel').first();
+    const liveCategoryRail = page.locator('.custom-home-content .custom-carousel-single').first();
     await expect.poll(() => liveCategoryRail.evaluate((element) => getComputedStyle(element).getPropertyValue('--carousel-items').trim())).toBe('3');
     await expect.poll(() => liveCategoryRail.evaluate((element) => getComputedStyle(element).getPropertyValue('--carousel-gap').trim())).toBe('20px');
     await expect(page.locator('.category-menu')).toHaveClass(/has-mega-menu/);

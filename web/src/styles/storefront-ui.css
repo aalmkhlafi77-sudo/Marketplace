@@ -6284,3 +6284,8 @@ h3:where(.ui-studio-storefront) { text-wrap: balance; }
 }
 /* Percentage flex-basis needs a definite track width; max-content made cards intrinsic-sized. */
 :where(.ui-studio-storefront) .custom-carousel-track { width: 100%; }
+/* Long business names share the available header column with the configured logo. */
+.site-header.ui-studio-storefront .brand-lockup { min-width: 0; max-width: 100%; }
+.site-header.ui-studio-storefront .brand-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.site-header.ui-studio-storefront .brand-logo,
+.site-header.ui-studio-storefront .brand-mark { flex-shrink: 0; }

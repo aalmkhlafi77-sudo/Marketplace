@@ -522,6 +522,9 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
     await expect(page.locator('.site-header .brand-name')).toHaveText('سوق الاختبار المرئي');
     await expect(page.getByRole('heading', { name: 'واجهة السوق الحقيقية' })).toBeVisible();
+    const nameBox = await page.locator('.site-header .brand-name').boundingBox();
+    const searchBox = await page.locator('.site-header .glass-search-toggle').boundingBox();
+    expect(nameBox!.x, 'long persisted brand name must clear the search control').toBeGreaterThanOrEqual(searchBox!.x + searchBox!.width);
     await page.getByRole('button', { name: 'الوسيط التالي' }).click();
     await expect(page.locator('.custom-home-hero video')).toHaveAttribute('src', new RegExp('/uploads/storefront/.+\\.mp4$'));
     await page.screenshot({ path: path.join(screenshots, 'marketplace-customization-after-server-restart.png'), fullPage: true });

@@ -81,7 +81,7 @@ function DraftStorefrontPreview() {
   return <div className="customization-preview-storefront app-frame" style={cssVariables} onClickCapture={(event) => {
     if ((event.target as HTMLElement).closest('a')) event.preventDefault();
   }} onSubmitCapture={(event) => event.preventDefault()}>
-    <SiteHeader user={null} authLoading={false} onLogout={() => undefined} />
+    <SiteHeader user={null} authLoading={false} onLogout={() => undefined} previewHome />
     <Home />
     <SiteFooter />
   </div>;

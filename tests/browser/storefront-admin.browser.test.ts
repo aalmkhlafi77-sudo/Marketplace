@@ -425,7 +425,7 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.screenshot({ path: path.join(screenshots, 'marketplace-variable-product-desktop.png'), fullPage: true });
     await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
-    await expect(page.locator('.custom-home-content .product-card a[href="/products/browser-ui-variable-coat"]').first()).toBeVisible();
+    await expect(page.locator('.home-content .product-card a[href="/products/browser-ui-variable-coat"]').first()).toBeVisible();
     await captureResponsiveEvidence(page, 'marketplace-home-with-catalog');
 
     await page.goto(`${baseUrl}/admin/customization`, { waitUntil: 'networkidle' });

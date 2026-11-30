@@ -34,10 +34,12 @@ export default function SiteHeader({
   user,
   authLoading,
   onLogout,
+  previewHome = false,
 }: {
   user: User | null;
   authLoading: boolean;
   onLogout: () => void;
+  previewHome?: boolean;
 }) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -109,7 +111,7 @@ export default function SiteHeader({
 
   const roots = categories.filter((category) => category.parentId === null).slice(0, navigation.rootLimit);
   const foreground = isScrolled ? identity.headerScrolledForeground : identity.headerForeground;
-  const headerOverHero = identity.headerAppearance === 'transparent' && location.pathname === '/';
+  const headerOverHero = identity.headerAppearance === 'transparent' && (previewHome || location.pathname === '/');
   const headerStyle = {
     backgroundColor: identity.headerAppearance === 'transparent' && !isScrolled
       ? 'transparent'

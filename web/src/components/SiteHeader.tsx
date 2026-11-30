@@ -52,6 +52,7 @@ export default function SiteHeader({
   const headerRef = useRef<HTMLElement>(null);
   const [query, setQuery] = useState(() => new URLSearchParams(location.search).get('q') ?? '');
   const [menuOpen, setMenuOpen] = useState(false);
+  const headerOverHero = identity.headerAppearance === 'transparent' && (previewHome || location.pathname === '/');
 
   useEffect(() => {
     let active = true;
@@ -72,14 +73,15 @@ export default function SiteHeader({
   }, []);
 
   useLayoutEffect(() => {
-    if (identity.headerPosition !== 'fixed' || !headerRef.current) return;
+    const overlaysHero = headerOverHero && identity.headerPosition === 'sticky';
+    if ((identity.headerPosition !== 'fixed' && !overlaysHero) || !headerRef.current) return;
     const element = headerRef.current;
     const updateHeight = () => setHeaderHeight(element.getBoundingClientRect().height);
     updateHeight();
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(updateHeight);
     observer?.observe(element);
     return () => observer?.disconnect();
-  }, [identity.headerPosition, menuOpen, navigation]);
+  }, [headerOverHero, identity.headerPosition, menuOpen, navigation]);
 
   useEffect(() => {
     const headerDocument = headerRef.current?.ownerDocument ?? document;
@@ -111,7 +113,6 @@ export default function SiteHeader({
 
   const roots = categories.filter((category) => category.parentId === null).slice(0, navigation.rootLimit);
   const foreground = isScrolled ? identity.headerScrolledForeground : identity.headerForeground;
-  const headerOverHero = identity.headerAppearance === 'transparent' && (previewHome || location.pathname === '/');
   const headerStyle = {
     backgroundColor: identity.headerAppearance === 'transparent' && !isScrolled
       ? 'transparent'
@@ -119,9 +120,10 @@ export default function SiteHeader({
     backdropFilter: identity.headerAppearance === 'glass' ? `blur(${identity.headerBlur}px)` : undefined,
     WebkitBackdropFilter: identity.headerAppearance === 'glass' ? `blur(${identity.headerBlur}px)` : undefined,
     zIndex: Number(identity.headerZIndex),
-    position: headerOverHero ? isScrolled ? 'fixed' : 'absolute' : identity.headerPosition === 'static' ? undefined : identity.headerPosition,
+    position: headerOverHero && identity.headerPosition === 'static' ? 'absolute' : identity.headerPosition === 'static' ? undefined : identity.headerPosition,
     top: headerOverHero || identity.headerPosition !== 'static' ? 0 : undefined,
-    insetInline: headerOverHero || identity.headerPosition === 'fixed' ? 0 : undefined,
+    insetInline: (headerOverHero && identity.headerPosition === 'static') || identity.headerPosition === 'fixed' ? 0 : undefined,
+    marginBottom: headerOverHero && identity.headerPosition === 'sticky' ? -headerHeight : undefined,
   } as const;
 
   return (

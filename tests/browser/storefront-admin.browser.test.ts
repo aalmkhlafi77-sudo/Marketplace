@@ -101,6 +101,10 @@ afterAll(async () => {
 
 describe('MariaDB-backed storefront admin acceptance', () => {
   it('edits brand/header and homepage sections, persists media, publishes, and restores a revision', async () => {
+    const publicCustomizationResponse = await page.request.get(`${baseUrl}/api/storefront/customization`);
+    expect(publicCustomizationResponse.status()).toBe(200);
+    expect(publicCustomizationResponse.headers()['cache-control']).toContain('no-store');
+    await expect(publicCustomizationResponse.json()).resolves.toMatchObject({ customization: { schemaVersion: 1 } });
     await page.goto(`${baseUrl}/admin/customization`, { waitUntil: 'networkidle' });
     await page.getByRole('heading', { name: 'تخصيص الواجهة' }).waitFor();
     const draftPreview = page.frameLocator('iframe[title="معاينة واجهة المتجر حسب مقاس الشاشة"]');
@@ -114,7 +118,7 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     await expect(page.locator('.brand-asset-preview.is-icon img')).toBeVisible();
     await page.getByLabel('موضع الهيدر').selectOption('sticky');
     await page.getByLabel('نمط الهيدر').selectOption('transparent');
-    await expect(draftPreview.locator('.site-header')).toHaveCSS('position', 'absolute');
+    await expect(draftPreview.locator('.site-header')).toHaveCSS('position', 'sticky');
     await page.getByLabel(/ارتفاع الشعار/).fill('68');
     await expect(draftPreview.locator('.site-header .brand-logo')).toHaveCSS('height', '68px');
     await page.getByLabel('نمط الهيدر').selectOption('glass');
@@ -125,7 +129,7 @@ describe('MariaDB-backed storefront admin acceptance', () => {
 
     await page.getByRole('button', { name: 'واجهة رئيسية', exact: true }).click();
     const hero = page.locator('.customization-section-item').last();
-    await hero.locator('label').filter({ hasText: 'العنوان' }).locator('input').fill('واجهة السوق الحقيقية');
+    await hero.getByRole('textbox', { name: 'العنوان', exact: true }).fill('واجهة السوق الحقيقية');
     await hero.locator('label').filter({ hasText: 'النص' }).locator('textarea').fill('اكتشف منتجات المتاجر القريبة منك.');
     await hero.locator('input[type="file"]').setInputFiles({ name: 'hero-proof.png', mimeType: 'image/png', buffer: browserPngBytes });
     await expect(hero.locator('.customization-hero-media-row')).toHaveCount(1);
@@ -203,6 +207,7 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     const draft = draftState.json().draft;
     expect(draft.brandIdentity).toMatchObject({ businessName: 'سوق الاختبار المرئي', headerPosition: 'sticky', headerOpacity: 92 });
     expect(draft.sections.map((section: { type: string }) => section.type)).toEqual(expect.arrayContaining(['hero', 'promo-banner', 'announcement-ticker', 'category-carousel', 'partner-carousel', 'product-carousel', 'banner-carousel']));
+    expect(draft.sections.find((section: { type: string; title: string }) => section.type === 'promo-banner' && section.title === 'حملة مجدولة للاختبار')).toMatchObject({ startsAt: expect.any(String), endsAt: expect.any(String) });
     const heroMedia = draft.sections.find((section: { type: string }) => section.type === 'hero').mediaItems as Array<{ path: string; type: string }>;
     expect(heroMedia.map((item) => item.type)).toEqual(['image', 'video']);
     for (const media of [draft.brandIdentity.logoPath, draft.brandIdentity.iconPath, ...heroMedia.map((item) => item.path), draft.sections.find((section: { type: string }) => section.type === 'banner-carousel').slides[0].image]) {
@@ -225,6 +230,7 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     const restored = (await h.app.inject({ method: 'GET', url: '/api/admin/storefront-customization', headers: { cookie: world.adminCookie } })).json();
     expect(restored.draft.brandIdentity.businessName).toBe('سوق الاختبار المرئي');
     expect(restored.published.brandIdentity.businessName).toBe('إصدار لاحق للاختبار');
+    expect(restored.draft.sections.find((section: { type: string; title: string }) => section.type === 'promo-banner' && section.title === 'حملة مجدولة للاختبار')).toMatchObject({ startsAt: expect.any(String), endsAt: expect.any(String) });
 
     await page.getByRole('button', { name: 'حفظ ونشر' }).click();
     await expect(page.locator('p.success[role="status"]')).toContainText('نُشرت الإعدادات الجديدة');

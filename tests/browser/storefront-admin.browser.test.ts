@@ -137,6 +137,7 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     await hero.locator('input[type="file"]').setInputFiles({ name: 'hero-proof.mp4', mimeType: 'video/mp4', buffer: videoBytes() });
     await expect(hero.locator('.customization-hero-media-row')).toHaveCount(2);
     await hero.locator('.customization-hero-media-row').nth(1).getByLabel('صورة Poster للفيديو (اختيارية)').setInputFiles({ name: 'hero-poster.png', mimeType: 'image/png', buffer: browserPngBytes });
+    await draftPreview.getByRole('button', { name: 'الوسيط التالي' }).click();
     await expect(draftPreview.locator('.custom-home-hero video')).toHaveAttribute('poster', /\/uploads\/storefront\//);
     await hero.locator('.customization-settings-grid input[type="range"]').nth(2).fill('420');
     await hero.locator('.customization-settings-grid input[type="range"]').nth(3).fill('65');
@@ -149,8 +150,8 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     const campaign = page.locator('.customization-section-item').last();
     await campaign.locator('label').filter({ hasText: 'العنوان' }).locator('input').fill('حملة مجدولة للاختبار');
     await campaign.locator('label').filter({ hasText: 'النص' }).locator('textarea').fill('تظهر الحملة ضمن المعاينة عندما تكون مجدولة.');
-    await campaign.locator('input[type="datetime-local"]').nth(0).fill('2035-01-01T00:00');
-    await campaign.locator('input[type="datetime-local"]').nth(1).fill('2035-01-02T00:00');
+    await campaign.locator('input[type="datetime-local"]').nth(0).fill('2099-01-01T00:00');
+    await campaign.locator('input[type="datetime-local"]').nth(1).fill('2099-01-02T00:00');
     await expect(draftPreview.locator('.customization-preview-storefront .preview-campaign-status')).toContainText('مجدولة لوقت لاحق');
 
     await page.getByRole('button', { name: 'شريط إعلاني متحرك', exact: true }).click();
@@ -234,6 +235,9 @@ describe('MariaDB-backed storefront admin acceptance', () => {
 
     await page.getByRole('button', { name: 'حفظ ونشر' }).click();
     await expect(page.locator('p.success[role="status"]')).toContainText('نُشرت الإعدادات الجديدة');
+    const finalPublished = (await h.app.inject({ method: 'GET', url: '/api/admin/storefront-customization', headers: { cookie: world.adminCookie } })).json();
+    const scheduledCampaign = finalPublished.published.sections.find((section: { type: string; title: string }) => section.type === 'promo-banner' && section.title === 'حملة مجدولة للاختبار');
+    expect(Date.parse(scheduledCampaign.startsAt)).toBeGreaterThan(Date.now());
     await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
     await expect(page.locator('.site-header .brand-name')).toHaveText('سوق الاختبار المرئي');
     await expect(page.locator('.site-header .brand-logo')).toBeVisible();

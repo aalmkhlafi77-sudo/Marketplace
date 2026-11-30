@@ -16,7 +16,7 @@
 | Header opacity after scroll | `100`, 0–100 | `brandIdentity.headerScrolledOpacity` | `SiteHeader` scrolled RGBA | Yes | Runtime pending | VIS pending |
 | Header foreground after scroll | `dark` | `brandIdentity.headerScrolledForeground` | `SiteHeader` scrolled text class | Yes | Runtime pending | VIS pending |
 | Header position | `static`; `sticky` / `fixed` | `brandIdentity.headerPosition` | `SiteHeader` positioning/spacer | Yes | Runtime pending | VIS pending |
-| Header appearance | `solid`; `transparent` / `glass` | `brandIdentity.headerAppearance` | `SiteHeader`; transparent mode overlays home hero, glass mode applies blur | Yes; transparent-on-home is absolute before scroll, fixed after | Runtime pending | Browser test added; not run |
+| Header appearance | `solid`; `transparent` / `glass` | `brandIdentity.headerAppearance` | `SiteHeader`; transparent mode overlays home hero, glass mode applies blur | Yes; transparent appearance keeps the selected static/sticky/fixed positioning; sticky overlays the hero with a measured negative flow margin | Runtime pending | Browser test added; not run |
 | Glass blur | `12px`, 0–24 | `brandIdentity.headerBlur` | `SiteHeader` `backdrop-filter` | Yes when appearance is glass | Runtime pending | Browser test added; not run |
 | Logo height | `48px`, 24–96 | `brandIdentity.logoHeight` | Header logo image | Yes | Runtime pending | Browser test added; not run |
 | Header z-index | `30`; 10/20/30/50/100 | `brandIdentity.headerZIndex` | `SiteHeader` stacking context | Yes | Runtime pending | VIS pending |

@@ -18,6 +18,7 @@ let productTitle = 'اختبار خيارات المنتج';
 let firstImagePath = '';
 let secondImagePath = '';
 let categorySlug = 'electronics';
+let brandId = '';
 
 const profile = {
   availabilityMode: 'quantity',
@@ -35,6 +36,9 @@ beforeAll(async () => {
   const vendor = await enableVendor(h, world.adminCookie, 'browser-catalog', 'browser-catalog-store', world.cityId);
   const categoriesResponse = await h.app.inject({ method: 'GET', url: '/api/categories' });
   categorySlug = categoriesResponse.json().categories.find((item: { id: string }) => item.id === world.categoryId).slug;
+  const brandResponse = await h.app.inject({ method: 'POST', url: '/api/admin/brands', headers: { cookie: world.adminCookie }, payload: { name: 'علامة متصفح الاختبار', slug: 'browser-brand' } });
+  expect(brandResponse.statusCode).toBe(201);
+  brandId = brandResponse.json().brand.id as string;
 
   const createAttribute = async (payload: Record<string, unknown>) => {
     const response = await h.app.inject({ method: 'POST', url: '/api/admin/attributes', headers: { cookie: world.adminCookie }, payload });
@@ -49,7 +53,7 @@ beforeAll(async () => {
   const created = await h.app.inject({
     method: 'POST', url: '/api/admin/products', headers: { cookie: world.adminCookie },
     payload: {
-      storeId: vendor.storeId, title: productTitle, slug: productSlug, categoryId: world.categoryId,
+      storeId: vendor.storeId, title: productTitle, slug: productSlug, categoryId: world.categoryId, brandId,
       productType: 'variable', showPrice: false, availabilityState: 'available', editorialStatus: 'published',
       variants: [
         { sku: 'BROWSER-RED-S', color: 'أحمر', size: 'S', priceMinor: 12900, stockOnHand: 7, attributeValues: [{ attributeId: color.id, value: 'أحمر' }, { attributeId: size.id, value: 'S' }, { attributeId: weave.id, value: 'يدوي' }, { attributeId: origin.id, value: 'محلي' }] },
@@ -150,5 +154,30 @@ describe('real-data browser acceptance for catalog attributes and variants', () 
     const desktopOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     expect(desktopOverflow).toBe(false);
     await page.screenshot({ path: path.join(process.env.RUNNER_TEMP ?? '/tmp', 'marketplace-browse-desktop.png'), fullPage: true });
+  });
+
+  it('intersects the complete city → store → product → category → brand → variant-attribute chain against isolated MariaDB data', async () => {
+    const query = new URLSearchParams({
+      city: 'riyadh', store: 'browser-catalog-store', category: categorySlug, brand: 'browser-brand',
+      color: 'أزرق', size: 'M',
+    });
+    query.append('attribute', 'weave:آلي');
+    query.append('attribute', 'origin:مستورد');
+    const response = await page.request.get(`${baseUrl}/api/products?${query.toString()}`);
+    expect(response.status()).toBe(200);
+    const result = await response.json();
+    expect(result.total).toBe(1);
+    expect(result.items.map((item: { slug: string }) => item.slug)).toEqual([productSlug]);
+
+    for (const mismatch of [
+      { city: 'jeddah' }, { store: 'another-store' }, { category: 'unknown-category' },
+      { brand: 'unknown-brand' }, { color: 'أحمر' }, { size: 'S' },
+    ]) {
+      const narrowed = new URLSearchParams(query);
+      for (const [key, value] of Object.entries(mismatch)) narrowed.set(key, value);
+      const miss = await page.request.get(`${baseUrl}/api/products?${narrowed.toString()}`);
+      expect(miss.status()).toBe(200);
+      expect((await miss.json()).items).toHaveLength(0);
+    }
   });
 });

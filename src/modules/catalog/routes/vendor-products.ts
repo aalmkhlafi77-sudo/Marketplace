@@ -30,6 +30,7 @@ import {
 import { assertReferences, productInput, productValues, validateAttributes, validateAttributeCategoryScope, validateVariantAttributes } from './admin-products.js';
 
 const MAX_IMAGES_PER_PRODUCT = 8;
+const vendorImageQuery = z.object({ variantId: z.string().uuid().optional() });
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const ALLOWED_IMAGE_TYPES: Record<string, string> = {
   'image/png': '.png',
@@ -503,6 +504,12 @@ export function registerVendorProductRoutes(app: FastifyInstance): void {
     if (store.status === 'disabled') {
       throw conflict('STORE_DISABLED', 'disabled stores cannot upload media');
     }
+    const query = parse(vendorImageQuery, req.query);
+    if (query.variantId) {
+      const [variant] = await app.db.select({ id: variants.id }).from(variants)
+        .where(and(eq(variants.id, query.variantId), eq(variants.productId, product.id))).limit(1);
+      if (!variant) throw notFound('VARIANT_NOT_FOUND', 'variant not found for this product');
+    }
 
     const existing = await app.db
       .select({ id: productImages.id })
@@ -560,13 +567,14 @@ export function registerVendorProductRoutes(app: FastifyInstance): void {
       byteSize: buffer.length,
       sha256: createHash('sha256').update(buffer).digest('hex'),
       position: existing.length,
+      variantId: query.variantId ?? null,
     });
     await writeAudit(app.db, {
       actorUserId: auth.user.id,
       action: 'image.uploaded',
       entity: 'product_image',
       entityId: row!.id,
-      details: { productId: product.id, bytes: buffer.length },
+      details: { productId: product.id, bytes: buffer.length, variantId: query.variantId ?? null },
       ip: auditIp(req),
     });
     reply.code(201);
@@ -577,6 +585,7 @@ export function registerVendorProductRoutes(app: FastifyInstance): void {
         mimeType: row!.mimeType,
         byteSize: row!.byteSize,
         position: row!.position,
+        variantId: row!.variantId,
       },
     };
   });

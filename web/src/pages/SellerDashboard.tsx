@@ -19,6 +19,7 @@ interface Product {
   attributeValues?: Array<{ attributeId: string; value: string }>;
 }
 interface Attribute { id: string; name: string; slug: string; valueType: string; options: string[]; useInVariants: boolean }
+interface ProductImageUpload { file: File; variantSku: string }
 interface DashboardData {
   store: Store;
   operatingProfile: { availabilityMode: 'quantity' | 'catalog'; currency: string } | null;
@@ -65,7 +66,7 @@ export default function SellerDashboard({ user, onLogout }: { user: User; onLogo
   const [reload, setReload] = useState(0);
   const [productForm, setProductForm] = useState<ProductForm>(EMPTY_FORM);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [productImages, setProductImages] = useState<File[]>([]);
+  const [productImages, setProductImages] = useState<ProductImageUpload[]>([]);
   const [storeForm, setStoreForm] = useState({ name: '', description: '', cityId: '', whatsapp: '', phone: '', email: '', url: '' });
   const [storeLogo, setStoreLogo] = useState<File | null>(null);
   const [storeCover, setStoreCover] = useState<File | null>(null);
@@ -137,12 +138,16 @@ export default function SellerDashboard({ user, onLogout }: { user: User; onLogo
     finally { setBusy(false); }
   }
   async function uploadProductFiles(productId: string) {
-    for (const file of productImages) {
-      const form = new FormData(); form.append('file', file);
-      const response = await fetch(`/api/vendor/products/${productId}/images`, { method: 'POST', credentials: 'same-origin', body: form });
+    const detail = await api<{ variants: Variant[] }>('GET', `/api/vendor/products/${productId}`);
+    for (const image of productImages) {
+      const variant = image.variantSku ? detail.variants.find((candidate) => candidate.sku === image.variantSku) : undefined;
+      if (image.variantSku && !variant) throw new Error(`تعذر العثور على متغير الصورة ${image.variantSku}`);
+      const query = variant ? `?variantId=${encodeURIComponent(variant.id!)}` : '';
+      const form = new FormData(); form.append('file', image.file);
+      const response = await fetch(`/api/vendor/products/${productId}/images${query}`, { method: 'POST', credentials: 'same-origin', body: form });
       if (!response.ok) {
         const payload = await response.json().catch(() => null) as { error?: { message?: string } } | null;
-        throw new Error(payload?.error?.message ?? `تعذر رفع ${file.name}`);
+        throw new Error(payload?.error?.message ?? `تعذر رفع ${image.file.name}`);
       }
     }
   }
@@ -260,7 +265,7 @@ export default function SellerDashboard({ user, onLogout }: { user: User; onLogo
           <label className="seller-wide">وصف المنتج<textarea rows={4} maxLength={5000} value={productForm.description} onChange={(event) => setProductForm({ ...productForm, description: event.target.value })} /></label>
           <div className="seller-variants seller-wide"><div className="seller-inline-head"><h3>الأسعار والمتغيرات</h3>{productForm.productType === 'variable' && <button type="button" className="text-button" onClick={addVariant}>إضافة متغير</button>}</div>{productForm.variants.map((variant, index) => <fieldset className="seller-variant-row" key={variant.id ?? index}><legend>{productForm.productType === 'simple' ? 'السعر والتوفر' : `المتغير ${index + 1}`}</legend><label>رمز الصنف<input required maxLength={64} dir="ltr" value={variant.sku} onChange={(event) => updateVariant(index, { sku: event.target.value })} /></label>{productForm.productType === 'variable' && <><label>اللون<input maxLength={60} value={variant.color} onChange={(event) => updateVariant(index, { color: event.target.value })} /></label><label>المقاس<input maxLength={60} value={variant.size} onChange={(event) => updateVariant(index, { size: event.target.value })} /></label></>}<label>السعر بأصغر وحدة للعملة<input required type="number" min="0" step="1" value={variant.priceMinor} onChange={(event) => updateVariant(index, { priceMinor: Number(event.target.value) })} /><small>العملة: {dashboard.operatingProfile?.currency ?? 'غير محددة'}</small></label>{dashboard.operatingProfile?.availabilityMode === 'quantity' && <label>الكمية<input required type="number" min="0" step="1" value={variant.stockOnHand ?? 0} onChange={(event) => updateVariant(index, { stockOnHand: Number(event.target.value) })} /></label>}</fieldset>)}</div>
           <div className="seller-attributes seller-wide"><div className="seller-inline-head"><h3>سمات المنتج الإضافية</h3><button type="button" className="text-button" onClick={addAttribute}>إضافة قيمة سمة</button></div>{productForm.attributeValues.map((item, index) => { const attribute = attributes.find((candidate) => candidate.id === item.attributeId); return <div className="seller-attribute-row" key={index}><label>السمة<select value={item.attributeId} onChange={(event) => updateAttribute(index, { attributeId: event.target.value, value: '' })}><option value="">اختر سمة</option>{attributes.filter((candidate) => !candidate.useInVariants).map((candidate) => <option key={candidate.id} value={candidate.id}>{candidate.name}</option>)}</select></label><label>القيمة{attribute?.valueType === 'select' ? <select value={item.value} onChange={(event) => updateAttribute(index, { value: event.target.value })}><option value="">اختر قيمة</option>{attribute.options.map((value) => <option key={value} value={value}>{value}</option>)}</select> : <input value={item.value} onChange={(event) => updateAttribute(index, { value: event.target.value })} />}</label><button type="button" className="text-button danger-text" onClick={() => setProductForm((form) => ({ ...form, attributeValues: form.attributeValues.filter((_, itemIndex) => itemIndex !== index) }))}>إزالة</button></div>; })}</div>
-          <label className="seller-wide">صور المنتج (PNG/JPEG/WebP، حتى ٨ صور لكل منتج)<input type="file" accept="image/png,image/jpeg,image/webp" multiple onChange={(event) => setProductImages(Array.from(event.target.files ?? []).slice(0, 8))} />{productImages.length > 0 && <small>{productImages.length} صورة ستُرفع بعد حفظ المنتج؛ يمكن إدارة ربطها باللون أو المتغير عبر عقود الوسائط الحالية.</small>}</label>
+          <div className="seller-image-uploads seller-wide"><label>صور المنتج (PNG/JPEG/WebP، حتى ٨ صور لكل منتج)<input aria-label="صور المنتج" type="file" accept="image/png,image/jpeg,image/webp" multiple onChange={(event) => { const incoming = Array.from(event.target.files ?? []).map((file) => ({ file, variantSku: '' })); setProductImages((current) => [...current, ...incoming].slice(0, 8)); event.currentTarget.value = ''; }} /></label>{productImages.length > 0 && <div className="seller-image-upload-list">{productImages.map((image, index) => <div className="seller-image-upload-row" key={`${image.file.name}-${index}`}><span>{image.file.name}</span>{productForm.productType === 'variable' && <label>ربط الصورة بمتغير<select aria-label={`متغير الصورة ${index + 1}`} value={image.variantSku} onChange={(event) => setProductImages((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, variantSku: event.target.value } : item))}><option value="">صورة عامة للمنتج</option>{productForm.variants.filter((variant) => variant.sku.trim()).map((variant, variantIndex) => <option key={variant.id ?? variantIndex} value={variant.sku}>متغير · {variant.sku}</option>)}</select></label>}<button type="button" className="text-button danger-text" aria-label={`إزالة الصورة ${image.file.name}`} onClick={() => setProductImages((current) => current.filter((_, itemIndex) => itemIndex !== index))}>إزالة</button></div>)}</div>}</div>
           <div className="seller-form-actions seller-wide"><button className="button" disabled={busy}>{busy ? 'جارٍ الحفظ…' : editingId ? 'حفظ التعديلات' : 'حفظ كمسودة'}</button></div>
         </form>
       </section>

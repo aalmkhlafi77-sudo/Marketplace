@@ -77,8 +77,8 @@ const fallback: Document = {
 };
 
 function DraftStorefrontPreview() {
-  const { cssVariables } = useCustomization();
-  return <div className="customization-preview-storefront app-frame" data-preview-mode="draft" style={cssVariables} onClickCapture={(event) => {
+  const { cssVariables, previewMode } = useCustomization();
+  return <div className="customization-preview-storefront app-frame" data-preview-mode={previewMode ? 'draft' : 'published'} style={cssVariables} onClickCapture={(event) => {
     if ((event.target as HTMLElement).closest('a')) event.preventDefault();
   }} onSubmitCapture={(event) => event.preventDefault()}>
     <SiteHeader user={null} authLoading={false} onLogout={() => undefined} previewHome />

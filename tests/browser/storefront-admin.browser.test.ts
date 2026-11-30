@@ -126,6 +126,22 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     await page.getByLabel(/شفافية قبل التمرير/).fill('92');
     await page.getByLabel('لون بعد التمرير').fill('#183f33');
     await page.getByLabel('لون النص بعد التمرير').selectOption('light');
+    await page.getByLabel('اللون الرئيسي', { exact: true }).fill('#165b47');
+    await page.getByLabel('استدارة البطاقات').selectOption('20px');
+    await page.getByLabel('الخط').selectOption('noto-sans-arabic');
+    await page.getByLabel('المسافة بين العناصر').selectOption('20px');
+    await page.getByLabel('عرض محتوى الصفحة').selectOption('1320px');
+    await page.getByLabel('عدد التصنيفات الرئيسية في القائمة').selectOption('6');
+    await page.getByLabel('إظهار رابط المتاجر').uncheck();
+    await page.getByLabel('وصف السوق').fill('سوق متنوع بخيارات تجارية مصممة لكل مجال.');
+    await page.getByRole('button', { name: 'إضافة رابط داخلي' }).click();
+    await page.getByLabel('عنوان الرابط', { exact: true }).fill('اكتشف الكتالوج');
+    await page.getByLabel('مسار داخلي', { exact: true }).fill('/products');
+    await page.getByLabel('قالب الرسالة الموحد').fill('تحية: {{productTitle}} | {{storeName}} | {{variant}} | {{note}} | {{productUrl}}');
+    await expect(draftPreview.locator('.customization-preview-storefront')).toHaveCSS('--brand', '#165b47');
+    await expect(draftPreview.locator('.customization-preview-storefront')).toHaveCSS('--radius-md', '20px');
+    await expect(draftPreview.locator('.site-footer .footer-brand p')).toHaveText('سوق متنوع بخيارات تجارية مصممة لكل مجال.');
+    await expect(draftPreview.getByRole('navigation', { name: 'روابط إضافية' }).getByRole('link', { name: 'اكتشف الكتالوج' })).toHaveAttribute('href', '/products');
 
     await page.getByRole('button', { name: 'واجهة رئيسية', exact: true }).click();
     const hero = page.locator('.customization-section-item').last();
@@ -178,6 +194,7 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     await categoryCarousel.locator('.customization-section-layout-fields input[type="range"]').fill('900');
     await page.getByLabel('مقاس معاينة المسودة').selectOption('desktop');
     await expect(draftPreview.locator('.custom-home-block-custom').first()).toHaveCSS('width', '900px');
+    await page.getByLabel('مقاس معاينة المسودة').selectOption('mobile');
     const previewMenuButton = draftPreview.getByRole('button', { name: 'فتح القائمة' });
     await previewMenuButton.focus();
     await previewMenuButton.press('Enter');
@@ -220,6 +237,10 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     const firstPublished = (await h.app.inject({ method: 'GET', url: '/api/admin/storefront-customization', headers: { cookie: world.adminCookie } })).json();
     const firstRevision = firstPublished.publishedRevision as number;
     expect(firstPublished.published.brandIdentity.businessName).toBe('سوق الاختبار المرئي');
+    expect(firstPublished.published.tokens).toMatchObject({ brand: '#165b47', radius: '20px', font: 'noto-sans-arabic', spacing: '20px', contentWidth: '1320px' });
+    expect(firstPublished.published.navigation.showStores).toBe(false);
+    expect(firstPublished.published.footer).toMatchObject({ tagline: 'سوق متنوع بخيارات تجارية مصممة لكل مجال.', links: [{ label: 'اكتشف الكتالوج', path: '/products' }] });
+    expect(firstPublished.published.contact.whatsappTemplate).toContain('{{productTitle}}');
 
     await page.getByLabel('الاسم التجاري').fill('إصدار لاحق للاختبار');
     await page.getByRole('button', { name: 'حفظ ونشر' }).click();
@@ -243,6 +264,10 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     await expect(page.locator('.site-header .brand-logo')).toBeVisible();
     await expect(page.locator('.site-header')).toHaveCSS('position', 'sticky');
     await expect(page.getByRole('heading', { name: 'واجهة السوق الحقيقية' })).toBeVisible();
+    await expect(page.locator('.site-header .primary-navigation a[href="/stores"]')).toHaveCount(0);
+    await expect(page.locator('.site-footer .footer-brand p')).toHaveText('سوق متنوع بخيارات تجارية مصممة لكل مجال.');
+    await expect(page.getByRole('link', { name: 'اكتشف الكتالوج' })).toHaveAttribute('href', '/products');
+    await expect(page.locator('.app-frame')).toHaveCSS('--brand', '#165b47');
     await expect(page.locator('.custom-home-hero .custom-hero-media-content')).toBeVisible();
     await page.getByRole('button', { name: 'الوسيط التالي' }).click();
     await expect(page.locator('.custom-home-hero video')).toBeVisible();
@@ -439,6 +464,12 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     await captureResponsiveEvidence(page, 'marketplace-home-with-catalog');
 
     await page.goto(`${baseUrl}/admin/customization`, { waitUntil: 'networkidle' });
+    const adminCustomizationResponse = await page.request.get(`${baseUrl}/api/admin/storefront-customization`);
+    expect(adminCustomizationResponse.status()).toBe(200);
+    const reloadedCustomization = await adminCustomizationResponse.json();
+    expect(reloadedCustomization.publishedRevision).toBeGreaterThan(0);
+    expect(reloadedCustomization.published.sections.some((section: { type: string; title: string }) => section.type === 'promo-banner' && section.title === 'حملة مجدولة للاختبار')).toBe(true);
+    await expect(page.locator('.customization-version')).toContainText('منشور');
     const previewFrame = page.frameLocator('iframe[title="معاينة واجهة المتجر حسب مقاس الشاشة"]');
     await expect(previewFrame.locator('.customization-preview-storefront[data-preview-mode="draft"]')).toBeVisible();
     await expect(previewFrame.locator('.customization-preview-storefront .product-card a[href="/products/browser-ui-variable-coat"]').first()).toBeVisible();

@@ -1434,14 +1434,15 @@ a.admin-nav-link:hover { transform: translateX(-2px); }
   background: linear-gradient(125deg, var(--surface-soft), var(--surface));
 }
 .custom-home-hero .custom-hero-media {
-  flex: 0 0 54%;
-  width: 54%;
+  flex: 0 1 50%;
+  width: 50%;
+  min-width: 0;
   height: calc(var(--hero-height-desktop, 620px) - 110px);
   min-height: 300px;
   border-radius: var(--hero-corner-radius, 0px);
 }
 .custom-home-hero .custom-hero-media-content { object-position: var(--hero-focus-x, 50%) var(--hero-focus-y, 50%); }
-.custom-home-hero .custom-home-copy { max-width: 680px; text-align: var(--hero-content-align, start); }
+.custom-home-hero .custom-home-copy { flex: 1 1 0; min-width: 0; max-width: 680px; text-align: var(--hero-content-align, start); }
 .custom-home-hero .custom-home-copy h1 { color: var(--hero-text-color, var(--brand-dark)); font-size: clamp(30px, var(--hero-title-size, 56px), 88px); }
 .custom-home-hero .custom-home-copy p { color: var(--hero-text-color, var(--muted)); }
 .custom-home-hero .custom-home-copy .button { justify-self: var(--hero-content-align, start); }
@@ -1487,6 +1488,11 @@ a.admin-nav-link:hover { transform: translateX(-2px); }
 @media (max-width: 1024px) {
   .custom-home-hero.custom-home-block,
   .custom-home-hero.hero-mode-background { min-height: var(--hero-height-tablet, 480px); }
+  .custom-home-hero.custom-home-block:not(.hero-mode-background) {
+    gap: clamp(18px, 3vw, 32px);
+    padding: clamp(24px, 3.5vw, 36px) clamp(22px, 4vw, 40px);
+  }
+  .custom-home-hero:not(.hero-mode-background) .custom-hero-media { flex-basis: 46%; width: 46%; height: calc(var(--hero-height-tablet, 480px) - 80px); }
   .custom-home-hero .custom-hero-media { height: calc(var(--hero-height-tablet, 480px) - 80px); }
 }
 @media (max-width: 620px) {
@@ -1498,13 +1504,13 @@ a.admin-nav-link:hover { transform: translateX(-2px); }
     gap: 20px;
     padding: 20px;
   }
-  .custom-home-hero .custom-hero-media {
+  .custom-home-hero:not(.hero-mode-background) .custom-hero-media {
     flex: 0 0 auto;
     width: 100%;
     height: var(--hero-height-mobile, 380px);
     min-height: 220px;
   }
-  .custom-home-hero .custom-home-copy { max-width: 100%; }
+  .custom-home-hero .custom-home-copy { flex: 0 1 auto; max-width: 100%; }
   .custom-home-hero.hero-mode-background { min-height: var(--hero-height-mobile, 380px); justify-content: center; }
   .custom-home-hero.hero-mode-background .custom-hero-media { position: absolute; height: 100%; }
   .custom-home-hero.hero-mode-background .custom-home-copy { max-width: 100%; }

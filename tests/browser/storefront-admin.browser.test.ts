@@ -298,6 +298,7 @@ describe('MariaDB-backed storefront admin acceptance', () => {
   }, 120_000);
 
   it('creates simple shared options and variable combinations in the admin UI, uploads linked media, filters, searches and confirms WhatsApp selections', async () => {
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`${baseUrl}/admin/attributes`, { waitUntil: 'networkidle' });
     await page.getByRole('heading', { level: 1, name: 'السمات' }).waitFor();
     await page.getByLabel('الاسم', { exact: true }).fill('خامة الواجهة');

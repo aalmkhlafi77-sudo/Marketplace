@@ -6265,16 +6265,6 @@ h3:where(.ui-studio-storefront) { text-wrap: balance; }
 @media (max-width: 1023px) {
   .site-header.ui-studio-storefront .menu-toggle { display: grid; grid-column: auto; grid-row: auto; }
 }
-/* Draft preview respects the configured height instead of the cinematic storefront height. */
-.customization-preview-storefront .home-page.ui-studio-storefront .custom-home-hero.custom-home-block {
-  min-height: var(--hero-height-desktop, 620px);
-}
-@media (max-width: 1024px) {
-  .customization-preview-storefront .home-page.ui-studio-storefront .custom-home-hero.custom-home-block { min-height: var(--hero-height-tablet, 480px); }
-}
-@media (max-width: 620px) {
-  .customization-preview-storefront .home-page.ui-studio-storefront .custom-home-hero.custom-home-block { min-height: var(--hero-height-mobile, 380px); }
-}
 /* Media controls remain above the docked ticker and clear of the centered scroll cue. */
 :where(.ui-studio-storefront) .custom-home-hero .custom-hero-media-controls,
 :where(.ui-studio-storefront) .hero-stage-cluster.is-lead-hero-cluster:has(.is-hero-docked) .custom-hero-media-controls {
@@ -6289,3 +6279,30 @@ h3:where(.ui-studio-storefront) { text-wrap: balance; }
 .site-header.ui-studio-storefront .brand-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .site-header.ui-studio-storefront .brand-logo,
 .site-header.ui-studio-storefront .brand-mark { flex-shrink: 0; }
+
+/* INT-02: preserve configured hero heights unless the cinematic preset opts in. */
+.home-page.ui-studio-storefront .custom-home-hero.custom-home-block { min-height: var(--hero-height-desktop, 620px); }
+@media (max-width: 1024px) {
+  .home-page.ui-studio-storefront .custom-home-hero.custom-home-block { min-height: var(--hero-height-tablet, 480px); }
+}
+@media (max-width: 620px) {
+  .home-page.ui-studio-storefront .custom-home-hero.custom-home-block { min-height: var(--hero-height-mobile, 380px); }
+}
+.home-page.ui-studio-storefront .custom-home-hero.is-lead-hero.is-fullscreen { min-height: 100svh; }
+/* Glass search follows the configured foreground on light/scrolled headers too. */
+.site-header.ui-studio-storefront.brand-header-dark .glass-search-form,
+.site-header.ui-studio-storefront.brand-header-dark .glass-search-toggle,
+.site-header.ui-studio-storefront.brand-header-dark .glass-search-form input.glass-search-input,
+.site-header.ui-studio-storefront.brand-header-dark .glass-search-form input[type="search"] { color: var(--ink) !important; }
+.site-header.ui-studio-storefront.brand-header-dark .glass-search-form.is-expanded {
+  background: color-mix(in srgb, var(--surface) 90%, transparent) !important;
+  border-color: var(--line-strong) !important;
+}
+.site-header.ui-studio-storefront.brand-header-dark .glass-search-form input::placeholder { color: var(--muted) !important; }
+.site-header.ui-studio-storefront.brand-header-dark .glass-search-submit { color: var(--brand-dark) !important; background: var(--brand-soft) !important; }
+/* Match Studio's section hierarchy; the legacy home theme used larger headings. */
+.home-page.ui-studio-storefront .section-heading { margin-bottom: 20px; }
+.home-page.ui-studio-storefront .section-heading h2 { font-size: 1.55rem; letter-spacing: normal; }
+@media (max-width: 760px) {
+  .home-page.ui-studio-storefront .section-heading h2 { font-size: 1.28rem; }
+}

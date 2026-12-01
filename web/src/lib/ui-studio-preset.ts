@@ -8,7 +8,7 @@ import type { CustomizationDocument, CustomizationSection } from '../contexts/Cu
 export function applyUiStudioPreset<T extends CustomizationDocument>(current: T): T {
   const sections: CustomizationSection[] = current.sections.map((section) => {
     if (section.type === 'hero') return {
-      ...section, width: 'full', customWidth: 1320, heroMode: 'carousel',
+      ...section, width: 'full', customWidth: 1320, heroMode: 'carousel', fullScreen: true,
       intervalSeconds: 7, heightDesktop: 760, heightTablet: 600, heightMobile: 520,
       focalX: 50, focalY: 45, overlayOpacity: 44, textTone: 'light',
       titleSize: 56, contentAlign: 'start', cornerRadius: '0px', gradient: true,

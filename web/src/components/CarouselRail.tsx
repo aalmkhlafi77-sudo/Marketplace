@@ -22,18 +22,27 @@ export default function CarouselRail({
 
   useEffect(() => setActive((value) => Math.min(value, Math.max(items.length - 1, 0))), [items.length]);
 
+  const scrollToItem = (index: number) => {
+    const track = trackRef.current;
+    const viewport = track?.parentElement;
+    const item = track?.children.item(index);
+    if (!viewport || !(item instanceof HTMLElement)) return;
+    const rtl = getComputedStyle(viewport).direction === 'rtl';
+    const target = item.getBoundingClientRect();
+    const frame = viewport.getBoundingClientRect();
+    const distance = rtl ? target.right - frame.right : target.left - frame.left;
+    viewport.scrollBy({ left: distance, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+  };
+
   useEffect(() => {
     if (!autoplay || paused || items.length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const timer = window.setInterval(() => {
-      setActive((current) => {
-        const next = (current + 1) % items.length;
-        const node = trackRef.current?.children.item(next);
-        if (node instanceof HTMLElement) node.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
-        return next;
-      });
+      const next = (active + 1) % items.length;
+      scrollToItem(next);
+      setActive(next);
     }, intervalSeconds * 1000);
     return () => window.clearInterval(timer);
-  }, [autoplay, paused, items.length, intervalSeconds]);
+  }, [autoplay, paused, items.length, intervalSeconds, active]);
 
   if (items.length === 0) return null;
   const style = { '--carousel-items': itemsPerView, '--carousel-gap': `${gap}px` } as CSSProperties;
@@ -47,8 +56,7 @@ export default function CarouselRail({
 
   const move = (delta: -1 | 1) => {
     const next = (active + delta + items.length) % items.length;
-    const node = trackRef.current?.children.item(next);
-    if (node instanceof HTMLElement) node.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+    scrollToItem(next);
     setActive(next);
   };
 

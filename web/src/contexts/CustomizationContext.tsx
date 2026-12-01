@@ -21,6 +21,7 @@ export interface CustomizationSection {
   startsAt?: string | null;
   endsAt?: string | null;
   mediaItems?: HeroMediaItem[];
+  fullScreen?: boolean;
   heroMode?: 'split' | 'background' | 'carousel';
   heightDesktop?: number;
   heightTablet?: number;

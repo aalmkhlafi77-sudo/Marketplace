@@ -223,7 +223,7 @@ export default function Home() {
     return (
       <div className={`hero-stage-cluster${isLead ? ' is-lead-hero-cluster' : ''}`} key={section.id}>
         <section
-          className={`${sectionLayoutClass(section)} custom-home-section custom-home-hero hero-mode-${mode} hero-tone-${tone}${isLead ? ' is-lead-hero' : ''}${isLead && headerOverlayActive ? ' has-floating-header' : ''}`}
+          className={`${sectionLayoutClass(section)} custom-home-section custom-home-hero hero-mode-${mode} hero-tone-${tone}${section.fullScreen ? ' is-fullscreen' : ''}${isLead ? ' is-lead-hero' : ''}${isLead && headerOverlayActive ? ' has-floating-header' : ''}`}
           style={heroLayoutStyle(section)}
         >
           <HeroMedia

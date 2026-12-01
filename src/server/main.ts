@@ -1,8 +1,26 @@
+import Fastify from 'fastify';
 import { buildApp } from './app.js';
 import { loadConfig } from './config.js';
 import { createDb, createPool } from './db.js';
 
 async function startServer(): Promise<void> {
+  // Dedicated maintenance process: never opens a database pool or registers application routes.
+  if (process.env.MAINTENANCE_MODE === 'true') {
+    const app = Fastify({ logger: true });
+    app.addHook('onRequest', async (_req, reply) => {
+      return reply.code(503).header('Retry-After', '300').header('Cache-Control', 'no-store')
+        .send({ error: 'Service temporarily unavailable' });
+    });
+    app.setNotFoundHandler(async (_req, reply) => {
+      return reply.code(503).header('Retry-After', '300').header('Cache-Control', 'no-store')
+        .send({ error: 'Service temporarily unavailable' });
+    });
+    const port = Number(process.env.PORT || '3000');
+    await app.listen({ port, host: '0.0.0.0' });
+    process.once('SIGTERM', () => void app.close());
+    process.once('SIGINT', () => void app.close());
+    return;
+  }
   const config = loadConfig();
 
   console.log(

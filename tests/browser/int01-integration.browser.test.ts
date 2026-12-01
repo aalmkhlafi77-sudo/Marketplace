@@ -56,7 +56,7 @@ beforeAll(async () => {
   document.brandIdentity.headerBackground = '#183f33';
   document.sections = [
     sectionSchema.parse({ id: '00000000-0000-4000-8000-000000000001', type: 'announcement-ticker', enabled: true, title: 'إعلان التكامل', body: 'تواصل مباشر مع المتاجر • منتجات اختبار محفوظة', width: 'full' }),
-    sectionSchema.parse({ id: '00000000-0000-4000-8000-000000000002', type: 'hero', enabled: true, title: 'اختيارات قريبة، وتفاصيل تصنع الفرق', body: 'اختبار تكامل التصميم مع بيانات MariaDB الفعلية.', image: mediaPath, mediaItems: [{ type: 'image', path: mediaPath, alt: 'صورة اختبار التكامل' }], heroMode: 'background', actionLabel: 'اكتشف المنتجات', actionPath: '/products', width: 'full' }),
+    sectionSchema.parse({ id: '00000000-0000-4000-8000-000000000002', type: 'hero', enabled: true, title: 'اختيارات قريبة، وتفاصيل تصنع الفرق', body: 'اختبار تكامل التصميم مع بيانات MariaDB الفعلية.', image: mediaPath, mediaItems: [{ type: 'image', path: mediaPath, alt: 'صورة اختبار التكامل' }], heroMode: 'background', fullScreen: true, actionLabel: 'اكتشف المنتجات', actionPath: '/products', width: 'full' }),
     sectionSchema.parse({ id: '00000000-0000-4000-8000-000000000003', type: 'product-carousel', enabled: true, title: 'منتجات المتاجر', categoryId: null, limit: 10, width: 'wide' }),
   ];
   const save = await h.app.inject({ method: 'PUT', url: '/api/admin/storefront-customization/draft', headers: { cookie: world.adminCookie }, payload: document });
@@ -101,6 +101,23 @@ describe('INT-01 selective integration on persisted MariaDB data', () => {
     await page.goto(base + '/', { waitUntil: 'networkidle' });
     await expect(page.locator('.custom-home-hero')).toBeVisible();
     const hero = await page.locator('.custom-home-hero').boundingBox(); expect(hero!.height).toBeGreaterThanOrEqual(890);
+    // Exercise the legacy/configured-height contract separately without mutating shared persisted data.
+    await page.route('**/api/storefront/customization', async route => {
+      const response = await route.fetch();
+      const payload = await response.json();
+      payload.customization.sections = payload.customization.sections.map((section: { type: string }) =>
+        section.type === 'hero' ? { ...section, fullScreen: false } : section);
+      await route.fulfill({ response, json: payload });
+    });
+    await page.reload({ waitUntil: 'networkidle' });
+    await expect(page.locator('.custom-home-hero')).toBeVisible();
+    const configuredHeight = width <= 620 ? 380 : width <= 1024 ? 480 : 620;
+    const configuredHero = await page.locator('.custom-home-hero').boundingBox();
+    expect(configuredHero!.height).toBeGreaterThanOrEqual(configuredHeight);
+    expect(configuredHero!.height).toBeLessThan(890);
+    await page.unroute('**/api/storefront/customization');
+    await page.reload({ waitUntil: 'networkidle' });
+    await expect(page.locator('.custom-home-hero.is-fullscreen')).toBeVisible();
     if (width >= 768) {
       const rail = page.locator('.custom-carousel').first();
       const viewport = await rail.locator('.custom-carousel-viewport').boundingBox();

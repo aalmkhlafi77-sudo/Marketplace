@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router';
 import { api } from '../api';
+import { applyUiStudioPreset } from '../lib/ui-studio-preset';
 import HeroMedia, { type HeroMediaItem } from '../components/HeroMedia';
 import { fromLocalDateTimeInput, isSectionActive, toLocalDateTimeInput } from '../lib/customization';
 import { CustomizationProvider, notifyCustomizationPublished, useCustomization } from '../contexts/CustomizationContext';
@@ -78,7 +79,7 @@ const fallback: Document = {
 
 function DraftStorefrontPreview() {
   const { cssVariables, previewMode } = useCustomization();
-  return <div className="customization-preview-storefront app-frame" data-preview-mode={previewMode ? 'draft' : 'published'} style={cssVariables} onClickCapture={(event) => {
+  return <div className="customization-preview-storefront app-frame ui-studio-storefront" data-preview-mode={previewMode ? 'draft' : 'published'} style={cssVariables} onClickCapture={(event) => {
     if ((event.target as HTMLElement).closest('a')) event.preventDefault();
   }} onSubmitCapture={(event) => event.preventDefault()}>
     <SiteHeader user={null} authLoading={false} onLogout={() => undefined} previewHome />
@@ -111,6 +112,7 @@ export default function AdminCustomization() {
   const [state, setState] = useState<State | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [document, setDocument] = useState<Document>(fallback);
+  const [beforePreset, setBeforePreset] = useState<Document | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -132,12 +134,26 @@ export default function AdminCustomization() {
       setCategories(catalog.categories);
       const current = result.draft ?? result.published ?? fallback;
       setDocument(current);
+      setBeforePreset(null);
     } catch {
       setError('تعذر تحميل إعدادات الواجهة. تحقق من اتصالك وصلاحية الحساب ثم أعد المحاولة.');
     } finally { setLoading(false); }
   }, []);
 
   useEffect(() => { void refresh(); }, [refresh]);
+
+  function previewStudioPreset() {
+    if (busy || loading || !state) return;
+    setBeforePreset(document);
+    setDocument(applyUiStudioPreset(document));
+    setNotice('تم تطبيق قالب UI Studio على المعاينة فقط. راجع التصميم قبل حفظ المسودة أو النشر.');
+  }
+  function undoStudioPreset() {
+    if (!beforePreset) return;
+    setDocument(beforePreset);
+    setBeforePreset(null);
+    setNotice('تم الرجوع إلى إعدادات المعاينة السابقة.');
+  }
 
   function updateToken(key: keyof Document['tokens'], value: string) {
     setDocument((current) => ({ ...current, tokens: { ...current.tokens, [key]: value } }));
@@ -308,6 +324,11 @@ export default function AdminCustomization() {
       {loading ? <div className="panel" role="status">جارٍ تحميل إعدادات الواجهة…</div> : (
         <div className="customization-layout">
           <section className="panel customization-controls" aria-labelledby="customization-identity">
+            <div className="panel" aria-label="قالب UI Studio">
+              <h2>قالب UI Studio</h2>
+              <p className="muted">استعد أسلوب Gemini البصري باستخدام محتوى السوق الحالي. لا يحذف القالب أي قسم أو وسائط ولا ينشر التغييرات تلقائياً.</p>
+              <div className="btn-row"><button type="button" className="button button-outline" disabled={busy || !state || Boolean(beforePreset)} onClick={previewStudioPreset}>معاينة قالب UI Studio</button>{beforePreset && <button type="button" className="button button-outline" disabled={busy} onClick={undoStudioPreset}>التراجع عن القالب</button>}</div>
+            </div>
             <h2 id="customization-identity" data-customization-group="identity">هوية المتجر</h2>
             <p className="muted">اسم وشعار وأيقونة المتجر، مع ألوان خلفية مستقلة للهيدر والفوتر.</p>
             <label className="form-field"><span>الاسم التجاري</span><input maxLength={100} value={document.brandIdentity.businessName} onChange={(event) => setDocument((current) => ({ ...current, brandIdentity: { ...current.brandIdentity, businessName: event.target.value } }))} /></label>

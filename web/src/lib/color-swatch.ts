@@ -28,10 +28,7 @@ const NAMED_SWATCHES: Record<string, string> = {
 export function namedColorSwatch(value: string | null | undefined): string | null {
   if (!value) return null;
   const clean = value.trim().toLocaleLowerCase('ar');
-  if (NAMED_SWATCHES[clean]) return NAMED_SWATCHES[clean];
-  // Match compound color names such as "أخضر زمردي" or "ذهبي عتيق"
-  for (const [key, hex] of Object.entries(NAMED_SWATCHES)) {
-    if (clean.includes(key)) return hex;
-  }
-  return null;
+  return Object.prototype.hasOwnProperty.call(NAMED_SWATCHES, clean)
+    ? NAMED_SWATCHES[clean]
+    : null;
 }

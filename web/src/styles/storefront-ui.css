@@ -6306,3 +6306,10 @@ h3:where(.ui-studio-storefront) { text-wrap: balance; }
 @media (max-width: 760px) {
   .home-page.ui-studio-storefront .section-heading h2 { font-size: 1.28rem; }
 }
+
+/* INT-02 regression: background media controls must remain clickable in short heroes.
+   Non-interactive copy must not intercept the media controls; actual links stay interactive. */
+.home-page.ui-studio-storefront .custom-home-hero:is(.hero-mode-background, .hero-mode-carousel) .custom-home-copy { pointer-events: none; }
+.home-page.ui-studio-storefront .custom-home-hero:is(.hero-mode-background, .hero-mode-carousel) .custom-home-copy :is(a, button) { pointer-events: auto; }
+.home-page.ui-studio-storefront .custom-home-hero:not(.is-fullscreen) .custom-hero-media-controls { bottom: 18px; }
+.home-page.ui-studio-storefront .hero-stage-cluster.is-lead-hero-cluster:has(.is-hero-docked) .custom-home-hero:not(.is-fullscreen) .custom-hero-media-controls { bottom: 58px; }

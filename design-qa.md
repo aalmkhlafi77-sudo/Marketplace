@@ -1,4 +1,13 @@
-# INT-02 — Design QA
+# INT-03 — Design QA status
+
+UI-04 integration passed local verification and received owner visual acceptance on `integration/ui-studio-ui04`.
+Evidence: 34 targeted tests, 12 final Playwright tests including real touch, and a 60-page source/implementation viewport matrix. Actual catalog and original customization documents remain preserved.
+The current evidence, justified source differences, viewport matrix and acceptance gate are recorded in [INT-03-INTEGRATION-REPORT.md](docs/implementation/INT-03-INTEGRATION-REPORT.md).
+The owner authorized committing and pushing the accepted INT-03 fixes to this branch. ChatGPT will perform final branch review and conditional merge after CI passes. Settled local tests were not repeated and no further improvements were added during finalization. No merge or deployment is included in this task. INT-02 approval below remains historical.
+
+---
+
+# INT-02 — Design QA (historical accepted result)
 
 **final result: passed** — owner completed manual review and gave preliminary visual acceptance for INT-02; no deployment approval implied.
 

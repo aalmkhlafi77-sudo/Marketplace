@@ -1,7 +1,7 @@
 import type { CustomizationDocument, CustomizationSection } from '../contexts/CustomizationContext';
 
 /**
- * Presentation-only preset derived from UI Studio 38a499c, db.ts:81–225.
+ * Presentation-only preset based on INT-02, extended for UI Studio UI-04 carousels.
  * Never imports preview data, media, category IDs or business identity.
  * Pure transformation: the caller controls draft saving and publication.
  */
@@ -14,7 +14,8 @@ export function applyUiStudioPreset<T extends CustomizationDocument>(current: T)
       titleSize: 56, contentAlign: 'start', cornerRadius: '0px', gradient: true,
     };
     if (section.type === 'announcement-ticker') return { ...section, width: 'full', customWidth: 1320, speedSeconds: '20', pauseOnHover: true };
-    if (section.type === 'category-carousel') return { ...section, width: 'wide', customWidth: 1320, limit: 8, itemsPerView: '4', gap: '16', intervalSeconds: 8, autoplay: false };
+    if (section.type === 'category-carousel') return { ...section, width: 'wide', customWidth: 1320, limit: 8, itemsPerView: '5', gap: '20', intervalSeconds: 8, autoplay: true };
+    if (section.type === 'banner-carousel') return { ...section, width: 'wide', customWidth: 1320, itemsPerView: '1', gap: '16', intervalSeconds: 7, autoplay: true };
     if (section.type === 'product-carousel') return { ...section, width: 'wide', customWidth: 1320, limit: 10, itemsPerView: '5', gap: '16', intervalSeconds: 8, autoplay: false };
     if (section.type === 'partner-carousel') return { ...section, width: 'wide', customWidth: 1320, limit: 8, itemsPerView: '4', gap: '16', intervalSeconds: 10, autoplay: false };
     return { ...section };

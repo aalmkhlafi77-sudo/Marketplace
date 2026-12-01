@@ -1,9 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { api } from '../api';
 import InquiryAction from '../components/InquiryAction';
+import ProductGallery, { type ProductMediaItem } from '../components/ProductGallery';
+import VariableConfigurator, {
+  buildVariantDimensions,
+  getVariantDimValue,
+  resolveMatchedVariant,
+  type ConfigAttribute,
+  type ConfigVariant,
+} from '../components/VariableConfigurator';
+import ProductTabs from '../components/ProductTabs';
+import RelatedProductsSection from '../components/RelatedProductsSection';
 import { categoryBrowseHref } from '../lib/navigation';
-import { namedColorSwatch } from '../lib/color-swatch';
 import {
   buildInquiryUrl,
   formatMinor,
@@ -25,7 +34,7 @@ interface Detail {
     showPrice: boolean;
     brand: { name: string; slug: string; logoPath: string | null } | null;
     unit: { name: string; symbol: string } | null;
-    attributes: Array<{ name: string; slug: string; valueType: string; values: string[]; displayType: 'select' | 'buttons' | 'color' | 'image'; showOnProduct: boolean; useInFilters: boolean; useInVariants: boolean; swatchSize: 'small' | 'medium' | 'large'; optionMetadata: Record<string, { colorHex?: string; imagePath?: string }> }>;
+    attributes: ConfigAttribute[];
     category: { name: string; slug: string; icon: string | null; imagePath: string | null } | null;
     city: { name: string; slug: string } | null;
     currency: string | null;
@@ -37,16 +46,8 @@ interface Detail {
     status: string;
     contactChannels: InquiryChannel[];
   };
-  variants: Array<{
-    id: string;
-    sku: string;
-    color: string | null;
-    size: string | null;
-    priceMinor: number | null;
-    inStock: boolean | null;
-    attributeValues: Array<{ attributeId: string; name: string; slug: string; value: string; displayType: string; optionMetadata: Record<string, { colorHex?: string; imagePath?: string }> }>;
-  }>;
-  images: Array<{ path: string; position: number; colorValue: string | null; variantId: string | null }>;
+  variants: ConfigVariant[];
+  images: ProductMediaItem[];
   inquiry: {
     channels: InquiryChannel[];
     context: InquiryContext;
@@ -57,10 +58,7 @@ export default function ProductPage() {
   const { slug } = useParams<{ slug: string }>();
   const [detail, setDetail] = useState<Detail | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [selected, setSelected] = useState<number>(0);
-  const [selectedImage, setSelectedImage] = useState<number>(0);
-  const [selectedColor, setSelectedColor] = useState('');
-  const [selectedSize, setSelectedSize] = useState('');
+  const [selection, setSelection] = useState<Record<string, string>>({});
   const [retryCount, setRetryCount] = useState(0);
   const whatsappTemplate = useWhatsAppTemplate();
 
@@ -68,186 +66,297 @@ export default function ProductPage() {
     let alive = true;
     setDetail(null);
     setError(null);
-    setSelected(0);
-    setSelectedImage(0);
+    setSelection({});
     api<Detail>('GET', `/api/products/${slug}`)
-      .then((r) => { if (!alive) return; setDetail(r); setSelectedColor(r.product.attributes.find((attribute) => attribute.slug === 'color' && attribute.useInVariants)?.values[0] ?? ''); setSelectedSize(r.product.attributes.find((attribute) => attribute.slug === 'size' && attribute.useInVariants)?.values[0] ?? ''); })
+      .then((res) => {
+        if (!alive) return;
+        setDetail(res);
+        if (res.product.productType === 'variable' && res.variants.length > 0) {
+          const dims = buildVariantDimensions(res.variants, res.product.attributes);
+          const first = res.variants.find(v => v.inStock !== false) ?? res.variants[0]!;
+          const initialSel: Record<string, string> = {};
+          for (const d of dims) {
+            const val = getVariantDimValue(first, d.key);
+            if (val) initialSel[d.key] = val;
+          }
+          setSelection(initialSel);
+        } else {
+          const simpleColor = res.product.attributes.find((a) => a.slug === 'color' && a.useInVariants)?.values[0] ?? '';
+          const simpleSize = res.product.attributes.find((a) => a.slug === 'size' && a.useInVariants)?.values[0] ?? '';
+          setSelection({ ...(simpleColor ? { color: simpleColor } : {}), ...(simpleSize ? { size: simpleSize } : {}) });
+        }
+      })
       .catch(() => alive && setError('تعذر تحميل تفاصيل المنتج الآن. تحقق من الاتصال ثم حاول مرة أخرى.'));
     return () => {
       alive = false;
     };
   }, [slug, retryCount]);
 
+  const dimensions = useMemo(
+    () => (detail && detail.product.productType === 'variable'
+      ? buildVariantDimensions(detail.variants, detail.product.attributes)
+      : []),
+    [detail],
+  );
+
   if (error) {
     return (
       <section className="state-page">
-        <nav className="breadcrumbs" aria-label="مسار التنقل"><Link to="/">الرئيسية</Link><span aria-hidden="true">/</span><Link to="/products">المنتجات</Link></nav>
-        <div className="state-panel state-error" role="alert"><div><span className="empty-mark" aria-hidden="true">!</span><h1>تعذر فتح صفحة المنتج</h1><p>{error}</p></div><div className="btn-row"><button className="button button-outline" type="button" onClick={() => setRetryCount((count) => count + 1)}>إعادة المحاولة</button><Link className="button" to="/products">متابعة التصفح</Link></div></div>
+        <nav className="breadcrumbs" aria-label="مسار التنقل">
+          <Link to="/">الرئيسية</Link><span aria-hidden="true">/</span>
+          <Link to="/products">المنتجات</Link>
+        </nav>
+        <div className="state-panel state-error" role="alert">
+          <div>
+            <span className="empty-mark" aria-hidden="true">!</span>
+            <h1>تعذر فتح صفحة المنتج</h1>
+            <p>{error}</p>
+          </div>
+          <div className="btn-row">
+            <button className="button button-outline" type="button" onClick={() => setRetryCount((c) => c + 1)}>إعادة المحاولة</button>
+            <Link className="button" to="/products">متابعة التصفح</Link>
+          </div>
+        </div>
       </section>
     );
   }
+
   if (!detail) {
     return (
       <section className="product-page-skeleton" role="status" aria-label="جارٍ تحميل تفاصيل المنتج">
-        <span className="skeleton skeleton-breadcrumb" /><div className="product-skeleton-layout"><span className="skeleton skeleton-product-image" /><div className="skeleton-product-copy"><span className="skeleton skeleton-line" /><span className="skeleton skeleton-heading" /><span className="skeleton skeleton-line" /><span className="skeleton skeleton-line short" /><span className="skeleton skeleton-action" /></div></div>
+        <span className="skeleton skeleton-breadcrumb" />
+        <div className="product-skeleton-layout">
+          <span className="skeleton skeleton-product-image" />
+          <div className="skeleton-product-copy">
+            <span className="skeleton skeleton-line" />
+            <span className="skeleton skeleton-heading" />
+            <span className="skeleton skeleton-line" />
+            <span className="skeleton skeleton-line short" />
+            <span className="skeleton skeleton-action" />
+          </div>
+        </div>
       </section>
     );
   }
 
   const { product, store, variants, images, inquiry } = detail;
-  const variant = product.productType === 'variable' ? variants[selected] : variants[0];
-  const colorAttribute = product.attributes.find((attribute) => attribute.slug === 'color' && attribute.useInVariants);
-  const sizeAttribute = product.attributes.find((attribute) => attribute.slug === 'size' && attribute.useInVariants);
-  const activeColor = variant?.color ?? variant?.attributeValues.find((item) => item.slug === 'color')?.value ?? selectedColor;
-  const activeSize = variant?.size ?? variant?.attributeValues.find((item) => item.slug === 'size')?.value ?? selectedSize;
-  const variantDescription = [activeColor, activeSize, ...(variant?.attributeValues ?? []).filter((item) => !(item.slug === 'color' && variant?.color) && !(item.slug === 'size' && variant?.size) && item.slug !== 'color' && item.slug !== 'size').map((item) => `${item.name}: ${item.value}`)].filter(Boolean).join(' · ');
+  const matchedVariant = product.productType === 'variable'
+    ? resolveMatchedVariant(variants, dimensions, selection)
+    : (variants[0] ?? null);
+
+  const activeColor = selection.color ?? (matchedVariant ? getVariantDimValue(matchedVariant, 'color') : '');
+  const activeSize = selection.size ?? (matchedVariant ? getVariantDimValue(matchedVariant, 'size') : '');
+
+  const prices = variants
+    .map((v) => v.priceMinor)
+    .filter((p): p is number => p !== null);
+  const minPrice = prices.length ? Math.min(...prices) : null;
+  const maxPrice = prices.length ? Math.max(...prices) : null;
+
+  const extraSelectedParts = matchedVariant
+    ? matchedVariant.attributeValues
+        .filter((a) => a.slug !== 'color' && a.slug !== 'size')
+        .map((a) => `${a.name}: ${a.value}`)
+    : [];
+
+  const variantDescription = [activeColor, activeSize, ...extraSelectedParts].filter(Boolean).join(' · ');
   const variantContext: InquiryContext = {
     productId: product.id,
-    variantId: variant?.id,
+    variantId: matchedVariant?.id,
     productTitle: product.title,
     productSlug: product.slug,
     storeName: store.name,
-    variantLabel: `${variant?.sku ?? ''}${variantDescription ? `${variant?.sku ? ' — ' : ''}${variantDescription}` : ''}` || undefined,
+    variantLabel: `${matchedVariant?.sku ?? ''}${variantDescription ? `${matchedVariant?.sku ? ' — ' : ''}${variantDescription}` : ''}` || undefined,
   };
   const inquiryUrl = buildInquiryUrl(inquiry.channels, variantContext, '', undefined, whatsappTemplate);
-  const variantImages = variant?.id ? images.filter((image) => image.variantId === variant.id) : [];
-  const colorImages = activeColor ? images.filter((image) => image.colorValue === activeColor && !image.variantId) : [];
-  const commonImages = images.filter((image) => !image.colorValue && !image.variantId);
-  const visibleImages = variantImages.length ? variantImages : colorImages.length ? colorImages : commonImages.length ? commonImages : images;
-  const activeImage = visibleImages[selectedImage] ?? visibleImages[0];
+  const needsSelection = product.productType === 'variable' && dimensions.length > 0 && !matchedVariant;
+
+  const availabilityBadge = store.status === 'on_hold'
+    ? { label: 'المتجر موقوف مؤقتاً', tone: 'warn' }
+    : product.availabilityState === 'coming_soon'
+      ? { label: 'قادم قريباً', tone: 'warn' }
+      : matchedVariant?.inStock === false
+        ? { label: 'نفدت الكمية', tone: 'muted' }
+        : product.availabilityState === 'available'
+          ? { label: 'متاح في الكتالوج', tone: 'ok' }
+          : { label: 'عند الاستفسار', tone: 'muted' };
+
+  const shortExcerpt = product.description
+    ? product.description.length > 155
+      ? `${product.description.slice(0, 155).trim()}…`
+      : product.description
+    : null;
 
   return (
-    <section className="product-detail">
+    <section className="product-detail pdp-container ui-studio-storefront">
       <nav className="breadcrumbs" aria-label="مسار التنقل">
         <Link to="/">الرئيسية</Link><span aria-hidden="true">/</span>
         <Link to="/products">المنتجات</Link>
-        {product.category && <><span aria-hidden="true">/</span><Link to={categoryBrowseHref(product.category.slug)}>{product.category.name}</Link></>}
+        {product.category && (
+          <>
+            <span aria-hidden="true">/</span>
+            <Link to={categoryBrowseHref(product.category.slug)}>{product.category.name}</Link>
+          </>
+        )}
+        <span aria-hidden="true">/</span>
+        <span className="breadcrumb-current">{product.title}</span>
       </nav>
-      <div className="product-layout">
-        <div className="product-media">
-          <div className="product-image-stage">
-            {activeImage ? (
-              <img className="hero" src={`/${activeImage.path}`} alt={product.title} />
-            ) : (
-              <div className="product-image-empty" role="img" aria-label="لا تتوفر صورة لهذا المنتج"><span aria-hidden="true">M</span><small>لا توجد صورة للمنتج</small></div>
+
+      {/* Desktop 2-column (Right Gallery ~54% + Left Commercial Configurator ~46%) */}
+      <div className="pdp-main-grid">
+        <div className="pdp-gallery-col">
+          <ProductGallery
+            title={product.title}
+            images={images}
+            activeColor={activeColor}
+            activeVariantId={matchedVariant?.id ?? null}
+          />
+        </div>
+
+        <div className="pdp-summary-col">
+          <div className="pdp-meta-strip pdp-header-meta">
+            {product.brand && <span className="pdp-brand-chip pdp-meta-chip">{product.brand.name}</span>}
+            {product.category && (
+              <Link className="pdp-cat-link pdp-meta-chip" to={categoryBrowseHref(product.category.slug)}>
+                {product.category.name}
+              </Link>
             )}
-            {visibleImages.length > 1 && <span className="product-image-counter" dir="ltr">{formatNumber(selectedImage + 1)} / {formatNumber(visibleImages.length)}</span>}
+            <span className={`pdp-status-tag pdp-meta-text tone-${availabilityBadge.tone}`}>{availabilityBadge.label}</span>
           </div>
-          {visibleImages.length > 1 && (
-            <div className="product-thumbnails" role="group" aria-label="صور المنتج">
-              {visibleImages.map((image, index) => (
-                <button
-                  key={`${image.path}-${image.position}`}
-                  type="button"
-                  className={index === selectedImage ? 'thumbnail is-selected' : 'thumbnail'}
-                  aria-label={`عرض صورة ${formatNumber(index + 1)} من ${formatNumber(images.length)}`}
-                  aria-pressed={index === selectedImage}
-                  onClick={() => setSelectedImage(index)}
-                >
-                  <img src={`/${image.path}`} alt="" loading="lazy" />
-                </button>
-              ))}
+
+          <h1 className="pdp-title">{product.title}</h1>
+
+          {/* Price & SKU Commercial Bar */}
+          <div className="pdp-price-bar" aria-live="polite">
+            <div className="pdp-price-primary pdp-price-main">
+              {!product.showPrice ? (
+                <span className="pdp-price-request">السعر عند الاستفسار</span>
+              ) : matchedVariant && matchedVariant.priceMinor !== null ? (
+                <strong className="pdp-price-value">
+                  <bdi dir="auto">{formatMinor(matchedVariant.priceMinor, product.currency)}</bdi>
+                </strong>
+              ) : minPrice !== null ? (
+                <strong className="pdp-price-value">
+                  <bdi dir="auto">{formatMinor(minPrice, product.currency)}</bdi>
+                  {maxPrice !== null && maxPrice !== minPrice && (
+                    <>
+                      <span aria-hidden="true"> – </span>
+                      <bdi dir="auto">{formatMinor(maxPrice, product.currency)}</bdi>
+                    </>
+                  )}
+                </strong>
+              ) : (
+                <span className="pdp-price-request">السعر عند الاستفسار</span>
+              )}
+              {product.unit && <span className="pdp-unit-note">/ {product.unit.name}</span>}
             </div>
-          )}
-        </div>
-        <div className="product-summary">
-          <p className="muted small">
-            {product.city && <span>{product.city.name} · </span>}
-            <span>المتجر: <Link to={`/stores/${store.slug}`}>{store.name}</Link></span>
-            {product.brand && <span> · العلامة: {product.brand.name}</span>}
-          </p>
-          <h1>{product.title}</h1>
-          <div className="badges">
-            {store.status === 'on_hold' && <span className="badge warn">المتجر موقوف مؤقتاً</span>}
-            {product.availabilityState === 'coming_soon' && <span className="badge warn">قادم قريباً</span>}
-            {product.availabilityState === 'available' && <span className="badge ok">متاح في الكتالوج</span>}
+
+            {matchedVariant && (
+              <div className="pdp-sku-stock pdp-price-badges">
+                <span className="pdp-sku-code pdp-sku-pill" dir="ltr">SKU: {matchedVariant.sku}</span>
+                {matchedVariant.inStock !== null && (
+                  <span className={`pdp-stock-pill${matchedVariant.inStock ? ' is-in' : ' is-out'}`}>
+                    {matchedVariant.inStock ? 'متوفر' : 'نفدت الكمية'}
+                  </span>
+                )}
+              </div>
+            )}
           </div>
-          {product.productType === 'simple' && colorAttribute && <fieldset className="product-option-selector"><legend>{colorAttribute.name}</legend><div className={`product-option-values swatch-${colorAttribute.swatchSize}`}>{colorAttribute.values.map((value) => <label className={`product-option-value${selectedColor === value ? ' is-selected' : ''}`} key={value}><input type="radio" name="product-color" value={value} checked={selectedColor === value} onChange={() => { setSelectedColor(value); setSelectedImage(0); }} /><span>{colorAttribute.displayType === 'color' ? <i className="attribute-color-swatch" style={{ backgroundColor: colorAttribute.optionMetadata[value]?.colorHex ?? '#ddd' }} /> : colorAttribute.displayType === 'image' && colorAttribute.optionMetadata[value]?.imagePath ? <img src={`/${colorAttribute.optionMetadata[value]!.imagePath}`} alt="" /> : null}{value}</span></label>)}</div></fieldset>}
-          {product.productType === 'simple' && sizeAttribute && <fieldset className="product-option-selector"><legend>{sizeAttribute.name}</legend><div className="product-option-values">{sizeAttribute.values.map((value) => <label className={`product-option-value${selectedSize === value ? ' is-selected' : ''}`} key={value}><input type="radio" name="product-size" value={value} checked={selectedSize === value} onChange={() => setSelectedSize(value)} /><span>{value}</span></label>)}</div></fieldset>}
-          {variant && (
-            <div className="selected-variant" aria-live="polite">
-              <span><small>المتغير المحدد</small><strong>{variant.sku}</strong></span>
-              <span><small>السعر</small><strong>{product.showPrice && variant.priceMinor !== null ? <bdi dir="auto">{formatMinor(variant.priceMinor, product.currency)}</bdi> : 'عند الاستفسار'}</strong></span>
-              {variant.inStock !== null && <span><small>التوفر</small><strong>{variant.inStock ? 'متوفر' : 'نفد'}</strong></span>}
+
+          {/* Store Line (compact above options, prominent on mobile flow) */}
+          <div className="pdp-seller-inline pdp-store-inline">
+            <span className="pdp-seller-inline-avatar" aria-hidden="true">{store.name.slice(0, 1)}</span>
+            <div className="pdp-seller-inline-copy">
+              <Link to={`/stores/${store.slug}`} className="pdp-seller-inline-name pdp-store-inline-link">{store.name}</Link>
+              {product.city && <span className="pdp-seller-inline-city pdp-store-city"> · {product.city.name}</span>}
             </div>
-          )}
-          {inquiryUrl ? (
-            <InquiryAction
-              className={`button product-primary-action${inquiry.channels.some((channel) => channel.type === 'whatsapp') ? ' is-whatsapp' : ''}`}
-              channels={inquiry.channels}
-              context={variantContext}
-              label={inquiry.channels[0]?.type === 'whatsapp' ? 'استفسر عبر واتساب' : 'تواصل مع المتجر'}
-            />
-          ) : (
-            <p className="muted small">لا توجد قناة تواصل منشورة لهذا المتجر.</p>
-          )}
-        </div>
-      </div>
-
-      {product.description && <section className="product-description"><h2>عن المنتج</h2><p>{product.description}</p></section>}
-      {(product.unit || product.attributes.length > 0) && (
-        <section className="product-attributes" aria-label="تفاصيل المنتج">
-          <h2>المواصفات</h2>
-          <dl>{product.unit && <div><dt>وحدة القياس</dt><dd>{product.unit.name} ({product.unit.symbol})</dd></div>}
-            {product.attributes.filter((attribute) => attribute.showOnProduct && attribute.slug !== 'color' && attribute.slug !== 'size').map((attribute) => <div key={attribute.slug}><dt>{attribute.name}</dt><dd>{attribute.values.join('، ')}</dd></div>)}
-          </dl>
-        </section>
-      )}
-
-      <div className="variant-section-heading"><div><span className="eyebrow">اختيارك</span><h2>الخيارات والتوفر</h2></div>{variants.length > 0 && <span className="variant-count">{formatNumber(variants.length)} خيارات</span>}</div>
-      {variants.length === 0 ? (
-        <div className="empty-state compact-empty"><strong>لا توجد خيارات إضافية</strong><p>تواصل مع المتجر للاستفسار عن تفاصيل المنتج.</p></div>
-      ) : (
-        <fieldset className="variant-choice-grid">
-          <legend className="sr-only">اختر خيار المنتج</legend>
-          {variants.map((v, i) => {
-            const colorAttributeValue = v.attributeValues.find((item) => item.slug === 'color');
-            const sizeAttributeValue = v.attributeValues.find((item) => item.slug === 'size');
-            const colorValue = v.color ?? colorAttributeValue?.value;
-            const sizeValue = v.size ?? sizeAttributeValue?.value;
-            return (
-            <label key={v.sku} className={`variant-choice${i === selected ? ' is-selected' : ''}`}>
-              <input type="radio" name="variant" checked={i === selected} onChange={() => { setSelected(i); const color = v.color ?? v.attributeValues.find((item) => item.slug === 'color')?.value; const size = v.size ?? v.attributeValues.find((item) => item.slug === 'size')?.value; if (color) setSelectedColor(color); if (size) setSelectedSize(size); setSelectedImage(0); }} aria-label={`اختيار ${v.sku}`} />
-              <span className="variant-choice-check" aria-hidden="true">✓</span>
-              <span className="variant-choice-main">
-                <strong className="variant-sku" dir="ltr">{v.sku}</strong>
-                <span className="variant-choice-details">
-                  {colorValue ? <span className="variant-color"><span className="color-swatch" aria-hidden="true" style={{ backgroundColor: colorAttributeValue?.optionMetadata[colorValue]?.colorHex ?? namedColorSwatch(colorValue) ?? '#ddd' }} />{colorValue}</span> : null}
-                  {sizeValue ? <span>{sizeValue}</span> : null}
-                  {v.attributeValues.filter((item) => item.slug !== 'color' && item.slug !== 'size').map((item) => <span key={item.attributeId}>{item.displayType === 'color' && item.optionMetadata[item.value]?.colorHex && <i className="attribute-color-swatch" style={{ backgroundColor: item.optionMetadata[item.value]!.colorHex }} />} {item.displayType === 'image' && item.optionMetadata[item.value]?.imagePath && <img className="variant-option-image" src={`/${item.optionMetadata[item.value]!.imagePath}`} alt="" />} {item.name}: {item.value}</span>)}
-                  {!v.color && !v.size && v.attributeValues.length === 0 && <span>الخيار الأساسي</span>}
-                </span>
-              </span>
-              <span className="variant-choice-end">
-                {product.showPrice && <strong className="variant-choice-price">{v.priceMinor === null ? 'السعر عند الاستفسار' : <bdi dir="auto">{formatMinor(v.priceMinor, product.currency)}</bdi>}</strong>}
-                {v.inStock === null ? <span className="badge">التوفر عند الاستفسار</span> : v.inStock ? <span className="badge ok">متوفر</span> : <span className="badge warn">نفدت الكمية</span>}
-              </span>
-            </label>
-            );
-          })}
-        </fieldset>
-      )}
-
-      <div className="card store-box">
-        <div className="card-body">
-          <h3>
-            <Link to={`/stores/${store.slug}`}>{store.name}</Link>
-          </h3>
-          <p className="muted small">
-            قنوات التواصل: {store.contactChannels.map((c) => c.value).join(' · ')}
-          </p>
-          <div className="btn-row">
-            <Link className="btn ghost" to={`/products?store=${encodeURIComponent(store.slug)}`}>
-              منتجات المتجر
+            <Link className="pdp-seller-inline-link" to={`/products?store=${encodeURIComponent(store.slug)}`}>
+              منتجات المتجر ←
             </Link>
           </div>
+
+          {shortExcerpt && <p className="pdp-short-desc">{shortExcerpt}</p>}
+
+          {/* Variable & Simple Configurator */}
+          <VariableConfigurator
+            productType={product.productType}
+            dimensions={dimensions}
+            variants={variants}
+            productAttributes={product.attributes}
+            selection={selection}
+            onChangeSelection={setSelection}
+          />
+
+          {/* Horizontal Direct Contact / WhatsApp CTA */}
+          <div className="pdp-cta-cluster pdp-cta-group">
+            {inquiryUrl ? (
+              <InquiryAction
+                className={`button product-primary-action pdp-primary-cta${inquiry.channels.some((c) => c.type === 'whatsapp') ? ' is-whatsapp' : ''}`}
+                channels={inquiry.channels}
+                context={variantContext}
+                disabled={needsSelection}
+                label={
+                  needsSelection
+                    ? 'اختر الخيارات المتاحة أولاً'
+                    : inquiry.channels[0]?.type === 'whatsapp'
+                      ? 'استفسر عبر واتساب'
+                      : 'تواصل مع المتجر'
+                }
+              />
+            ) : (
+              <p className="muted small">لا توجد قناة تواصل منشورة لهذا المتجر.</p>
+            )}
+            <p className="pdp-cta-note">
+              الاستفسار يفتح قناة التواصل المباشرة للمتجر — لا ينشئ طلباً ولا يخصم من المخزون.
+            </p>
+          </div>
+
+          {/* Compact Structured Seller Box */}
+          <div className="pdp-seller-card">
+            <div className="pdp-seller-card-head pdp-seller-head">
+              <span className="pdp-seller-avatar" aria-hidden="true">{store.name.slice(0, 1)}</span>
+              <div className="pdp-seller-card-meta pdp-seller-info">
+                <strong>
+                  <Link to={`/stores/${store.slug}`}>{store.name}</Link>
+                </strong>
+                <span>
+                  {product.city ? product.city.name : 'متجر معتمد'}
+                  {store.status === 'on_hold' ? ' · موقوف مؤقتاً' : ''}
+                  {inquiry.channels.length > 0 && ` · ${formatNumber(inquiry.channels.length)} قناة تواصل`}
+                </span>
+              </div>
+            </div>
+            <div className="pdp-seller-card-actions">
+              <Link className="button button-outline button-compact" to={`/stores/${store.slug}`}>
+                صفحة المتجر
+              </Link>
+              <Link className="button button-outline button-compact" to={`/products?store=${encodeURIComponent(store.slug)}`}>
+                تصفح كل المنتجات
+              </Link>
+            </div>
+          </div>
         </div>
       </div>
 
-      <p className="muted small">
-        الاستفسار يفتح قناة التواصل الخارجية للمتجر — لا ينشئ طلباً ولا يخصم
-        من المخزون.
-      </p>
+      {/* Product Description, Technical Specs & Seller Info Tabs */}
+      <ProductTabs
+        description={product.description}
+        category={product.category}
+        brand={product.brand}
+        unit={product.unit}
+        sku={matchedVariant?.sku ?? null}
+        attributes={product.attributes}
+        store={store}
+        city={product.city}
+      />
+
+      {/* Related Products (Same Category / Same Store via /api/products) */}
+      <RelatedProductsSection
+        currentSlug={product.slug}
+        categorySlug={product.category?.slug ?? null}
+        storeSlug={store.slug}
+        storeName={store.name}
+      />
     </section>
   );
 }

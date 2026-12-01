@@ -246,11 +246,56 @@ export default function SiteHeader({
     marginBottom: headerOverHero && identity.headerPosition === 'sticky' ? -headerHeight : undefined,
   } as const;
 
+  const childrenByParent = new Map<string, Category[]>();
+  for (const cat of categories) {
+    if (!cat.parentId) continue;
+    const list = childrenByParent.get(cat.parentId) ?? [];
+    list.push(cat);
+    childrenByParent.set(cat.parentId, list);
+  }
+  const getChildren = (parentId: string) => childrenByParent.get(parentId) ?? [];
+  const mediaSrc = (path?: string | null) => {
+    if (!path) return '';
+    return path.startsWith('/') || path.startsWith('http://') || path.startsWith('https://') ? path : `/${path}`;
+  };
+
+  function renderDeepCategories(nodes: Category[], visited = new Set<string>()): React.ReactNode {
+    return nodes.filter(node => !visited.has(node.id)).map(node => {
+      const descendants = getChildren(node.id);
+      const next = new Set(visited); next.add(node.id);
+      return <div className="mega-deep-branch" key={node.id}>
+        <Link to={categoryBrowseHref(node.slug)} onClick={closeMenus}>{node.name}</Link>
+        {descendants.length > 0 && <div className="mega-deep-children">{renderDeepCategories(descendants, next)}</div>}
+      </div>;
+    });
+  }
+
+  function renderSubtreeLinks(parentId: string, depth = 3) {
+    const subItems = getChildren(parentId);
+    if (!subItems.length || depth > categories.length) return null;
+
+  return (
+      <ul className={`mega-sub-tree depth-${depth}`} role="list">
+        {subItems.map((sub) => {
+          const nested = getChildren(sub.id);
+          return (
+            <li key={sub.id}>
+              <Link to={categoryBrowseHref(sub.slug)} className="mega-sub-leaf" onClick={closeMenus}>
+                {sub.name}
+              </Link>
+              {nested.length > 0 && renderSubtreeLinks(sub.id, depth + 1)}
+            </li>
+          );
+        })}
+      </ul>
+    );
+  }
+
   const activeRoot = roots.find((cat) => cat.id === activeRootId) ?? roots[0] ?? null;
-  const activeChildren = activeRoot ? categories.filter((item) => item.parentId === activeRoot.id) : [];
+  const activeChildren = activeRoot ? getChildren(activeRoot.id) : [];
 
   const mobileActiveRoot = roots.find((cat) => cat.id === activeMobileRootId) ?? roots[0] ?? null;
-  const mobileActiveChildren = mobileActiveRoot ? categories.filter((item) => item.parentId === mobileActiveRoot.id) : [];
+  const mobileActiveChildren = mobileActiveRoot ? getChildren(mobileActiveRoot.id) : [];
 
   return (
     <>
@@ -301,7 +346,7 @@ export default function SiteHeader({
                 <summary>التصنيفات</summary>
                 {navigation.megaMenu ? (
                   <div className="category-popover is-mega-menu" role="region" aria-label="قائمة التصنيفات البصرية">
-                    {/* Desktop 2-Zone Visual Mega Menu (Temu/Commercial style) */}
+                    {/* Desktop Multi-Level Visual Mega Menu */}
                     <div className="mega-menu-zones">
                       <ul className="mega-zone-roots" role="list" aria-label="التصنيفات الرئيسية">
                         {roots.map((root) => {
@@ -331,29 +376,34 @@ export default function SiteHeader({
                             <div className="mega-subgrid-header">
                               <strong>{activeRoot.name}</strong>
                               <Link to={categoryBrowseHref(activeRoot.slug)} onClick={closeMenus}>
-                                عرض كل المنتجات <span aria-hidden="true">→</span>
+                                عرض كل المنتجات <span aria-hidden="true">←</span>
                               </Link>
                             </div>
 
                             {activeChildren.length > 0 ? (
                               <div className="mega-sub-grid">
-                                {activeChildren.map((child) => (
-                                  <Link
-                                    key={child.id}
-                                    to={categoryBrowseHref(child.slug)}
-                                    className="mega-sub-card"
-                                    onClick={closeMenus}
-                                  >
-                                    <div className="mega-sub-thumb">
-                                      {child.imagePath ? (
-                                        <img src={`/${child.imagePath}`} alt={child.name} loading="lazy" />
-                                      ) : (
-                                        <span aria-hidden="true">{child.icon || child.name.slice(0, 1)}</span>
-                                      )}
+                                {activeChildren.map((child) => {
+                                  const grandchildren = getChildren(child.id);
+                                  return (
+                                    <div key={child.id} className={`mega-sub-group${grandchildren.length > 0 ? ' has-children' : ''}`}>
+                                      <Link
+                                        to={categoryBrowseHref(child.slug)}
+                                        className="mega-sub-card"
+                                        onClick={closeMenus}
+                                      >
+                                        <div className="mega-sub-thumb">
+                                          {child.imagePath ? (
+                                            <img src={mediaSrc(child.imagePath)} alt={child.name} loading="lazy" />
+                                          ) : (
+                                            <span aria-hidden="true">{child.icon || child.name.slice(0, 1)}</span>
+                                          )}
+                                        </div>
+                                        <span className="mega-sub-title">{child.name}</span>
+                                      </Link>
+                                      {grandchildren.length > 0 && renderSubtreeLinks(child.id, 3)}
                                     </div>
-                                    <span className="mega-sub-title">{child.name}</span>
-                                  </Link>
-                                ))}
+                                  );
+                                })}
                               </div>
                             ) : (
                               <div className="mega-subgrid-empty">
@@ -368,7 +418,7 @@ export default function SiteHeader({
                       </div>
                     </div>
 
-                    {/* Mobile / Tablet 2-Zone Visual Explorer */}
+                    {/* Mobile / Tablet 2-Zone Visual Explorer (Full Tree Hierarchy) */}
                     <div className="mega-mobile-explorer">
                       <div className="mega-mobile-roots-col">
                         {roots.map((root) => (
@@ -391,20 +441,38 @@ export default function SiteHeader({
                                 <span aria-hidden="true">←</span>
                               </Link>
                             </div>
-                            <div className="mega-mobile-sub-grid">
-                              {mobileActiveChildren.map((child) => (
-                                <Link key={child.id} to={categoryBrowseHref(child.slug)} className="mega-mobile-sub-card" onClick={closeMenus}>
-                                  <div className="mega-sub-thumb">
-                                    {child.imagePath ? (
-                                      <img src={`/${child.imagePath}`} alt={child.name} loading="lazy" />
-                                    ) : (
-                                      <span aria-hidden="true">{child.icon || child.name.slice(0, 1)}</span>
-                                    )}
-                                  </div>
-                                  <span>{child.name}</span>
+                            {mobileActiveChildren.length > 0 ? (
+                              <div className="mega-mobile-sub-grid">
+                                {mobileActiveChildren.map((child) => {
+                                  const grandchildren = getChildren(child.id);
+                                  return (
+                                    <div key={child.id} className="mega-mobile-sub-group">
+                                      <Link to={categoryBrowseHref(child.slug)} className="mega-mobile-sub-card" onClick={closeMenus}>
+                                        <div className="mega-sub-thumb">
+                                          {child.imagePath ? (
+                                            <img src={mediaSrc(child.imagePath)} alt={child.name} loading="lazy" />
+                                          ) : (
+                                            <span aria-hidden="true">{child.icon || child.name.slice(0, 1)}</span>
+                                          )}
+                                        </div>
+                                        <span className="mega-mobile-sub-title">{child.name}</span>
+                                      </Link>
+                                      {grandchildren.length > 0 && (
+                                        <div className="mega-mobile-sub-children">
+                                          {renderDeepCategories(grandchildren)}
+                                        </div>
+                                      )}
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            ) : (
+                              <div className="mega-subgrid-empty">
+                                <Link to={categoryBrowseHref(mobileActiveRoot.slug)} onClick={closeMenus}>
+                                  تصفح {mobileActiveRoot.name}
                                 </Link>
-                              ))}
-                            </div>
+                              </div>
+                            )}
                           </>
                         )}
                       </div>
@@ -564,6 +632,16 @@ export default function SiteHeader({
           <div className="mobile-dropdown-drawer">
             <div className="site-container">
               <nav className="mobile-drawer-nav" aria-label="التنقل عبر الجوال">
+                <form className="mobile-drawer-search" role="search" onSubmit={search}>
+                  <input
+                    type="search"
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    placeholder="ابحث عن منتج أو متجر…"
+                    aria-label="ابحث عن منتج أو متجر"
+                  />
+                  <button type="submit" className="button button-compact">بحث</button>
+                </form>
                 <Link to="/" onClick={closeMenus}>الرئيسية</Link>
                 {navigation.showProducts && <Link to="/products" onClick={closeMenus}>المنتجات</Link>}
                 {navigation.showStores && <Link to="/stores" onClick={closeMenus}>المتاجر</Link>}
@@ -585,20 +663,38 @@ export default function SiteHeader({
                       </div>
                       <div className="mega-mobile-subgrid-col">
                         {mobileActiveRoot && (
-                          <div className="mega-mobile-sub-grid">
-                            {mobileActiveChildren.map((child) => (
-                              <Link key={child.id} to={categoryBrowseHref(child.slug)} className="mega-mobile-sub-card" onClick={closeMenus}>
-                                <div className="mega-sub-thumb">
-                                  {child.imagePath ? (
-                                    <img src={`/${child.imagePath}`} alt={child.name} loading="lazy" />
-                                  ) : (
-                                    <span aria-hidden="true">{child.icon || child.name.slice(0, 1)}</span>
-                                  )}
-                                </div>
-                                <span>{child.name}</span>
+                          <>
+                            <div className="mega-mobile-subhead">
+                              <Link to={categoryBrowseHref(mobileActiveRoot.slug)} onClick={closeMenus}>
+                                <strong>الكل في {mobileActiveRoot.name}</strong>
+                                <span aria-hidden="true">←</span>
                               </Link>
-                            ))}
-                          </div>
+                            </div>
+                            <div className="mega-mobile-sub-grid">
+                              {mobileActiveChildren.map((child) => {
+                                const grandchildren = getChildren(child.id);
+                                return (
+                                  <div key={child.id} className="mega-mobile-sub-group">
+                                    <Link to={categoryBrowseHref(child.slug)} className="mega-mobile-sub-card" onClick={closeMenus}>
+                                      <div className="mega-sub-thumb">
+                                        {child.imagePath ? (
+                                          <img src={mediaSrc(child.imagePath)} alt={child.name} loading="lazy" />
+                                        ) : (
+                                          <span aria-hidden="true">{child.icon || child.name.slice(0, 1)}</span>
+                                        )}
+                                      </div>
+                                      <span className="mega-mobile-sub-title">{child.name}</span>
+                                    </Link>
+                                    {grandchildren.length > 0 && (
+                                      <div className="mega-mobile-sub-children">
+                                        {renderDeepCategories(grandchildren)}
+                                      </div>
+                                    )}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </>
                         )}
                       </div>
                     </div>

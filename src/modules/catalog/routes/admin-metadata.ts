@@ -11,6 +11,8 @@ import {
   categories,
   measurementUnits,
   productAttributeValues,
+  variantAttributeValues,
+  variants,
 } from '../../../db/schema.mysql.js';
 import { badRequest, conflict, notFound } from '../../../shared/errors.js';
 import { parse } from '../../../shared/validate.js';
@@ -185,16 +187,35 @@ export function registerAdminMetadataRoutes(app: FastifyInstance): void {
   app.patch('/admin/attributes/:id', async (req) => {
     const auth = requireRole(req, 'admin');
     const { id } = req.params as { id: string };
-    const input = parse(attributePatchInput, req.body);
+    const parsed = parse(attributePatchInput, req.body);
+    // Zod defaults also run inside partial schemas; omitted PATCH fields must retain stored values.
+    const input = Object.fromEntries(Object.entries(parsed).filter(([key]) => Object.hasOwn(req.body as object, key))) as typeof parsed;
     const current = await app.db.select().from(catalogAttributes).where(eq(catalogAttributes.id, id)).limit(1);
     if (!current[0]) throw notFound('ATTRIBUTE_NOT_FOUND', 'attribute not found');
     const currentMappings = await app.db.select().from(categoryAttributes).where(eq(categoryAttributes.attributeId, id));
-    const merged = parse(attributeInput, { ...current[0], categoryIds: currentMappings.map((item) => item.categoryId), ...input });
+    const storedMetadata = Object.fromEntries(Object.entries(current[0].optionMetadata).map(([value, metadata]) => [value, {
+      ...metadata,
+      ...(metadata.imagePath?.startsWith('uploads/') ? { imagePath: `/${metadata.imagePath}` } : {}),
+    }]));
+    const merged = parse(attributeInput, { ...current[0], optionMetadata: storedMetadata, categoryIds: currentMappings.map((item) => item.categoryId), ...input });
     const { categoryIds, ...values } = merged;
     const validCategories = categoryIds.length ? await app.db.select({ id: categories.id }).from(categories).where(inArray(categories.id, categoryIds)) : [];
     if (validCategories.length !== categoryIds.length) throw badRequest('CATEGORY_NOT_FOUND', 'one or more assigned categories do not exist');
     try {
       const row = await app.db.transaction(async (tx) => {
+        const [locked] = await tx.select().from(catalogAttributes).where(eq(catalogAttributes.id, id)).for('update');
+        if (!locked) throw notFound('ATTRIBUTE_NOT_FOUND', 'attribute not found');
+        const usedProducts = await tx.select({ value: productAttributeValues.value }).from(productAttributeValues).where(eq(productAttributeValues.attributeId, id));
+        const usedVariants = await tx.select({ value: variantAttributeValues.value }).from(variantAttributeValues).where(eq(variantAttributeValues.attributeId, id));
+        const legacy = locked.useInVariants && ['color', 'size'].includes(locked.slug)
+          ? await tx.select({ value: locked.slug === 'color' ? variants.color : variants.size }).from(variants) : [];
+        const usedValues = [...usedProducts, ...usedVariants, ...legacy].flatMap(row => row.value ? [row.value] : []);
+        if (usedValues.length && (values.slug !== locked.slug || values.valueType !== locked.valueType || ((usedVariants.length || legacy.length) && !values.useInVariants))) {
+          throw conflict('ATTRIBUTE_IN_USE', 'لا يمكن تغيير نوع أو معرف سمة مستخدمة أو تعطيل ربطها بالمتغيرات.');
+        }
+        if (values.valueType === 'select' && usedValues.some(value => locked.options.includes(value) && !values.options.includes(value))) {
+          throw conflict('ATTRIBUTE_OPTION_IN_USE', 'لا يمكن حذف أو إعادة تسمية قيمة مرتبطة بمنتج أو متغير. احتفظ بالقيمة المستخدمة.');
+        }
         const [updated] = await updateAndFetch(tx, catalogAttributes, { ...values, updatedAt: new Date() }, eq(catalogAttributes.id, id));
         await tx.delete(categoryAttributes).where(eq(categoryAttributes.attributeId, id));
         if (categoryIds.length) await tx.insert(categoryAttributes).values(categoryIds.map((categoryId, position) => ({ categoryId, attributeId: id, position })));
@@ -228,7 +249,11 @@ export function registerAdminMetadataRoutes(app: FastifyInstance): void {
     const auth = requireRole(req, 'admin');
     const { id } = req.params as { id: string };
     const used = await app.db.select({ valueCount: count() }).from(productAttributeValues).where(eq(productAttributeValues.attributeId, id));
-    if ((used[0]?.valueCount ?? 0) > 0) throw conflict('ATTRIBUTE_IN_USE', 'remove this attribute from products before deleting it');
+    const usedByVariants = await app.db.select({ valueCount: count() }).from(variantAttributeValues).where(eq(variantAttributeValues.attributeId, id));
+    const [attribute] = await app.db.select().from(catalogAttributes).where(eq(catalogAttributes.id, id)).limit(1);
+    const legacy = attribute?.useInVariants && ['color', 'size'].includes(attribute.slug)
+      ? await app.db.select({ value: attribute.slug === 'color' ? variants.color : variants.size }).from(variants) : [];
+    if ((used[0]?.valueCount ?? 0) > 0 || (usedByVariants[0]?.valueCount ?? 0) > 0 || legacy.some(row => row.value)) throw conflict('ATTRIBUTE_IN_USE', 'remove this attribute from products and variants before deleting it');
     const [row] = await deleteAndFetch(app.db, catalogAttributes, eq(catalogAttributes.id, id));
     if (!row) throw notFound('ATTRIBUTE_NOT_FOUND', 'attribute not found');
     await writeAudit(app.db, { actorUserId: auth.user.id, action: 'attribute.deleted', entity: 'catalog_attribute', entityId: id, ip: auditIp(req) });

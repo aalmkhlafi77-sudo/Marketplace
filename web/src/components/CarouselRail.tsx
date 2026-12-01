@@ -16,6 +16,7 @@ export default function CarouselRail({
   autoplay?: boolean;
 }) {
   const items = Children.toArray(children);
+  const viewportRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -77,7 +78,7 @@ export default function CarouselRail({
         <span className="custom-carousel-counter" aria-live="polite" dir="ltr">{active + 1} / {items.length}</span>
         <button type="button" aria-label={`${label} — العنصر التالي`} onClick={() => move(1)} disabled={items.length < 2}>›</button>
       </div>
-      <div className="custom-carousel-viewport">
+      <div className="custom-carousel-viewport" ref={viewportRef}>
         <div className="custom-carousel-track" ref={trackRef}>{items}</div>
       </div>
     </section>

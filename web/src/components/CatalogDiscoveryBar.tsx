@@ -403,6 +403,10 @@ export default function CatalogDiscoveryBar({
                     {vals.slice(0, 10).map((val) => {
                       const token = `${attr.slug}:${val}`;
                       const active = selectedAttribute === token;
+                      const meta = attr.optionMetadata?.[val];
+                      const hex = attr.displayType === 'color' ? (meta?.colorHex ?? namedColorSwatch(val)) : undefined;
+                      const img = attr.displayType === 'image' ? meta?.imagePath : undefined;
+                      const imgUrl = img ? (img.startsWith('/') || img.startsWith('http') ? img : `/${img}`) : '';
                       return (
                         <button
                           key={val}
@@ -411,7 +415,9 @@ export default function CatalogDiscoveryBar({
                           className={`discovery-attr-link${active ? ' is-selected' : ''}`}
                           onClick={() => setSelectedAttribute((cur) => (cur === token ? '' : token))}
                         >
-                          {val}
+                          {hex && <span className="discovery-color-dot" style={{ backgroundColor: hex }} aria-hidden="true" />}
+                          {imgUrl && <img className="discovery-attr-thumb" src={imgUrl} alt="" />}
+                          <span>{val}</span>
                         </button>
                       );
                     })}

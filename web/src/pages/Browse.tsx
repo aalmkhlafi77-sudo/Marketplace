@@ -26,12 +26,20 @@ interface AttributeOption extends Option {
   categoryIds: string[];
 }
 
+function currencyLabel(currency: string | null): string {
+  if (!currency || currency === 'SAR') return 'ر.س';
+  return currency;
+}
+
+import { majorStringToMinorInt, minorIntToMajorString } from '../lib/price-filter';
+
 const PAGE_SIZE = 20;
 
 export default function Browse() {
   const [params, setParams] = useSearchParams();
   const [items, setItems] = useState<ProductListItem[]>([]);
   const [total, setTotal] = useState(0);
+  const [currency, setCurrency] = useState<string | null>('SAR');
   const [categories, setCategories] = useState<CategoryTreeItem[]>([]);
   const [cities, setCities] = useState<Option[]>([]);
   const [stores, setStores] = useState<StoreOption[]>([]);
@@ -54,8 +62,9 @@ export default function Browse() {
   const stateFilter = params.get('state') ?? '';
   const colorValues = params.getAll('color');
   const sizeValues = params.getAll('size');
-  const min = params.get('min') ?? params.get('priceMin') ?? '';
-  const max = params.get('max') ?? params.get('priceMax') ?? '';
+  // `min`/`max` are major currency units (e.g. ر.س); fallback to legacy minor-unit `priceMin`/`priceMax` if explicitly passed in URL
+  const minMajor = params.get('min') ?? (params.get('priceMin') ? minorIntToMajorString(params.get('priceMin')!, currency) : '');
+  const maxMajor = params.get('max') ?? (params.get('priceMax') ? minorIntToMajorString(params.get('priceMax')!, currency) : '');
   const page = Math.max(1, Number(params.get('page') ?? 1) || 1);
 
   useEffect(() => {
@@ -64,12 +73,14 @@ export default function Browse() {
       api<{ categories: CategoryTreeItem[] }>('GET', '/api/categories'),
       api<{ cities: Option[] }>('GET', '/api/cities'),
       api<{ brands: Option[] }>('GET', '/api/brands'),
+      api<{ profile?: { currency?: string | null } }>('GET', '/api/profile').catch(() => ({ profile: { currency: 'SAR' } })),
     ])
-      .then(([c, ct, b]) => {
+      .then(([c, ct, b, prof]) => {
         if (!alive) return;
         setCategories(c.categories);
         setCities(ct.cities);
         setBrands(b.brands);
+        if (prof.profile?.currency) setCurrency(prof.profile.currency);
       })
       .catch(() => undefined);
     return () => {
@@ -128,15 +139,25 @@ export default function Browse() {
     if (stateFilter === 'available' || stateFilter === 'coming_soon') qs.set('state', stateFilter);
     for (const value of colorValues) qs.append('color', value);
     for (const value of sizeValues) qs.append('size', value);
-    if (min) qs.set('priceMin', min);
-    if (max) qs.set('priceMax', max);
+
+    const apiMin = majorStringToMinorInt(minMajor, currency);
+    const apiMax = majorStringToMinorInt(maxMajor, currency);
+    if ((minMajor.trim() && apiMin === null) || (maxMajor.trim() && apiMax === null) || (apiMin !== null && apiMax !== null && BigInt(apiMin) > BigInt(apiMax))) {
+      setError('أدخل حدود سعر صحيحة؛ الحد الأدنى لا يتجاوز الأعلى، وبحد أقصى منزلتين للريال.');
+      setItems([]); setTotal(0); setLoading(false);
+      return;
+    }
+    if (apiMin !== null) qs.set('priceMin', apiMin);
+    if (apiMax !== null) qs.set('priceMax', apiMax);
+
     qs.set('limit', String(PAGE_SIZE));
     qs.set('offset', String((page - 1) * PAGE_SIZE));
-    api<{ items: ProductListItem[]; total: number }>('GET', `/api/products?${qs.toString()}`)
+    api<{ items: ProductListItem[]; total: number; currency?: string | null }>('GET', `/api/products?${qs.toString()}`)
       .then((r) => {
         if (!alive) return;
         setItems(r.items);
         setTotal(r.total);
+        if (r.currency) setCurrency(r.currency);
         setError(null);
       })
       .catch(() => alive && setError('تعذر تحميل النتائج الآن. تحقق من الاتصال ثم أعد المحاولة.'))
@@ -144,7 +165,7 @@ export default function Browse() {
     return () => {
       alive = false;
     };
-  }, [q, category, brand, attributeValues.join('|'), city, store, stateFilter, colorValues.join('|'), sizeValues.join('|'), min, max, page, retryCount]);
+  }, [q, category, brand, attributeValues.join('|'), city, store, stateFilter, colorValues.join('|'), sizeValues.join('|'), minMajor, maxMajor, currency, page, retryCount]);
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -159,6 +180,8 @@ export default function Browse() {
     const next = new URLSearchParams(params);
     if (value) next.set(key, value);
     else next.delete(key);
+    if (key === 'min') next.delete('priceMin');
+    if (key === 'max') next.delete('priceMax');
     if (key === 'city' && !value) next.delete('store');
     if (key === 'city' && value) next.delete('store');
     if (key !== 'page') next.delete('page');
@@ -175,6 +198,7 @@ export default function Browse() {
     setParams(next, { replace: true });
   }
 
+  const unitLabel = currencyLabel(currency);
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const categoryOptions = flattenCategoryTree(categories);
   const selectedCategory = categories.find((item) => item.slug === category);
@@ -193,8 +217,8 @@ export default function Browse() {
     }),
     ...colorValues.map((value) => ['color', value, `اللون: ${value}`] as [string, string, string]),
     ...sizeValues.map((value) => ['size', value, `المقاس: ${value}`] as [string, string, string]),
-    ...(min ? [['min', min, `من ${formatNumber(Number(min))}`] as [string, string, string]] : []),
-    ...(max ? [['max', max, `إلى ${formatNumber(Number(max))}`] as [string, string, string]] : []),
+    ...(minMajor ? [['min', minMajor, `من ${formatNumber(Number(minMajor))} ${unitLabel}`] as [string, string, string]] : []),
+    ...(maxMajor ? [['max', maxMajor, `إلى ${formatNumber(Number(maxMajor))} ${unitLabel}`] as [string, string, string]] : []),
   ];
 
   const colorAttr = attributes.find((a) => a.slug === 'color');
@@ -209,7 +233,7 @@ export default function Browse() {
         <div>
           <span className="eyebrow">استكشف الكتالوج</span>
           <h1>{q ? 'نتائج البحث' : selectedCategory ? selectedCategory.name : 'كل المنتجات'}</h1>
-          <p className="muted small">استخدم الفلاتر المتصلة للوصول السريع للمنتجات حسب المدينة، المتجر، التصنيف، والسمات.</p>
+          <p className="muted small">استخدم الفلاتر المتصلة للوصول السريع للمنتجات حسب المدينة، المتجر، السعر، والسمات.</p>
         </div>
         <button
           type="button"
@@ -226,16 +250,16 @@ export default function Browse() {
 
       <form
         key={params.toString()}
-        className={`filters browse-filter-drawer${drawerOpen ? ' is-open' : ''}`}
+        className={`filters browse-filter-drawer browse-filters-polished${drawerOpen ? ' is-open' : ''}`}
         aria-label="فلاتر المنتجات"
         onSubmit={(e) => {
           e.preventDefault();
           const fd = new FormData(e.currentTarget);
           const next = new URLSearchParams();
           for (const [k, v] of fd.entries()) {
-            if (typeof v === 'string' && v) {
+            if (typeof v === 'string' && v.trim()) {
               if (k === 'attribute' || k === 'color' || k === 'size') next.append(k, v);
-              else next.set(k, v);
+              else next.set(k, v.trim());
             }
           }
           setParams(next);
@@ -246,93 +270,120 @@ export default function Browse() {
           <span className="filters-title-icon" aria-hidden="true">⌕</span>
           <span>
             <strong>تصفية الكتالوج</strong>
-            <small>اختر المدينة أو المتجر أو السمات لتحديث النتائج</small>
+            <small>اختر المدينة، المتجر، نطاق السعر بالـ{unitLabel} أو السمات</small>
           </span>
           <button type="button" className="mobile-drawer-close" aria-label="إغلاق الفلاتر" onClick={() => setDrawerOpen(false)}>×</button>
         </div>
 
-        <input
-          name="q"
-          defaultValue={q}
-          placeholder="بحث بالاسم أو الوصف أو اللون أو الاستخدام"
-          aria-label="بحث"
-        />
+        <label className="browse-field browse-field-search">
+          <span>كلمات البحث</span>
+          <input
+            name="q"
+            defaultValue={q}
+            placeholder="بحث بالاسم أو الوصف أو اللون أو الخامة"
+            aria-label="بحث"
+          />
+        </label>
 
-        <select
-          name="city"
-          value={city}
-          onChange={(e) => update('city', e.target.value)}
-          aria-label="المدينة"
-        >
-          <option value="">كل المدن</option>
-          {cities.map((c) => (
-            <option key={c.id} value={c.slug}>{c.name}</option>
-          ))}
-        </select>
+        <label className="browse-field">
+          <span>المدينة</span>
+          <select
+            name="city"
+            value={city}
+            onChange={(e) => update('city', e.target.value)}
+            aria-label="المدينة"
+          >
+            <option value="">كل المدن</option>
+            {cities.map((c) => (
+              <option key={c.id} value={c.slug}>{c.name}</option>
+            ))}
+          </select>
+        </label>
 
-        <select
-          name="store"
-          value={store}
-          onChange={(e) => update('store', e.target.value)}
-          aria-label="المتجر"
-        >
-          <option value="">{city ? 'كل متاجر المدينة' : 'كل المتاجر'}</option>
-          {stores.map((s) => (
-            <option key={s.id} value={s.slug}>
-              {s.name}{!city && s.city ? ` (${s.city.name})` : ''}
-            </option>
-          ))}
-        </select>
+        <label className="browse-field">
+          <span>المتجر</span>
+          <select
+            name="store"
+            value={store}
+            onChange={(e) => update('store', e.target.value)}
+            aria-label="المتجر"
+          >
+            <option value="">{city ? 'كل متاجر المدينة' : 'كل المتاجر'}</option>
+            {stores.map((s) => (
+              <option key={s.id} value={s.slug}>
+                {s.name}{!city && s.city ? ` (${s.city.name})` : ''}
+              </option>
+            ))}
+          </select>
+        </label>
 
-        <select
-          name="category"
-          value={category}
-          onChange={(e) => update('category', e.target.value)}
-          aria-label="التصنيف"
-        >
-          <option value="">كل التصنيفات</option>
-          {categoryOptions.map((c) => (
-            <option key={c.id} value={c.slug}>
-              {'\u00A0\u00A0'.repeat(c.depth)}{c.depth > 0 ? '— ' : ''}{c.name}
-            </option>
-          ))}
-        </select>
+        <label className="browse-field">
+          <span>التصنيف</span>
+          <select
+            name="category"
+            value={category}
+            onChange={(e) => update('category', e.target.value)}
+            aria-label="التصنيف"
+          >
+            <option value="">كل التصنيفات</option>
+            {categoryOptions.map((c) => (
+              <option key={c.id} value={c.slug}>
+                {'\u00A0\u00A0'.repeat(c.depth)}{c.depth > 0 ? '— ' : ''}{c.name}
+              </option>
+            ))}
+          </select>
+        </label>
 
-        <select
-          name="brand"
-          value={brand}
-          onChange={(e) => update('brand', e.target.value)}
-          aria-label="العلامة التجارية"
-        >
-          <option value="">كل العلامات التجارية</option>
-          {brands.map((item) => <option key={item.id} value={item.slug}>{item.name}</option>)}
-        </select>
+        <label className="browse-field">
+          <span>العلامة التجارية</span>
+          <select
+            name="brand"
+            value={brand}
+            onChange={(e) => update('brand', e.target.value)}
+            aria-label="العلامة التجارية"
+          >
+            <option value="">كل العلامات التجارية</option>
+            {brands.map((item) => <option key={item.id} value={item.slug}>{item.name}</option>)}
+          </select>
+        </label>
 
-        <select
-          name="state"
-          value={stateFilter}
-          onChange={(e) => update('state', e.target.value)}
-          aria-label="حالة التوفر"
-        >
-          <option value="">كل حالات التوفر</option>
-          <option value="available">متاح حالياً</option>
-          <option value="coming_soon">قريباً</option>
-        </select>
+        <label className="browse-field">
+          <span>حالة التوفر</span>
+          <select
+            name="state"
+            value={stateFilter}
+            onChange={(e) => update('state', e.target.value)}
+            aria-label="حالة التوفر"
+          >
+            <option value="">كل حالات التوفر</option>
+            <option value="available">متاح حالياً</option>
+            <option value="coming_soon">قريباً</option>
+          </select>
+        </label>
 
-        <input
-          name="min"
-          defaultValue={min}
-          placeholder="أقل سعر (وحدة العملة الصغرى)"
-          inputMode="numeric"
-          aria-label="أقل سعر"
-        />
-        <input
-          name="max"
-          defaultValue={max}
-          placeholder="أعلى سعر (وحدة العملة الصغرى)"
-          inputMode="numeric"
-          aria-label="أعلى سعر"
-        />
+        <label className="browse-field browse-price-field">
+          <span>أقل سعر ({unitLabel})</span>
+          <input
+            name="min"
+            defaultValue={minMajor}
+            placeholder={`مثال: 200 ${unitLabel}`}
+            inputMode="decimal"
+            dir="ltr"
+            aria-label={`أقل سعر بـ ${unitLabel}`}
+          />
+        </label>
+
+        <label className="browse-field browse-price-field">
+          <span>أعلى سعر ({unitLabel})</span>
+          <input
+            name="max"
+            defaultValue={maxMajor}
+            placeholder={`مثال: 2000 ${unitLabel}`}
+            inputMode="decimal"
+            dir="ltr"
+            aria-label={`أعلى سعر بـ ${unitLabel}`}
+          />
+        </label>
 
         {attributes.filter((item) => item.useInFilters && item.slug !== 'color' && item.slug !== 'size' && (attributeFacetValues[item.slug]?.length ?? 0) > 0).map((item) => (
           <fieldset className="browse-attribute-filter" key={item.id}>
@@ -341,6 +392,7 @@ export default function Browse() {
               {attributeFacetValues[item.slug]!.map((value) => {
                 const filterValue = `${item.slug}:${value}`;
                 const metadata = item.optionMetadata[value];
+                const swatchHex = item.displayType === 'color' ? (metadata?.colorHex ?? namedColorSwatch(value)) : null;
                 return (
                   <label className={`browse-attribute-option${attributeValues.includes(filterValue) ? ' is-active' : ''}`} key={value}>
                     <input
@@ -350,8 +402,10 @@ export default function Browse() {
                       checked={attributeValues.includes(filterValue)}
                       onChange={(event) => toggleFilter('attribute', filterValue, event.target.checked)}
                     />
-                    {item.displayType === 'color' && <i className="attribute-color-swatch" style={{ backgroundColor: metadata?.colorHex ?? '#ddd' }} />}
-                    {item.displayType === 'image' && metadata?.imagePath && <img src={`/${metadata.imagePath}`} alt="" />}
+                    {swatchHex && <i className="attribute-color-swatch" style={{ backgroundColor: swatchHex }} />}
+                    {item.displayType === 'image' && metadata?.imagePath && (
+                      <img src={metadata.imagePath.startsWith('/') ? metadata.imagePath : `/${metadata.imagePath}`} alt="" />
+                    )}
                     <span>{value}</span>
                   </label>
                 );
@@ -365,9 +419,10 @@ export default function Browse() {
             <legend>اللون</legend>
             <div className="browse-attribute-options">
               {variantColors.map((value) => {
-                const hex = colorAttr?.optionMetadata?.[value]?.colorHex ?? namedColorSwatch(value) ?? '#cbd2cd';
+                const hex = colorAttr?.optionMetadata?.[value]?.colorHex ?? namedColorSwatch(value);
+                const imgPath = colorAttr?.optionMetadata?.[value]?.imagePath;
                 return (
-                  <label className={`browse-attribute-option${colorValues.includes(value) ? ' is-active' : ''}`} key={value}>
+                  <label className={`browse-attribute-option browse-color-option${colorValues.includes(value) ? ' is-active' : ''}`} key={value}>
                     <input
                       type="checkbox"
                       name="color"
@@ -375,7 +430,11 @@ export default function Browse() {
                       checked={colorValues.includes(value)}
                       onChange={(event) => toggleFilter('color', value, event.target.checked)}
                     />
-                    <i className="attribute-color-swatch" style={{ backgroundColor: hex }} />
+                    {imgPath ? (
+                      <img src={imgPath.startsWith('/') ? imgPath : `/${imgPath}`} alt="" />
+                    ) : hex ? (
+                      <i className="attribute-color-swatch" style={{ backgroundColor: hex }} />
+                    ) : null}
                     <span>{value}</span>
                   </label>
                 );
@@ -389,7 +448,7 @@ export default function Browse() {
             <legend>المقاس</legend>
             <div className="browse-attribute-options">
               {variantSizes.map((value) => (
-                <label className={`browse-attribute-option${sizeValues.includes(value) ? ' is-active' : ''}`} key={value}>
+                <label className={`browse-attribute-option browse-size-option${sizeValues.includes(value) ? ' is-active' : ''}`} key={value}>
                   <input
                     type="checkbox"
                     name="size"
@@ -456,7 +515,7 @@ export default function Browse() {
       {!loading && !error && items.length === 0 && (
         <div className="empty-state">
           <strong>لا توجد نتائج مطابقة</strong>
-          <p>جرّب تغيير كلمات البحث أو إزالة بعض الفلاتر لعرض منتجات أخرى.</p>
+          <p>جرّب تغيير كلمات البحث أو نطاق السعر أو إزالة بعض الفلاتر لعرض منتجات أخرى.</p>
           {activeFilters.length > 0 && (
             <button className="button button-outline" type="button" onClick={() => setParams(new URLSearchParams())}>
               مسح الفلاتر

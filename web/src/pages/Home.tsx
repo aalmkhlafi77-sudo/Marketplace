@@ -4,6 +4,8 @@ import { api } from '../api';
 import ProductCard, { PriceRange, type ProductListItem } from '../components/ProductCard';
 import HeroMedia from '../components/HeroMedia';
 import CarouselRail from '../components/CarouselRail';
+import CinematicCategoryCarousel from '../components/CinematicCategoryCarousel';
+import CinematicPromoSlider from '../components/CinematicPromoSlider';
 import CatalogDiscoveryBar from '../components/CatalogDiscoveryBar';
 import { categoryBrowseHref, productSearchHref } from '../lib/navigation';
 import { isSectionActive } from '../lib/customization';
@@ -81,6 +83,7 @@ function AnnouncementTicker({
   const unitItems = segments.length > 0 ? segments : [cleanText];
   const repeatCount = cleanText.length < 70 ? 6 : cleanText.length < 140 ? 4 : 3;
   const repeatedItems = Array.from({ length: repeatCount }, () => unitItems).flat();
+  const parsedSpeed = Math.max(6, Number(speedSeconds) || 20);
 
   const renderGroup = (groupKey: string) => (
     <div className="ticker-group" key={groupKey}>
@@ -103,7 +106,7 @@ function AnnouncementTicker({
       <div
         className="custom-announcement-ticker-track"
         aria-hidden="true"
-        style={{ animationDuration: `${speedSeconds}s` }}
+        style={{ '--ticker-duration': `${parsedSpeed}s`, animationDuration: `${parsedSpeed}s` } as CSSProperties}
       >
         {renderGroup('g1')}
         {renderGroup('g2')}
@@ -207,7 +210,6 @@ export default function Home() {
   const customSections = customization?.sections.filter((section) => section.enabled && (previewMode || isSectionActive(section, clock))) ?? [];
   const heroFeatured = products[0];
 
-  // If an announcement-ticker sits immediately before a leading hero, dock it cleanly inside the bottom edge of the hero stage
   const leadTickerBeforeHero =
     customSections.length >= 2 &&
     customSections[0]?.type === 'announcement-ticker' &&
@@ -271,18 +273,18 @@ export default function Home() {
     );
   }
 
-  function renderCategoryCard(category: Category, index: number, extraClass = '') {
+  function renderCategoryCard(category: Category) {
     return (
-      <article className={`category-visual-card${extraClass ? ` ${extraClass}` : ''}`} key={category.id}>
-        <Link className="category-visual-link" to={categoryBrowseHref(category.slug)}>
-          <div className="category-visual-media">
+      <article className="cinematic-cat-grid-item" key={category.id}>
+        <Link className="cinematic-cat-link" to={categoryBrowseHref(category.slug)}>
+          <div className="cinematic-cat-circle">
             {category.imagePath ? (
               <img src={`/${category.imagePath}`} alt={category.name} loading="lazy" />
             ) : (
-              <span className="category-visual-icon" aria-hidden="true">{category.icon || category.name.slice(0, 1)}</span>
+              <span className="cinematic-cat-fallback" aria-hidden="true">{category.icon || category.name.slice(0, 1)}</span>
             )}
           </div>
-          <span className="category-visual-title">{category.name}</span>
+          <span className="cinematic-cat-title">{category.name}</span>
         </Link>
       </article>
     );
@@ -402,8 +404,14 @@ export default function Home() {
             }
 
             if (section.type === 'promo-banner') {
+              const promoHasMedia = Boolean(section.image);
+              const promoSrc = section.image ? (section.image.startsWith('/') ? section.image : `/${section.image}`) : null;
               return (
-                <section className={`${sectionLayoutClass(section)} custom-home-section custom-home-promo`} style={sectionLayoutStyle(section)} key={section.id}>
+                <section
+                  className={`${sectionLayoutClass(section)} custom-home-section custom-home-promo${promoHasMedia ? ' has-media' : ' no-media'}`}
+                  style={sectionLayoutStyle(section)}
+                  key={section.id}
+                >
                   <div className="custom-home-copy">
                     {previewMode && !isSectionActive(section, clock) && (
                       <span className="preview-campaign-status">
@@ -419,9 +427,9 @@ export default function Home() {
                       </Link>
                     )}
                   </div>
-                  {section.image && (
+                  {promoSrc && (
                     <div className="custom-promo-media">
-                      <img src={section.image} alt="" loading="lazy" />
+                      <img src={promoSrc} alt={section.title || ''} loading="lazy" />
                     </div>
                   )}
                 </section>
@@ -455,8 +463,8 @@ export default function Home() {
                   {loading ? (
                     <div className="category-skeletons" role="status" aria-label="جارٍ تحميل التصنيفات"><span /><span /><span /><span /></div>
                   ) : selected.length ? (
-                    <div className={`category-visual-grid count-${Math.min(selected.length, 4)}`}>
-                      {selected.map((category, idx) => renderCategoryCard(category, idx))}
+                    <div className={`category-circle-grid count-${Math.min(selected.length, 6)}`}>
+                      {selected.map((category) => renderCategoryCard(category))}
                     </div>
                   ) : (
                     <div className="empty-state compact-empty">
@@ -469,7 +477,8 @@ export default function Home() {
             }
 
             if (section.type === 'category-carousel') {
-              const selected = categories.filter((category) => section.categoryIds?.includes(category.id)).slice(0, section.limit ?? 12);
+              const configured = categories.filter((category) => section.categoryIds?.includes(category.id));
+              const selected = (configured.length ? configured : rootCategories).slice(0, section.limit ?? 12);
               return (
                 <section className={`custom-home-block-content custom-home-block-${section.width ?? 'wide'} content-section`} style={sectionLayoutStyle(section)} key={section.id}>
                   <div className="section-heading">
@@ -480,15 +489,14 @@ export default function Home() {
                     <Link to="/products">تصفح الكل <span aria-hidden="true">←</span></Link>
                   </div>
                   {selected.length ? (
-                    <CarouselRail
+                    <CinematicCategoryCarousel
+                      categories={selected}
                       label={section.title || 'تصنيفات مختارة'}
-                      itemsPerView={Number(section.itemsPerView ?? 4)}
-                      gap={Number(section.gap ?? 16)}
+                      itemsPerView={Number(section.itemsPerView ?? 5)}
+                      gap={Number(section.gap ?? 20)}
                       intervalSeconds={section.intervalSeconds}
-                      autoplay={section.autoplay}
-                    >
-                      {selected.map((category, idx) => renderCategoryCard(category, idx, 'custom-carousel-item'))}
-                    </CarouselRail>
+                      autoplay={section.autoplay ?? true}
+                    />
                   ) : (
                     <div className="empty-state compact-empty">
                       <strong>اختر التصنيفات لعرضها في الكروسيل</strong>
@@ -540,38 +548,29 @@ export default function Home() {
 
             if (section.type === 'banner-carousel') {
               const slides = (section.slides ?? []).filter((slide) => slide.enabled);
+              const isFullWidth = section.width === 'full';
               return (
-                <section className={`custom-home-block-content custom-home-block-${section.width ?? 'wide'} content-section`} style={sectionLayoutStyle(section)} key={section.id}>
-                  <div className="section-heading">
-                    <div>
-                      <span className="eyebrow">عروض السوق</span>
-                      <h2>{section.title || 'عروض مختارة'}</h2>
+                <section
+                  className={`${isFullWidth ? 'custom-home-block-full' : `custom-home-block-content custom-home-block-${section.width ?? 'wide'}`} content-section`}
+                  style={sectionLayoutStyle(section)}
+                  key={section.id}
+                >
+                  {section.title && (
+                    <div className={`section-heading${isFullWidth ? ' site-container' : ''}`}>
+                      <div>
+                        <span className="eyebrow">عروض السوق</span>
+                        <h2>{section.title}</h2>
+                      </div>
                     </div>
-                  </div>
-                  <CarouselRail
+                  )}
+                  <CinematicPromoSlider
+                    slides={slides}
                     label={section.title || 'عروض مختارة'}
                     itemsPerView={Number(section.itemsPerView ?? 1)}
                     gap={Number(section.gap ?? 16)}
                     intervalSeconds={section.intervalSeconds}
-                    autoplay={section.autoplay}
-                  >
-                    {slides.map((slide) => (
-                      <article className="custom-home-section custom-home-promo custom-carousel-item" key={slide.id}>
-                        <div className="custom-home-copy">
-                          {slide.title && <h3>{slide.title}</h3>}
-                          {slide.body && <p>{slide.body}</p>}
-                          {slide.actionLabel && slide.actionPath && (
-                            <Link className="button button-outline" to={slide.actionPath}>{slide.actionLabel}</Link>
-                          )}
-                        </div>
-                        {slide.image && (
-                          <div className="custom-promo-media">
-                            <img src={slide.image} alt="" loading="lazy" />
-                          </div>
-                        )}
-                      </article>
-                    ))}
-                  </CarouselRail>
+                    autoplay={section.autoplay ?? true}
+                  />
                 </section>
               );
             }
@@ -664,9 +663,13 @@ export default function Home() {
             {loading ? (
               <div className="category-skeletons" aria-label="جارٍ تحميل التصنيفات"><span /><span /><span /><span /></div>
             ) : rootCategories.length ? (
-              <div className={`category-visual-grid count-${Math.min(rootCategories.length, 4)}`}>
-                {rootCategories.slice(0, 8).map((category, index) => renderCategoryCard(category, index))}
-              </div>
+              <CinematicCategoryCarousel
+                categories={rootCategories}
+                label="تصفح حسب التصنيف"
+                itemsPerView={5}
+                gap={20}
+                autoplay
+              />
             ) : !error ? (
               <div className="empty-state compact-empty"><strong>لا توجد تصنيفات منشورة بعد</strong><p>ستظهر التصنيفات هنا عند تجهيزها للمتسوقين.</p></div>
             ) : null}

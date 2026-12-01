@@ -15,7 +15,7 @@ async function startServer(): Promise<void> {
       return reply.code(503).header('Retry-After', '300').header('Cache-Control', 'no-store')
         .send({ error: 'Service temporarily unavailable' });
     });
-    const port = Number(process.env.PORT || '3000');
+    const port = Number(process.env.PORT ?? 4000);
     await app.listen({ port, host: '0.0.0.0' });
     process.once('SIGTERM', () => void app.close());
     process.once('SIGINT', () => void app.close());

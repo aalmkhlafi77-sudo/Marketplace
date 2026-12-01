@@ -29,6 +29,6 @@ export function namedColorSwatch(value: string | null | undefined): string | nul
   if (!value) return null;
   const clean = value.trim().toLocaleLowerCase('ar');
   return Object.prototype.hasOwnProperty.call(NAMED_SWATCHES, clean)
-    ? NAMED_SWATCHES[clean]
+    ? (NAMED_SWATCHES[clean] ?? null)
     : null;
 }

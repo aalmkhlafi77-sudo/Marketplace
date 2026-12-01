@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { formatNumber } from '../lib/catalog';
 
 export interface ProductMediaItem {
@@ -42,7 +42,7 @@ export default function ProductGallery({
   const lightboxRef = useRef<HTMLDivElement>(null);
 
   // Sync stage image when user selects a variant or color that has a linked asset
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!uniqueImages.length) {
       setSelectedIndex(0);
       return;

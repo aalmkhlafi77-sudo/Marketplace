@@ -24,6 +24,7 @@ let colorAttributeId = '';
 let sizeAttributeId = '';
 const screenshots = process.env.RUNNER_TEMP ?? '/tmp';
 const approvedViewportWidths = [360, 390, 768, 1024, 1440, 1920];
+const browserErrors: string[] = [];
 
 async function captureResponsiveEvidence(targetPage: Page, prefix: string): Promise<void> {
   for (const width of approvedViewportWidths) {
@@ -88,6 +89,7 @@ beforeAll(async () => {
     return { name: name!, value: parts.join('='), url: baseUrl, sameSite: 'Lax' as const };
   }));
   page = await context.newPage();
+  page.on('pageerror', error => browserErrors.push(error.message));
   await fs.mkdir(screenshots, { recursive: true });
 }, 90_000);
 
@@ -186,10 +188,10 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     await categoryCarouselSettings.nth(1).selectOption('20');
     await categoryCarouselSettings.nth(2).selectOption('15');
     await categoryCarousel.locator('.customization-settings-grid input[type="checkbox"]').check();
-    const previewCategoryRail = draftPreview.locator('.customization-preview-storefront .custom-home-content .custom-carousel-single').first();
-    await expect.poll(() => previewCategoryRail.evaluate((element) => getComputedStyle(element).getPropertyValue('--carousel-items').trim())).toBe('3');
-    await expect.poll(() => previewCategoryRail.evaluate((element) => getComputedStyle(element).getPropertyValue('--carousel-gap').trim())).toBe('20px');
-    await expect(previewCategoryRail.locator('.custom-carousel-controls')).toHaveCount(0);
+    const previewCategoryRail = draftPreview.locator('.customization-preview-storefront .custom-home-content .cinematic-cat-carousel').first();
+    await expect.poll(() => previewCategoryRail.evaluate((element) => getComputedStyle(element).getPropertyValue('--cat-items').trim())).toBe('3');
+    await expect.poll(() => previewCategoryRail.evaluate((element) => getComputedStyle(element).getPropertyValue('--cat-gap').trim())).toBe('20px');
+    await expect(previewCategoryRail.locator('.cinematic-cat-controls')).toHaveCount(0);
     await categoryCarousel.locator('.customization-section-layout-fields select').selectOption('custom');
     await categoryCarousel.locator('.customization-section-layout-fields input[type="range"]').fill('900');
     await page.getByLabel('مقاس معاينة المسودة').selectOption('desktop');
@@ -281,9 +283,9 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     await expect(page.getByRole('heading', { name: 'حملات المتجر' })).toBeVisible();
     await expect(page.getByText('حملة مجدولة للاختبار')).toHaveCount(0);
     await expect(page.locator('.custom-home-content .custom-announcement-ticker-track')).toHaveCSS('animation-duration', '12s');
-    const liveCategoryRail = page.locator('.custom-home-content .custom-carousel-single').first();
-    await expect.poll(() => liveCategoryRail.evaluate((element) => getComputedStyle(element).getPropertyValue('--carousel-items').trim())).toBe('3');
-    await expect.poll(() => liveCategoryRail.evaluate((element) => getComputedStyle(element).getPropertyValue('--carousel-gap').trim())).toBe('20px');
+    const liveCategoryRail = page.locator('.custom-home-content .cinematic-cat-carousel').first();
+    await expect.poll(() => liveCategoryRail.evaluate((element) => getComputedStyle(element).getPropertyValue('--cat-items').trim())).toBe('3');
+    await expect.poll(() => liveCategoryRail.evaluate((element) => getComputedStyle(element).getPropertyValue('--cat-gap').trim())).toBe('20px');
     await expect(page.locator('.category-menu')).toHaveClass(/has-mega-menu/);
     await page.getByRole('button', { name: 'فتح القائمة' }).click();
     await expect(page.locator('.mobile-dropdown-drawer .mega-mobile-explorer')).toBeVisible();
@@ -296,25 +298,29 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     await expect(page.locator('.site-header')).toHaveClass(/is-scrolled/);
     await page.screenshot({ path: path.join(screenshots, 'marketplace-home-customization-scrolled.png'), fullPage: true });
     await captureResponsiveEvidence(page, 'marketplace-home-customization');
+    expect(browserErrors).toEqual([]);
   }, 120_000);
 
   it('creates simple shared options and variable combinations in the admin UI, uploads linked media, filters, searches and confirms WhatsApp selections', async () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`${baseUrl}/admin/attributes`, { waitUntil: 'networkidle' });
-    await page.getByRole('heading', { level: 1, name: 'السمات' }).waitFor();
+    await page.getByRole('heading', { level: 1, name: 'السمات والعينات' }).waitFor();
     await page.getByLabel('الاسم', { exact: true }).fill('خامة الواجهة');
     await page.getByLabel('المعرّف اللاتيني').fill('browser-fabric');
-    await page.getByLabel('القيم المعتمدة (قيمة لكل سطر)').fill('قطن\nكتان');
+    for (const value of ['قطن', 'كتان']) {
+      await page.getByPlaceholder('اسم القيمة الجديدة (مثال: زمردي، مقاس 60، صوف)').fill(value);
+      await page.getByRole('button', { name: '+ إضافة قيمة', exact: true }).click();
+    }
     await page.getByLabel('طريقة العرض').selectOption('image');
     await page.getByLabel('حجم العينة').selectOption('large');
-    await page.getByLabel('إظهار في الفلاتر').check();
-    await page.getByLabel('تستخدم لتكوين المتغيرات').check();
+    await page.getByLabel('إظهار في فلاتر التصفح').check();
+    await page.getByLabel('استخدامها في تركيبات المتغيرات').check();
     await page.locator('.admin-resource-form fieldset').last().getByLabel(categoryName).check();
-    await page.getByRole('button', { name: 'إضافة', exact: true }).click();
+    await page.getByRole('button', { name: 'إضافة سمة', exact: true }).click();
     await expect(page.locator('p.success[role="status"]')).toContainText('تم حفظ سمة بنجاح');
-    const fabricRow = page.locator('.admin-resource-row').filter({ hasText: 'خامة الواجهة' });
-    await fabricRow.getByRole('button', { name: 'تعديل' }).click();
-    await page.locator('.admin-option-image-upload').filter({ hasText: 'قطن' }).locator('input[type="file"]').setInputFiles({ name: 'fabric-cotton.png', mimeType: 'image/png', buffer: browserPngBytes });
+    const fabricRow = page.locator('.admin-attr-table tbody tr').filter({ hasText: 'خامة الواجهة' });
+    await fabricRow.getByRole('button', { name: 'تعديل وإدارة القيم' }).click();
+    await page.locator('.admin-attr-value-row').first().locator('input[type="file"]').setInputFiles({ name: 'fabric-cotton.png', mimeType: 'image/png', buffer: browserPngBytes });
     await expect(page.locator('p.success[role="status"]')).toContainText('تم رفع الصورة وربطها بنجاح');
     const attributes = (await h.app.inject({ method: 'GET', url: '/api/admin/attributes', headers: { cookie: world.adminCookie } })).json().attributes;
     const fabric = attributes.find((attribute: { slug: string }) => attribute.slug === 'browser-fabric');
@@ -363,11 +369,13 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     expect(simpleDetail.attributeValues).toHaveLength(4);
     expect(simpleDetail.images.map((image: { colorValue: string | null }) => image.colorValue)).toEqual(['أحمر', 'أزرق']);
     await page.goto(`${baseUrl}/products/browser-ui-simple-shirt`, { waitUntil: 'networkidle' });
-    const simpleColor = page.locator('input[name="product-color"]');
+    const simpleColor = page.locator('.pdp-configurator .pdp-color-btn');
     await expect(simpleColor).toHaveCount(2);
-    await simpleColor.nth(1).check();
-    await expect(page.locator('.product-image-stage img.hero')).toHaveAttribute('src', new RegExp(simpleDetail.images[1].path));
-    await page.locator('input[name="product-size"]').nth(1).check();
+    await simpleColor.filter({ hasText: 'أزرق' }).click();
+    await expect(simpleColor.filter({ hasText: 'أزرق' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.pdp-stage-media')).toHaveAttribute('src', new RegExp(simpleDetail.images[1].path));
+    await page.locator('.pdp-configurator').getByRole('button', { name: 'M', exact: true }).click();
+    await expect(page.locator('.pdp-configurator').getByRole('button', { name: 'M', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await page.getByRole('button', { name: 'استفسر عبر واتساب' }).click();
     const simpleWhatsApp = await page.locator('dialog a.button').getAttribute('href');
     expect(decodeURIComponent(simpleWhatsApp!.split('text=')[1]!)).toContain('أزرق');
@@ -443,11 +451,13 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     const blueMediumVariant = variableDetail.variants.find((variant: { color: string; size: string }) => variant.color === 'أزرق' && variant.size === 'M');
     const blueMediumImage = variableDetail.images.find((image: { variantId: string }) => image.variantId === blueMediumVariant.id);
     expect(blueMediumImage).toBeTruthy();
-    await page.locator('.variant-choice').filter({ hasText: 'أزرق' }).filter({ hasText: /M/ }).click();
-    await expect(page.locator('.variant-choice.is-selected')).toContainText('أزرق');
-    await expect(page.locator('.selected-variant')).toContainText('129');
-    await expect(page.locator('.selected-variant')).toContainText('متوفر');
-    await expect(page.locator('.product-image-stage img.hero')).toHaveAttribute('src', new RegExp(blueMediumImage.path));
+    await page.getByRole('group', { name: 'اللون', exact: true }).getByRole('button', { name: 'أزرق', exact: true }).click();
+    await page.getByRole('group', { name: 'المقاس', exact: true }).getByRole('button', { name: 'M', exact: true }).click();
+    await expect(page.getByRole('group', { name: 'اللون', exact: true }).getByRole('button', { name: 'أزرق', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.pdp-sku-code')).toHaveText('SKU: '+blueMediumVariant.sku);
+    await expect(page.locator('.pdp-price-bar')).toContainText('129');
+    await expect(page.locator('.pdp-price-bar')).toContainText('متوفر');
+    await expect(page.locator('.pdp-stage-media')).toHaveAttribute('src', new RegExp(blueMediumImage.path));
     await page.getByRole('button', { name: 'استفسر عبر واتساب' }).click();
     const whatsappHref = await page.locator('dialog a.button').getAttribute('href');
     expect(whatsappHref).toContain('wa.me');
@@ -456,8 +466,8 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     expect(whatsappMessage).toContain(blueMediumVariant.sku);
     expect(whatsappMessage).toContain('أزرق'); expect(whatsappMessage).toContain('M');
     await page.getByRole('button', { name: 'إغلاق نافذة الاستفسار' }).click();
-    await expect(page.locator('.product-description')).toContainText('معلومات الخامة والعناية به');
-    const mobileDescriptionWidth = await page.locator('.product-description').evaluate((element) => element.getBoundingClientRect().width);
+    await expect(page.locator('.pdp-description-panel')).toContainText('معلومات الخامة والعناية به');
+    const mobileDescriptionWidth = await page.locator('.pdp-description-panel').evaluate((element) => element.getBoundingClientRect().width);
     expect(mobileDescriptionWidth).toBeLessThanOrEqual(390);
     await page.screenshot({ path: path.join(screenshots, 'marketplace-variable-product-mobile.png'), fullPage: true });
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -483,9 +493,9 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     await expect(previewFrame.locator('.customization-preview-storefront')).toHaveCSS('width', '1200px');
     await previewViewport.selectOption('mobile');
     await expect(previewFrame.locator('.customization-preview-storefront')).toHaveCSS('width', '390px');
-    const savedCategoryRail = previewFrame.locator('.customization-preview-storefront .custom-carousel-single').first();
-    await expect.poll(() => savedCategoryRail.evaluate((element) => getComputedStyle(element).getPropertyValue('--carousel-items').trim())).toBe('3');
-    await expect.poll(() => savedCategoryRail.evaluate((element) => getComputedStyle(element).getPropertyValue('--carousel-gap').trim())).toBe('20px');
+    const savedCategoryRail = previewFrame.locator('.customization-preview-storefront .cinematic-cat-carousel').first();
+    await expect.poll(() => savedCategoryRail.evaluate((element) => getComputedStyle(element).getPropertyValue('--cat-items').trim())).toBe('3');
+    await expect.poll(() => savedCategoryRail.evaluate((element) => getComputedStyle(element).getPropertyValue('--cat-gap').trim())).toBe('20px');
     await previewFrame.locator('.customization-preview-storefront').screenshot({ path: path.join(screenshots, 'marketplace-draft-preview-mobile.png'), animations: 'disabled' });
 
     const persistedRows = (await h.app.inject({ method: 'GET', url: `/api/products/${variable.slug}` })).json();
@@ -528,5 +538,6 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     await page.getByRole('button', { name: 'الوسيط التالي' }).click();
     await expect(page.locator('.custom-home-hero video')).toHaveAttribute('src', new RegExp('/uploads/storefront/.+\\.mp4$'));
     await page.screenshot({ path: path.join(screenshots, 'marketplace-customization-after-server-restart.png'), fullPage: true });
+    expect(browserErrors).toEqual([]);
   }, 120_000);
 });

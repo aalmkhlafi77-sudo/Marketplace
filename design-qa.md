@@ -1,5 +1,7 @@
 # INT-03 — Design QA status
 
+CI closure starts from `d4e6cbc9d7fc4dac3dac0de3258a8dd75b9b4d95`, preserving its named-color fix and the accepted design. Legacy browser selectors were updated without removing acceptance scenarios. Gallery selection now synchronizes before paint; reduced motion has a direct CSS guard; resize measurement uses the owning document's observer and animation frame to avoid errors in the customization iframe. Final local closure on 2026-12-02: **24/24 browser tests passed across all five files, with zero failures or skips and no ResizeObserver errors in the final log**. Typecheck and client build passed. No SQL schema, Arena/M04 business logic, merge or deployment changes are included.
+
 UI-04 integration passed local verification and received owner visual acceptance on `integration/ui-studio-ui04`.
 Evidence: 34 targeted tests, 12 final Playwright tests including real touch, and a 60-page source/implementation viewport matrix. Actual catalog and original customization documents remain preserved.
 The current evidence, justified source differences, viewport matrix and acceptance gate are recorded in [INT-03-INTEGRATION-REPORT.md](docs/implementation/INT-03-INTEGRATION-REPORT.md).

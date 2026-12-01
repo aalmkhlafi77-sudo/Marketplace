@@ -141,7 +141,10 @@ describe('UI04 actual API integration in an isolated fixture database',()=>{
       const oldImage=await page.locator('.pdp-stage-media').getAttribute('src');
       await page.getByRole('group',{name:'اللون',exact:true}).getByRole('button',{name:'أزرق',exact:true}).click();
       await expect(page.locator('.pdp-sku-code')).toHaveText('SKU: UI04-BL');
-      expect(await page.locator('.pdp-stage-media').getAttribute('src')).not.toBe(oldImage);
+      await expect(page.locator('.pdp-stage-media')).not.toHaveAttribute('src', oldImage!);
+      const linkedImages=(await h.app.inject({method:'GET',url:'/api/products/ui04-variable'})).json().images;
+      const blueImage=linkedImages.find((image:{variantId:string})=>image.variantId===variants.find(v=>v.sku==='UI04-BL')!.id);
+      await expect(page.locator('.pdp-stage-media')).toHaveAttribute('src', '/'+blueImage.path.replace(/^\/+/, ''));
       const imageBounds=(await page.locator('.pdp-stage-media').boundingBox())!;
       const stageBounds=(await page.locator('.pdp-stage').boundingBox())!;
       expect(imageBounds.height).toBeLessThanOrEqual(stageBounds.height);expect(imageBounds.width).toBeLessThanOrEqual(stageBounds.width);
@@ -216,7 +219,8 @@ describe('UI04 actual API integration in an isolated fixture database',()=>{
       const promoCycle=await promo.evaluate(async el=>{const seen:number[]=[];const started=performance.now();while(performance.now()-started<10500){const i=Number((el as HTMLElement).style.getPropertyValue('--promo-offset-index'));if(seen.at(-1)!==i)seen.push(i);await new Promise(r=>setTimeout(r,100))}return seen});
       expect(promoCycle.some((n,i)=>n===0&&promoCycle[i-1]===2)).toBe(true);
       await promo.locator('.cinematic-promo-nav.is-next').click();await expect(promo.locator('.cinematic-promo-slide[inert]')).toHaveCount(2);
-      await page.emulateMedia({reducedMotion:'reduce'});await expect(track).toHaveClass(/is-reduced-motion/);expect(await matrix()).toBe('none');
+      await page.emulateMedia({reducedMotion:'reduce'});await expect(track).toHaveClass(/is-reduced-motion/);await expect(track).toHaveCSS('transform','none');
+      await page.waitForTimeout(250);await expect(track).toHaveCSS('transform','none');
       await page.goto(base+'/stores',{waitUntil:'networkidle'});expect(errors).toEqual([]);
     }finally{await page.context().close()}
   },60000);
@@ -264,6 +268,7 @@ describe('UI04 actual API integration in an isolated fixture database',()=>{
       const promoStart=await promo.evaluate(el=>(el as HTMLElement).style.getPropertyValue('--promo-offset-index'));await page.waitForTimeout(3100);expect(await promo.evaluate(el=>(el as HTMLElement).style.getPropertyValue('--promo-offset-index'))).toBe(promoStart);
       const tickerTrack=page.locator('.custom-announcement-ticker-track');expect(await tickerTrack.evaluate(el=>getComputedStyle(el).animationDuration)).toBe('30s');await page.locator('.custom-announcement-ticker').hover();expect(await tickerTrack.evaluate(el=>getComputedStyle(el).animationPlayState)).toBe('running');
       for(const [width,height]of [[1440,620],[768,480],[390,380]]){await page.setViewportSize({width:width!,height:900});await expect(page.locator('.custom-home-hero')).not.toHaveClass(/is-fullscreen/);expect((await page.locator('.custom-home-hero').boundingBox())!.height).toBe(height)}
+      expect(errors).toEqual([]);
     }finally{await page.context().close()}
   },60000);
 });

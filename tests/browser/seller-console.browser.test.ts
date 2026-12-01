@@ -204,9 +204,11 @@ describe('real browser seller console acceptance backed by isolated MariaDB', ()
     const redVariantId = variableDetail.variants.find((variant: { sku: string }) => variant.sku === 'M04-VARIANT-RED').id;
     const blueImage = variableDetail.images.find((image: { variantId: string }) => image.variantId === blueVariantId);
     const redImage = variableDetail.images.find((image: { variantId: string }) => image.variantId === redVariantId);
-    await expect(page.locator('.product-image-stage img.hero')).toHaveAttribute('src', `/${blueImage.path}`);
-    await page.locator('.variant-choice').nth(1).click();
-    await expect(page.locator('.product-image-stage img.hero')).toHaveAttribute('src', `/${redImage.path}`);
+    await expect(page.locator('.pdp-stage-media')).toHaveAttribute('src', `/${blueImage.path}`);
+    await page.getByRole('group', { name: 'اللون', exact: true }).getByRole('button', { name: 'أحمر', exact: true }).click();
+    await expect(page.getByRole('group', { name: 'المقاس', exact: true }).getByRole('button', { name: 'L', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.pdp-sku-code')).toHaveText('SKU: M04-VARIANT-RED');
+    await expect(page.locator('.pdp-stage-media')).toHaveAttribute('src', `/${redImage.path}`);
 
     // Editing a published product revokes its published editorial state and requires a fresh admin decision.
     await page.goto(`${baseUrl}/seller`, { waitUntil: 'networkidle' });

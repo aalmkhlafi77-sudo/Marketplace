@@ -51,14 +51,24 @@ export default function CinematicCategoryCarousel({
   useEffect(() => {
     const viewport = viewportRef.current;
     if (!viewport) return;
+    const frameWindow = viewport.ownerDocument.defaultView ?? window;
+    let resizeFrame = 0;
     const measure = () => {
       const width = viewport.clientWidth;
-      viewport.style.setProperty('--cat-viewport-width', `${width}px`);
-      viewport.style.setProperty('--cat-visible-items', String(Math.min(itemsPerView, width <= 620 ? 3 : width <= 1024 ? 4 : itemsPerView)));
+      const nextWidth = `${width}px`;
+      const nextItems = String(Math.min(itemsPerView, width <= 620 ? 3 : width <= 1024 ? 4 : itemsPerView));
+      if (viewport.style.getPropertyValue('--cat-viewport-width') !== nextWidth) viewport.style.setProperty('--cat-viewport-width', nextWidth);
+      if (viewport.style.getPropertyValue('--cat-visible-items') !== nextItems) viewport.style.setProperty('--cat-visible-items', nextItems);
     };
     measure();
-    const observer = new ResizeObserver(measure); observer.observe(viewport);
-    return () => observer.disconnect();
+    // Writing sizing variables inside ResizeObserver can trigger another layout delivery.
+    // Batch changes into the element's own frame, including the customization iframe.
+    const observer = new frameWindow.ResizeObserver(() => {
+      frameWindow.cancelAnimationFrame(resizeFrame);
+      resizeFrame = frameWindow.requestAnimationFrame(measure);
+    });
+    observer.observe(viewport);
+    return () => { observer.disconnect(); frameWindow.cancelAnimationFrame(resizeFrame); };
   }, [itemsPerView]);
 
   const canLoop = categories.length >= 2 && !reducedMotion && (autoplay || categories.length > itemsPerView);
@@ -103,10 +113,15 @@ export default function CinematicCategoryCarousel({
     };
 
     measure();
-    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    const frameWindow = track.ownerDocument.defaultView ?? window;
+    let resizeFrame = 0;
+    const ro = new frameWindow.ResizeObserver(() => {
+      frameWindow.cancelAnimationFrame(resizeFrame);
+      resizeFrame = frameWindow.requestAnimationFrame(measure);
+    });
     ro?.observe(track);
     if (viewportRef.current) ro?.observe(viewportRef.current);
-    return () => ro?.disconnect();
+    return () => { ro.disconnect(); frameWindow.cancelAnimationFrame(resizeFrame); };
   }, [categories.length, repeatSets, canLoop, itemsPerView, gap]);
 
   useEffect(() => {

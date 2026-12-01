@@ -8044,6 +8044,9 @@ h3:where(.ui-studio-storefront) { text-wrap: balance; }
 .ui-studio-storefront .pdp-spec-thumb { width: 30px; height: 30px; object-fit: cover; border-radius: 7px; }
 .ui-studio-storefront .pdp-spec-row dd { flex-wrap: wrap; overflow-wrap: anywhere; min-width: 0; }
 .ui-studio-storefront .cinematic-cat-track.is-reduced-motion { transform: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .ui-studio-storefront .cinematic-cat-track { transform: none !important; }
+}
 @media (max-width: 600px) {
   .ui-studio-storefront .pdp-stage { height: auto; min-height: 280px; aspect-ratio: 1; }
   .ui04-attribute-editor .admin-attr-add-row { display: grid; grid-template-columns: minmax(0, 1fr); }

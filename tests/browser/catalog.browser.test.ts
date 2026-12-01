@@ -4,7 +4,7 @@ import { chromium, expect, type Browser, type Page } from '@playwright/test';
 import { createServer, type ViteDevServer } from 'vite';
 import { afterAll, beforeAll, describe, it } from 'vitest';
 import { createHarness, type Harness } from '../support/harness.js';
-import { bootstrapCatalogWorld, enableVendor, multipartFile, PNG_BYTES, type World } from '../support/fixtures.js';
+import { bootstrapCatalogWorld, enableVendor, multipartFile, type World } from '../support/fixtures.js';
 
 let h: Harness;
 let world: World;
@@ -19,6 +19,7 @@ let firstImagePath = '';
 let secondImagePath = '';
 let categorySlug = 'electronics';
 let brandId = '';
+let productId = '';
 
 const profile = {
   availabilityMode: 'quantity',
@@ -63,11 +64,12 @@ beforeAll(async () => {
     },
   });
   expect(created.statusCode).toBe(201);
+  productId = created.json().product.id;
   const detail = await h.app.inject({ method: 'GET', url: `/api/admin/products/${created.json().product.id}`, headers: { cookie: world.adminCookie } });
   expect(detail.statusCode).toBe(200);
   const variants = detail.json().product.variants as Array<{ id: string }>;
   for (const [index, variant] of variants.entries()) {
-    const image = multipartFile('file', `browser-variant-${index}.png`, 'image/png', PNG_BYTES);
+    const image = multipartFile('file', `browser-variant-${index}.png`, 'image/png', await fs.readFile('tests/support/browser-pixel.png'));
     const uploaded = await h.app.inject({ method: 'POST', url: `/api/admin/products/${created.json().product.id}/images?variantId=${variant.id}`, headers: { ...image.headers, cookie: world.adminCookie }, payload: image.payload });
     expect(uploaded.statusCode).toBe(201);
     if (index === 0) firstImagePath = uploaded.json().image.path;
@@ -98,18 +100,26 @@ describe('real-data browser acceptance for catalog attributes and variants', () 
   it('switches variant media and sends the selected options in the WhatsApp inquiry', async () => {
     await page.goto(`${baseUrl}/products/${productSlug}`, { waitUntil: 'networkidle' });
     await page.getByRole('heading', { name: productTitle }).waitFor();
-    const variants = page.locator('input[name="variant"]');
-    await expect(variants).toHaveCount(2);
-    expect(await variants.nth(0).isChecked()).toBe(true);
-    expect(await page.locator('.product-image-stage img.hero').getAttribute('src')).toContain(firstImagePath);
-
-    await page.locator('.variant-choice').nth(1).click();
-    await page.waitForFunction((imagePath) => document.querySelector('.product-image-stage img.hero')?.getAttribute('src')?.includes(imagePath), secondImagePath);
-    expect(await variants.nth(1).isChecked()).toBe(true);
-    await expect(page.locator('.selected-variant')).toContainText('عند الاستفسار');
-    await expect(page.locator('.variant-choice.is-selected')).toContainText('أزرق');
-    await expect(page.locator('.variant-choice.is-selected')).toContainText('M');
-    await expect(page.locator('.variant-choice.is-selected')).toContainText('النسج: آلي');
+    const colors = page.getByRole('group', { name: 'اللون', exact: true });
+    await expect(colors.getByRole('button')).toHaveCount(2);
+    await expect(colors.getByRole('button', { name: 'أحمر', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.pdp-stage-media')).toHaveAttribute('src', `/${firstImagePath}`);
+    await expect(colors.getByRole('button', { name: 'أزرق', exact: true })).toBeDisabled();
+    // Keep the sold-out acceptance check, then replenish through the real admin API before selecting it.
+    const existing = (await h.app.inject({ method: 'GET', url: `/api/admin/products/${productId}`, headers: { cookie: world.adminCookie } })).json().product;
+    const replenished = await h.app.inject({ method: 'PATCH', url: `/api/admin/products/${productId}`, headers: { cookie: world.adminCookie }, payload: {
+      variants: existing.variants.map((variant: { stockOnHand: number }) => ({ ...variant, stockOnHand: 7 })),
+    } });
+    expect(replenished.statusCode).toBe(200);
+    await page.reload({ waitUntil: 'networkidle' });
+    await colors.getByRole('button', { name: 'أزرق', exact: true }).click();
+    await expect(colors.getByRole('button', { name: 'أزرق', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('group', { name: 'المقاس', exact: true }).getByRole('button', { name: 'M', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('group', { name: 'النسج', exact: true }).getByRole('button', { name: 'آلي', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('combobox', { name: 'المنشأ', exact: true })).toHaveValue('مستورد');
+    await expect(page.locator('.pdp-sku-code')).toHaveText('SKU: BROWSER-BLUE-M');
+    await expect(page.locator('.pdp-price-request')).toContainText('عند الاستفسار');
+    await expect(page.locator('.pdp-stage-media')).toHaveAttribute('src', `/${secondImagePath}`);
 
     await page.getByRole('button', { name: 'استفسر عبر واتساب' }).click();
     const href = await page.locator('dialog a.button').getAttribute('href');

@@ -72,6 +72,7 @@ export default function Account({
             <dt>البريد الإلكتروني</dt><dd dir="ltr">{user.email}</dd>
             <dt>نوع الحساب</dt><dd>{ROLE_LABELS[user.role] ?? user.role}</dd>
           </dl>
+          <Link className="button button-outline" to={user.role === 'admin' ? '/admin/messages' : '/messages'}>فتح صندوق المراسلات</Link>
           {user.role === 'admin' && <Link className="button button-outline" to="/admin">فتح لوحة الإدارة</Link>}
         </section>
         {user.role === 'vendor' && (

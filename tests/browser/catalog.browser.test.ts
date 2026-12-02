@@ -139,7 +139,7 @@ describe('real-data browser acceptance for catalog attributes and variants', () 
     await page.goto(`${baseUrl}/products?category=${encodeURIComponent(categorySlug)}`, { waitUntil: 'networkidle' });
     const productCard = page.locator(`.product-card a[href="/products/${productSlug}"]`);
     await productCard.first().waitFor();
-    await page.getByRole('button', { name: 'تصفية النتائج' }).click();
+    await expect(page.getByRole('form', { name: 'فلاتر المنتجات الموحدة' })).toBeVisible();
     const weaveCheckbox = page.locator('input[name="attribute"][value="weave:يدوي"]');
     const originCheckbox = page.locator('input[name="attribute"][value="origin:محلي"]');
     await weaveCheckbox.click();
@@ -165,6 +165,44 @@ describe('real-data browser acceptance for catalog attributes and variants', () 
     const desktopOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     expect(desktopOverflow).toBe(false);
     await page.screenshot({ path: path.join(process.env.RUNNER_TEMP ?? '/tmp', 'marketplace-browse-desktop.png'), fullPage: true });
+  });
+
+  it('applies UI-05 home filters to real data, preserves their catalog URL, and rejects imprecise price bounds', async () => {
+    const priced = await h.app.inject({method:'PATCH',url:`/api/admin/products/${productId}`,headers:{cookie:world.adminCookie},payload:{showPrice:true}});
+    expect(priced.statusCode).toBe(200);
+    await page.goto(baseUrl+'/',{waitUntil:'networkidle'});
+    const form=page.getByRole('form',{name:'فلاتر المنتجات الموحدة'});
+    await expect(form).toBeVisible();
+    await form.getByLabel('المدينة',{exact:true}).selectOption('riyadh');
+    await form.getByLabel('المتجر',{exact:true}).selectOption('browser-catalog-store');
+    await form.getByLabel('التصنيف',{exact:true}).selectOption(categorySlug);
+    await form.getByLabel('العلامة التجارية',{exact:true}).selectOption('browser-brand');
+    await form.getByLabel('حالة التوفر',{exact:true}).selectOption('available');
+    await form.locator('input[name="color"][value="أحمر"]').check();
+    await form.locator('input[name="size"][value="S"]').check();
+    await form.locator('input[name="attribute"][value="weave:يدوي"]').check();
+    await form.locator('input[name="attribute"][value="origin:محلي"]').check();
+    await form.getByLabel('كلمات البحث',{exact:true}).fill(productTitle);
+    await form.locator('input[name="min"]').fill('129.00');
+    await form.locator('input[name="max"]').fill('129.00');
+    const request=page.waitForResponse(r=>r.url().includes('/api/products?')&&new URL(r.url()).searchParams.get('priceMin')==='12900');
+    await form.getByRole('button',{name:'تطبيق الفلاتر',exact:true}).click();
+    const response=await request;expect(response.status()).toBe(200);
+    const query=new URL(response.url()).searchParams;
+    for(const [key,value] of Object.entries({q:productTitle,city:'riyadh',store:'browser-catalog-store',category:categorySlug,brand:'browser-brand',state:'available',priceMin:'12900',priceMax:'12900',color:'أحمر',size:'S'})) expect(query.get(key)).toBe(value);
+    expect(query.getAll('attribute')).toEqual(expect.arrayContaining(['weave:يدوي','origin:محلي']));
+    expect((await response.json()).items.map((item:{slug:string})=>item.slug)).toEqual([productSlug]);
+    const section=page.locator('.unified-filters-section.is-home-mode');
+    await expect(section.locator(`.product-card a[href="/products/${productSlug}"]`).first()).toBeVisible();
+    const catalog=section.getByRole('link',{name:/فتح الكتالوج الكامل/});
+    const href=await catalog.getAttribute('href');expect(href).toContain('min=129.00');expect(href).toContain('max=129.00');
+    await form.locator('input[name="min"]').fill('0.291');
+    await form.getByRole('button',{name:'تطبيق الفلاتر',exact:true}).click();await expect(form.getByRole('alert')).toBeVisible();
+    await form.locator('input[name="min"]').fill('130');
+    await form.getByRole('button',{name:'تطبيق الفلاتر',exact:true}).click();await expect(form.getByRole('alert')).toBeVisible();
+    await page.goto(baseUrl+href!,{waitUntil:'networkidle'});
+    await expect(page.locator('.unified-filters-section.is-browse-mode input[name="min"]')).toHaveValue('129.00');
+    await expect(page.locator(`.product-card a[href="/products/${productSlug}"]`).first()).toBeVisible();
   });
 
   it('intersects the complete city → store → product → category → brand → variant-attribute chain against isolated MariaDB data', async () => {

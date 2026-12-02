@@ -3,7 +3,9 @@ import { Link, useLocation, useNavigate } from 'react-router';
 import { api } from '../api';
 import type { User } from '../App';
 import { useCustomization } from '../contexts/CustomizationContext';
+import { isSectionActive } from '../lib/customization';
 import { categoryBrowseHref, productSearchHref } from '../lib/navigation';
+import AnnouncementTicker from './AnnouncementTicker';
 
 interface Category {
   id: string;
@@ -73,12 +75,16 @@ export default function SiteHeader({
   const navigate = useNavigate();
   const location = useLocation();
   const [categories, setCategories] = useState<Category[]>([]);
-  const { customization } = useCustomization();
+  const { customization, previewMode } = useCustomization();
   const navigation = customization?.navigation ?? defaultNavigation;
   const identity = customization?.brandIdentity ?? defaultIdentity;
   const [isScrolled, setIsScrolled] = useState(false);
+  const [scrollY, setScrollY] = useState(0);
   const [headerHeight, setHeaderHeight] = useState(84);
+  const [tickerHeight, setTickerHeight] = useState(0);
+  const [clock, setClock] = useState(() => Date.now());
   const headerRef = useRef<HTMLElement>(null);
+  const tickerWrapRef = useRef<HTMLDivElement>(null);
   const detailsRef = useRef<HTMLDetailsElement>(null);
   const accountRef = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState(() => new URLSearchParams(location.search).get('q') ?? '');
@@ -91,8 +97,19 @@ export default function SiteHeader({
 
   const isHomeRoute = previewHome || location.pathname === '/';
   const enabledSections = customization?.sections.filter((section) => section.enabled) ?? [];
+  const topTicker = enabledSections.find(
+    (section) =>
+      section.type === 'announcement-ticker' &&
+      (previewMode || isSectionActive(section, clock)) &&
+      (section.body ?? '').trim().length > 0,
+  ) ?? null;
   const hasHomeHero = isHomeRoute && (enabledSections.length === 0 || enabledSections.some((section) => section.type === 'hero'));
   const headerOverHero = hasHomeHero && (identity.headerAppearance === 'transparent' || identity.headerAppearance === 'glass');
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setClock(Date.now()), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -122,7 +139,11 @@ export default function SiteHeader({
 
   useEffect(() => {
     const frameWindow = headerRef.current?.ownerDocument.defaultView ?? window;
-    const updateScrollState = () => setIsScrolled(frameWindow.scrollY > 18);
+    const updateScrollState = () => {
+      const y = frameWindow.scrollY;
+      setScrollY(y);
+      setIsScrolled(y > 18);
+    };
     updateScrollState();
     frameWindow.addEventListener('scroll', updateScrollState, { passive: true });
     return () => frameWindow.removeEventListener('scroll', updateScrollState);
@@ -137,7 +158,7 @@ export default function SiteHeader({
     const updateHeight = () => {
       const measured = measuredElement.offsetHeight;
       setHeaderHeight((previous) => previous === measured ? previous : measured);
-      const frame = element.closest('.app-frame') as HTMLElement | null;
+      const frame = element.closest('.app-frame, .customization-preview-storefront') as HTMLElement | null;
       if (frame) {
         const value = `${measured}px`;
         if (frame.style.getPropertyValue('--site-header-height') !== value) frame.style.setProperty('--site-header-height', value);
@@ -155,6 +176,35 @@ export default function SiteHeader({
       frameWindow.cancelAnimationFrame(animationFrame);
     };
   }, [headerOverHero, identity.headerPosition, identity.logoHeight, menuOpen, navigation, isScrolled, roots.length]);
+
+  useLayoutEffect(() => {
+    const element = tickerWrapRef.current;
+    const frame = headerRef.current?.closest('.app-frame, .customization-preview-storefront') as HTMLElement | null;
+    if (!element || !topTicker) {
+      setTickerHeight(0);
+      frame?.style.setProperty('--site-ticker-height', '0px');
+      return;
+    }
+    const frameWindow = element.ownerDocument.defaultView ?? window;
+    let animationFrame = 0;
+    const updateTickerHeight = () => {
+      const measured = Math.round(element.getBoundingClientRect().height);
+      setTickerHeight((previous) => previous === measured ? previous : measured);
+      const activeFrame = element.closest('.app-frame, .customization-preview-storefront') as HTMLElement | null;
+      const value = `${measured}px`;
+      if (activeFrame && activeFrame.style.getPropertyValue('--site-ticker-height') !== value) activeFrame.style.setProperty('--site-ticker-height', value);
+    };
+    updateTickerHeight();
+    const observer = typeof frameWindow.ResizeObserver === 'undefined' ? null : new frameWindow.ResizeObserver(() => {
+      frameWindow.cancelAnimationFrame(animationFrame);
+      animationFrame = frameWindow.requestAnimationFrame(updateTickerHeight);
+    });
+    observer?.observe(element);
+    return () => {
+      observer?.disconnect();
+      frameWindow.cancelAnimationFrame(animationFrame);
+    };
+  }, [topTicker?.id, topTicker?.body]);
 
   useEffect(() => {
     const headerDocument = headerRef.current?.ownerDocument ?? document;
@@ -237,13 +287,17 @@ export default function SiteHeader({
     WebkitBackdropFilter: useBackdropBlur ? `blur(${identity.headerBlur}px)` : undefined,
     zIndex: megaOpen || accountOpen ? Math.max(80, Number(identity.headerZIndex)) : Number(identity.headerZIndex),
     position: headerOverHero && identity.headerPosition === 'static'
-      ? 'absolute'
+      ? 'relative'
       : identity.headerPosition === 'static'
         ? undefined
         : identity.headerPosition,
-    top: headerOverHero || identity.headerPosition !== 'static' ? 0 : undefined,
-    insetInline: (headerOverHero && identity.headerPosition === 'static') || identity.headerPosition === 'fixed' ? 0 : undefined,
-    marginBottom: headerOverHero && identity.headerPosition === 'sticky' ? -headerHeight : undefined,
+    top: identity.headerPosition === 'fixed'
+      ? (topTicker ? Math.max(0, tickerHeight - scrollY) : 0)
+      : identity.headerPosition === 'sticky'
+        ? 0
+        : undefined,
+    insetInline: identity.headerPosition === 'fixed' ? 0 : undefined,
+    marginBottom: headerOverHero && identity.headerPosition !== 'fixed' ? -headerHeight : undefined,
   } as const;
 
   const childrenByParent = new Map<string, Category[]>();
@@ -299,6 +353,17 @@ export default function SiteHeader({
 
   return (
     <>
+      {topTicker && (
+        <div ref={tickerWrapRef} className="site-top-ticker-slot ui-studio-storefront">
+          <AnnouncementTicker
+            text={topTicker.body ?? ''}
+            speedSeconds={topTicker.speedSeconds}
+            pauseOnHover={topTicker.pauseOnHover}
+            sectionClass="custom-home-block custom-home-block-full"
+            topPinned
+          />
+        </div>
+      )}
       {identity.headerPosition === 'fixed' && !headerOverHero && (
         <div className="site-header-spacer" style={{ height: headerHeight }} aria-hidden="true" />
       )}
@@ -577,6 +642,10 @@ export default function SiteHeader({
                               </Link>
                             </>
                           )}
+                          <Link role="menuitem" className="account-dropdown-item is-accent" to={user.role === 'admin' ? '/admin/messages' : '/messages'} onClick={closeMenus}>
+                            <span>صندوق المراسلات</span>
+                            <small>المحادثات والإشعارات الداخلية</small>
+                          </Link>
                           <Link role="menuitem" className="account-dropdown-item" to="/account" onClick={closeMenus}>
                             <span>حسابي</span>
                           </Link>

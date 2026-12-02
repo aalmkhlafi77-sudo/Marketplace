@@ -426,6 +426,7 @@ export function registerBrowseRoutes(app: FastifyInstance): void {
         createdAt: row.product.createdAt.toISOString(),
       },
       store: {
+        id: row.store.id,
         slug: row.store.slug,
         name: row.store.name,
         status: row.store.status,

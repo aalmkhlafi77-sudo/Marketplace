@@ -39,6 +39,7 @@ export default function CinematicCategoryCarousel({
   const [hovered, setHovered] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
+  const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -258,8 +259,14 @@ export default function CinematicCategoryCarousel({
                 }}
               >
                 <div className="cinematic-cat-circle">
-                  {cat.imagePath ? (
-                    <img src={cat.imagePath.startsWith('/') ? cat.imagePath : `/${cat.imagePath}`} alt={cat.name} loading="lazy" draggable={false} />
+                  {cat.imagePath && !failedImages[cat.id] ? (
+                    <img
+                      src={cat.imagePath.startsWith('/') || cat.imagePath.startsWith('http') ? cat.imagePath : `/${cat.imagePath}`}
+                      alt=""
+                      loading="lazy"
+                      draggable={false}
+                      onError={() => setFailedImages((prev) => (prev[cat.id] ? prev : { ...prev, [cat.id]: true }))}
+                    />
                   ) : (
                     <span className="cinematic-cat-fallback" aria-hidden="true">
                       {cat.icon || cat.name.slice(0, 1)}

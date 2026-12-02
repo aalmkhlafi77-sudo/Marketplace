@@ -716,6 +716,180 @@ export const outboxEvents = mysqlTable(
   }),
 );
 
+/** Private message threads; threadKey is a non-null canonical hash for race-safe deduplication. */
+export const messageThreads = mysqlTable(
+  'message_threads',
+  {
+    id: varchar('id', { length: 36 }).primaryKey().$defaultFn(() => randomUUID()),
+    threadKey: varchar('thread_key', { length: 64 }).notNull(),
+    kind: varchar('kind', { length: 32 }).notNull(),
+    storeId: varchar('store_id', { length: 36 }).notNull().references(() => stores.id, { onDelete: 'restrict' }),
+    customerUserId: varchar('customer_user_id', { length: 36 }).references(() => users.id, { onDelete: 'restrict' }),
+    productId: varchar('product_id', { length: 36 }).references(() => products.id, { onDelete: 'set null' }),
+    variantId: varchar('variant_id', { length: 36 }).references(() => variants.id, { onDelete: 'set null' }),
+    productTitleSnapshot: text('product_title_snapshot'),
+    variantSkuSnapshot: varchar('variant_sku_snapshot', { length: 191 }),
+    createdByUserId: varchar('created_by_user_id', { length: 36 }).notNull().references(() => users.id, { onDelete: 'restrict' }),
+    status: varchar('status', { length: 16 }).notNull().default('open'),
+    lastSequence: bigint('last_sequence', { mode: 'number', unsigned: true }).notNull().default(0),
+    lastMessageAt: datetime('last_message_at', { mode: 'date', fsp: 3 }),
+    createdAt: datetime('created_at', { mode: 'date', fsp: 3 }).notNull().default(sql`CURRENT_TIMESTAMP(3)`),
+    updatedAt: datetime('updated_at', { mode: 'date', fsp: 3 }).notNull().default(sql`CURRENT_TIMESTAMP(3)`),
+  },
+  (t) => ({
+    threadKeyUq: uniqueIndex('message_threads_key_uq').on(t.threadKey),
+    storeDateIdx: index('message_threads_store_date_idx').on(t.storeId, t.lastMessageAt),
+    customerDateIdx: index('message_threads_customer_date_idx').on(t.customerUserId, t.lastMessageAt),
+    kindStatusIdx: index('message_threads_kind_status_idx').on(t.kind, t.status, t.lastMessageAt),
+    kindChk: check('message_threads_kind_chk', sql`${t.kind} in ('customer_vendor', 'vendor_admin')`),
+    statusChk: check('message_threads_status_chk', sql`${t.status} in ('open', 'closed')`),
+    sequenceChk: check('message_threads_sequence_chk', sql`${t.lastSequence} >= 0`),
+    customerKindChk: check('message_threads_customer_kind_chk', sql`(${t.kind} = 'customer_vendor' AND ${t.customerUserId} IS NOT NULL) OR (${t.kind} = 'vendor_admin' AND ${t.customerUserId} IS NULL)`),
+  }),
+);
+
+/** Per-user membership and durable read cursor. */
+export const messageParticipants = mysqlTable(
+  'message_participants',
+  {
+    threadId: varchar('thread_id', { length: 36 }).notNull().references(() => messageThreads.id, { onDelete: 'restrict' }),
+    userId: varchar('user_id', { length: 36 }).notNull().references(() => users.id, { onDelete: 'restrict' }),
+    role: varchar('role', { length: 16 }).notNull(),
+    lastReadSequence: bigint('last_read_sequence', { mode: 'number', unsigned: true }).notNull().default(0),
+    lastReadAt: datetime('last_read_at', { mode: 'date', fsp: 3 }),
+    joinedAt: datetime('joined_at', { mode: 'date', fsp: 3 }).notNull().default(sql`CURRENT_TIMESTAMP(3)`),
+  },
+  (t) => ({
+    pk: primaryKey({ columns: [t.threadId, t.userId] }),
+    userThreadIdx: index('message_participants_user_thread_idx').on(t.userId, t.threadId),
+    roleChk: check('message_participants_role_chk', sql`${t.role} in ('customer', 'vendor', 'admin')`),
+    readChk: check('message_participants_read_chk', sql`${t.lastReadSequence} >= 0`),
+  }),
+);
+
+/** Ordered, idempotent message records; sequence is allocated under the thread row lock. */
+export const messageEntries = mysqlTable(
+  'message_entries',
+  {
+    id: varchar('id', { length: 36 }).primaryKey().$defaultFn(() => randomUUID()),
+    threadId: varchar('thread_id', { length: 36 }).notNull().references(() => messageThreads.id, { onDelete: 'restrict' }),
+    sequenceNo: bigint('sequence_no', { mode: 'number', unsigned: true }).notNull(),
+    senderUserId: varchar('sender_user_id', { length: 36 }).notNull().references(() => users.id, { onDelete: 'restrict' }),
+    idempotencyKey: varchar('idempotency_key', { length: 128 }).notNull(),
+    requestHash: varchar('request_hash', { length: 64 }).notNull(),
+    body: text('body').notNull().default(''),
+    createdAt: datetime('created_at', { mode: 'date', fsp: 3 }).notNull().default(sql`CURRENT_TIMESTAMP(3)`),
+  },
+  (t) => ({
+    sequenceUq: uniqueIndex('message_entries_sequence_uq').on(t.threadId, t.sequenceNo),
+    idempotencyUq: uniqueIndex('message_entries_idempotency_uq').on(t.threadId, t.senderUserId, t.idempotencyKey),
+    senderDateIdx: index('message_entries_sender_date_idx').on(t.senderUserId, t.createdAt),
+    sequenceChk: check('message_entries_sequence_chk', sql`${t.sequenceNo} > 0`),
+    bodyLengthChk: check('message_entries_body_length_chk', sql`char_length(${t.body}) <= 10000`),
+  }),
+);
+
+/** Private opaque files. storageKey is never served by the public static route. */
+export const messageAttachments = mysqlTable(
+  'message_attachments',
+  {
+    id: varchar('id', { length: 36 }).primaryKey().$defaultFn(() => randomUUID()),
+    threadId: varchar('thread_id', { length: 36 }).notNull().references(() => messageThreads.id, { onDelete: 'restrict' }),
+    entryId: varchar('entry_id', { length: 36 }).references(() => messageEntries.id, { onDelete: 'restrict' }),
+    uploaderUserId: varchar('uploader_user_id', { length: 36 }).notNull().references(() => users.id, { onDelete: 'restrict' }),
+    storageKey: varchar('storage_key', { length: 80 }).notNull(),
+    displayName: varchar('display_name', { length: 180 }).notNull(),
+    mimeType: varchar('mime_type', { length: 32 }).notNull(),
+    byteSize: int('byte_size').notNull(),
+    sha256: varchar('sha256', { length: 64 }).notNull(),
+    createdAt: datetime('created_at', { mode: 'date', fsp: 3 }).notNull().default(sql`CURRENT_TIMESTAMP(3)`),
+    expiresAt: datetime('expires_at', { mode: 'date', fsp: 3 }),
+  },
+  (t) => ({
+    entryIdx: index('message_attachments_entry_idx').on(t.entryId),
+    threadUploaderIdx: index('message_attachments_thread_uploader_idx').on(t.threadId, t.uploaderUserId),
+    storageUq: uniqueIndex('message_attachments_storage_uq').on(t.storageKey),
+    sizeChk: check('message_attachments_size_chk', sql`${t.byteSize} between 1 and 5242880`),
+    mimeChk: check('message_attachments_mime_chk', sql`${t.mimeType} in ('image/jpeg', 'image/png', 'image/webp', 'application/pdf')`),
+  }),
+);
+
+/** Durable in-app notification rows, written atomically with a message. */
+export const messageNotifications = mysqlTable(
+  'message_notifications',
+  {
+    id: varchar('id', { length: 36 }).primaryKey().$defaultFn(() => randomUUID()),
+    recipientUserId: varchar('recipient_user_id', { length: 36 }).notNull().references(() => users.id, { onDelete: 'restrict' }),
+    threadId: varchar('thread_id', { length: 36 }).notNull().references(() => messageThreads.id, { onDelete: 'restrict' }),
+    entryId: varchar('entry_id', { length: 36 }).notNull().references(() => messageEntries.id, { onDelete: 'restrict' }),
+    createdAt: datetime('created_at', { mode: 'date', fsp: 3 }).notNull().default(sql`CURRENT_TIMESTAMP(3)`),
+    readAt: datetime('read_at', { mode: 'date', fsp: 3 }),
+  },
+  (t) => ({
+    recipientEntryUq: uniqueIndex('message_notifications_recipient_entry_uq').on(t.recipientUserId, t.entryId),
+    recipientUnreadIdx: index('message_notifications_recipient_unread_idx').on(t.recipientUserId, t.readAt, t.createdAt),
+    threadDateIdx: index('message_notifications_thread_date_idx').on(t.threadId, t.createdAt),
+  }),
+);
+
+/** User-submitted reports; one report per reporter and thread (no duplicate open rows). */
+export const messageReports = mysqlTable(
+  'message_reports',
+  {
+    id: varchar('id', { length: 36 }).primaryKey().$defaultFn(() => randomUUID()),
+    threadId: varchar('thread_id', { length: 36 }).notNull().references(() => messageThreads.id, { onDelete: 'restrict' }),
+    reporterUserId: varchar('reporter_user_id', { length: 36 }).notNull().references(() => users.id, { onDelete: 'restrict' }),
+    reason: varchar('reason', { length: 2000 }).notNull(),
+    status: varchar('status', { length: 16 }).notNull().default('open'),
+    reviewedByUserId: varchar('reviewed_by_user_id', { length: 36 }).references(() => users.id, { onDelete: 'restrict' }),
+    reviewedAt: datetime('reviewed_at', { mode: 'date', fsp: 3 }),
+    reviewNote: varchar('review_note', { length: 2000 }),
+    createdAt: datetime('created_at', { mode: 'date', fsp: 3 }).notNull().default(sql`CURRENT_TIMESTAMP(3)`),
+  },
+  (t) => ({
+    reporterThreadUq: uniqueIndex('message_reports_reporter_thread_uq').on(t.reporterUserId, t.threadId),
+    statusDateIdx: index('message_reports_status_date_idx').on(t.status, t.createdAt),
+    threadDateIdx: index('message_reports_thread_date_idx').on(t.threadId, t.createdAt),
+    statusChk: check('message_reports_status_chk', sql`${t.status} in ('open', 'reviewed', 'dismissed')`),
+    reasonChk: check('message_reports_reason_chk', sql`char_length(trim(${t.reason})) between 1 and 2000`),
+  }),
+);
+
+/** Directional, thread-scoped blocking; any active block pauses both directions. */
+export const messageBlocks = mysqlTable(
+  'message_blocks',
+  {
+    id: varchar('id', { length: 36 }).primaryKey().$defaultFn(() => randomUUID()),
+    threadId: varchar('thread_id', { length: 36 }).notNull().references(() => messageThreads.id, { onDelete: 'restrict' }),
+    blockerUserId: varchar('blocker_user_id', { length: 36 }).notNull().references(() => users.id, { onDelete: 'restrict' }),
+    blockedUserId: varchar('blocked_user_id', { length: 36 }).notNull().references(() => users.id, { onDelete: 'restrict' }),
+    createdAt: datetime('created_at', { mode: 'date', fsp: 3 }).notNull().default(sql`CURRENT_TIMESTAMP(3)`),
+  },
+  (t) => ({
+    relationshipUq: uniqueIndex('message_blocks_relationship_uq').on(t.threadId, t.blockerUserId, t.blockedUserId),
+    threadIdx: index('message_blocks_thread_idx').on(t.threadId),
+    actorIdx: index('message_blocks_actor_idx').on(t.blockerUserId, t.blockedUserId),
+    distinctUsersChk: check('message_blocks_distinct_users_chk', sql`${t.blockerUserId} <> ${t.blockedUserId}`),
+  }),
+);
+
+/** Cross-process fixed-window counters; app memory is never the rate-limit authority. */
+export const messageRateLimits = mysqlTable(
+  'message_rate_limits',
+  {
+    actorUserId: varchar('actor_user_id', { length: 36 }).notNull().references(() => users.id, { onDelete: 'restrict' }),
+    action: varchar('action', { length: 24 }).notNull(),
+    windowStart: datetime('window_start', { mode: 'date', fsp: 3 }).notNull(),
+    hits: int('hits').notNull().default(0),
+    updatedAt: datetime('updated_at', { mode: 'date', fsp: 3 }).notNull().default(sql`CURRENT_TIMESTAMP(3)`),
+  },
+  (t) => ({
+    pk: primaryKey({ columns: [t.actorUserId, t.action, t.windowStart] }),
+    cleanupIdx: index('message_rate_limits_updated_idx').on(t.updatedAt),
+    hitsChk: check('message_rate_limits_hits_chk', sql`${t.hits} >= 0`),
+  }),
+);
+
 /* ── P3 — Orders & checkout (commercial journey) ─────────────────── */
 export const orders = mysqlTable(
   'orders',

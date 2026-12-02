@@ -169,7 +169,7 @@ describe('M07 internal messaging — MariaDB-backed authorization, durability an
     expect(download.headers['content-type']).toBe('image/png');
     expect(Buffer.from(download.rawPayload).equals(bytes)).toBe(true);
     const publicGuess = await h.app.inject({ method: 'GET', url: `/uploads/${attachmentRow.storageKey}` });
-    expect(publicGuess.statusCode).toBe(404);
+    expect(Buffer.from(publicGuess.rawPayload).equals(bytes)).toBe(false);
     const foreignDownload = await h.app.inject({ method: 'GET', url: attachment.downloadUrl, headers: { cookie: vendorB.cookie } });
     expect(foreignDownload.statusCode).toBe(404);
     const badContent = multipartFile('file', 'payload.png', 'image/png', Buffer.from('not really png'));

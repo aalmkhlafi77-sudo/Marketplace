@@ -44,7 +44,7 @@ beforeAll(async () => {
   customerA = await registerCustomer('m07-customer-a@acceptance.test', 'عميل M07 أ');
   customerB = await registerCustomer('m07-customer-b@acceptance.test', 'عميل M07 ب');
   const product = await h.app.inject({ method: 'POST', url: '/api/vendor/products', headers: { cookie: vendorA.cookie }, payload: {
-    title: 'منتج مراسلة M07', description: 'سياق منتج للمحادثة', slug: 'm07-message-product',
+    title: 'منتج مراسلة M07', description: 'سياق منتج للمحادثة', slug: 'm07-message-product', productType: 'variable',
     categoryId: world.categoryId, cityId: world.cityId,
     variants: [
       { sku: 'M07-BLUE', color: 'أزرق', size: 'M', priceMinor: 2500, stockOnHand: 3 },

@@ -7,6 +7,7 @@ import { createPool, runMigrations } from '../src/server/db.js';
 const databaseUrl = process.env.MYSQL_DATABASE_URL;
 if (!databaseUrl) throw new Error('MYSQL_DATABASE_URL must be explicitly set for M04 migration-upgrade acceptance');
 const migrationUrl: string = databaseUrl;
+let currentStage = 'initialize migration-upgrade acceptance';
 
 async function main() {
   const root = path.resolve('drizzle/mysql');
@@ -21,8 +22,10 @@ async function main() {
     for (const entry of legacyEntries) await copyFile(path.join(root, `${entry.tag}.sql`), path.join(legacyFolder, `${entry.tag}.sql`));
     await writeFile(path.join(legacyMeta, '_journal.json'), JSON.stringify({ ...journal, entries: legacyEntries }, null, 2));
 
-    // Build the prior released schema, seed a real row, then apply current 0004 against it.
+    // Build the prior released schema, seed a real row, then apply current forward migrations against it.
+    currentStage = 'apply legacy migrations 0000–0003';
     await runMigrations(migrationUrl, legacyFolder);
+    currentStage = 'seed existing category data';
     const pool = createPool(migrationUrl, 1);
     const id = randomUUID();
     const slug = `m04-upgrade-${id.slice(0, 8)}`;
@@ -32,7 +35,9 @@ async function main() {
       await pool.end();
     }
 
+    currentStage = 'apply migrations 0004–0005 to legacy data';
     await runMigrations(migrationUrl, root);
+    currentStage = 'verify preserved legacy row and migrated schema';
     const verifyPool = createPool(migrationUrl, 1);
     try {
       const [rows] = await verifyPool.execute('SELECT name, slug, position FROM categories WHERE id = ?', [id]);
@@ -63,6 +68,12 @@ async function main() {
 }
 
 void main().catch((error: unknown) => {
-  console.error('[mariadb:m04-upgrade] verification failed', error instanceof Error ? error.message : 'unknown error');
+  const details = error instanceof Error ? error.stack ?? error.message : 'unknown error';
+  const message = `[mariadb:m07-upgrade] ${currentStage}: ${details}`;
+  console.error(message);
+  if (process.env.GITHUB_ACTIONS === 'true') {
+    const escaped = message.replaceAll('%', '%25').replaceAll('\r', '%0D').replaceAll('\n', '%0A');
+    process.stdout.write(`::error title=M07 migration upgrade failure::${escaped}\n`);
+  }
   process.exitCode = 1;
 });

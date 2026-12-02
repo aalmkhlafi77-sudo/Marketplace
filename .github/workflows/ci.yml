@@ -16,6 +16,7 @@ jobs:
     env:
       MYSQL_DATABASE_URL: mysql://marketplace:marketplace@127.0.0.1:3306/marketplace_test
       UPLOAD_ROOT: /tmp/marketplace-uploads
+      CHAT_PRIVATE_ROOT: /tmp/marketplace-private-chat
       EXPECTED_MARIADB_VERSION: ${{ matrix.mariadb }}
     services:
       mariadb:
@@ -55,7 +56,7 @@ jobs:
           }
           NODE
       - run: npm audit
-      - name: Upgrade a legacy 0000–0003 database containing existing data through M04
+      - name: Upgrade a legacy 0000–0003 database containing existing data through M07
         run: npx tsx scripts/test-m04-upgrade.ts
       - name: Apply MySQL/MariaDB migrations to the service database
         run: npm run db:mysql:migrate

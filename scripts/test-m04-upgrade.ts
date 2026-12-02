@@ -38,16 +38,21 @@ async function main() {
       const [rows] = await verifyPool.execute('SELECT name, slug, position FROM categories WHERE id = ?', [id]);
       const retained = (rows as Array<{ name: string; slug: string; position: number }>)[0];
       if (!retained || retained.name !== 'بيانات قائمة قبل ترقية M04' || retained.slug !== slug || Number(retained.position) !== 17) {
-        throw new Error('M04 migration did not preserve the pre-existing category row');
+        throw new Error('forward migrations did not preserve the pre-existing category row');
       }
       const [columns] = await verifyPool.query("SHOW COLUMNS FROM stores LIKE 'logo_path'");
       if ((columns as unknown[]).length !== 1) throw new Error('store media column missing after M04 migration');
       const [events] = await verifyPool.query("SHOW TABLES LIKE 'inquiry_events'");
       if ((events as unknown[]).length !== 1) throw new Error('inquiry_events table missing after M04 migration');
-      console.log(`[mariadb:m04-upgrade] upgraded 0000–0003 to 0004 and retained category ${slug}`);
+      const messagingTables = ['message_threads', 'message_participants', 'message_entries', 'message_attachments', 'message_notifications', 'message_reports', 'message_blocks', 'message_rate_limits'];
+      for (const table of messagingTables) {
+        const [found] = await verifyPool.query(`SHOW TABLES LIKE '${table}'`);
+        if ((found as unknown[]).length !== 1) throw new Error(`${table} table missing after M07 migration`);
+      }
+      console.log(`[mariadb:m07-upgrade] upgraded legacy data through 0005 and retained category ${slug}`);
       if (process.env.GITHUB_STEP_SUMMARY) {
         const { appendFile } = await import('node:fs/promises');
-        await appendFile(process.env.GITHUB_STEP_SUMMARY, `## M04 migration upgrade acceptance\n\nApplied migrations 0000–0003, seeded existing category \`${slug}\`, upgraded through 0004, and verified the original row plus new media/inquiry schema.\n`);
+        await appendFile(process.env.GITHUB_STEP_SUMMARY, `## M07 migration upgrade acceptance\n\nApplied migrations 0000–0003, seeded existing category \`${slug}\`, upgraded through 0005, verified the original row, M04 media/inquiry schema, and all eight M07 messaging tables.\n`);
       }
     } finally {
       await verifyPool.end();

@@ -744,8 +744,7 @@ export const messageThreads = mysqlTable(
     kindChk: check('message_threads_kind_chk', sql`${t.kind} in ('customer_vendor', 'vendor_admin')`),
     statusChk: check('message_threads_status_chk', sql`${t.status} in ('open', 'closed')`),
     sequenceChk: check('message_threads_sequence_chk', sql`${t.lastSequence} >= 0`),
-    contextChk: check('message_threads_context_chk', sql`(${t.productId} IS NULL AND ${t.variantId} IS NULL) OR ${t.kind} = 'customer_vendor'`),
-    customerKindChk: check('message_threads_customer_kind_chk', sql`(${t.kind} = 'customer_vendor' AND ${t.customerUserId} IS NOT NULL) OR (${t.kind} = 'vendor_admin' AND ${t.customerUserId} IS NULL AND ${t.productId} IS NULL AND ${t.variantId} IS NULL)`),
+    customerKindChk: check('message_threads_customer_kind_chk', sql`(${t.kind} = 'customer_vendor' AND ${t.customerUserId} IS NOT NULL) OR (${t.kind} = 'vendor_admin' AND ${t.customerUserId} IS NULL)`),
   }),
 );
 

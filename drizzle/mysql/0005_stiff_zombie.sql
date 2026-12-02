@@ -113,8 +113,7 @@ CREATE TABLE `message_threads` (
 	CONSTRAINT `message_threads_kind_chk` CHECK(`message_threads`.`kind` in ('customer_vendor', 'vendor_admin')),
 	CONSTRAINT `message_threads_status_chk` CHECK(`message_threads`.`status` in ('open', 'closed')),
 	CONSTRAINT `message_threads_sequence_chk` CHECK(`message_threads`.`last_sequence` >= 0),
-	CONSTRAINT `message_threads_context_chk` CHECK((`message_threads`.`product_id` IS NULL AND `message_threads`.`variant_id` IS NULL) OR `message_threads`.`kind` = 'customer_vendor'),
-	CONSTRAINT `message_threads_customer_kind_chk` CHECK((`message_threads`.`kind` = 'customer_vendor' AND `message_threads`.`customer_user_id` IS NOT NULL) OR (`message_threads`.`kind` = 'vendor_admin' AND `message_threads`.`customer_user_id` IS NULL AND `message_threads`.`product_id` IS NULL AND `message_threads`.`variant_id` IS NULL))
+	CONSTRAINT `message_threads_customer_kind_chk` CHECK((`message_threads`.`kind` = 'customer_vendor' AND `message_threads`.`customer_user_id` IS NOT NULL) OR (`message_threads`.`kind` = 'vendor_admin' AND `message_threads`.`customer_user_id` IS NULL))
 ) ENGINE=InnoDB DEFAULT CHARACTER SET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 --> statement-breakpoint
 ALTER TABLE `message_attachments` ADD CONSTRAINT `message_attachments_thread_id_message_threads_id_fk` FOREIGN KEY (`thread_id`) REFERENCES `message_threads`(`id`) ON DELETE restrict ON UPDATE no action;--> statement-breakpoint

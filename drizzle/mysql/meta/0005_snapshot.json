@@ -2142,13 +2142,9 @@
           "name": "message_threads_sequence_chk",
           "value": "`message_threads`.`last_sequence` >= 0"
         },
-        "message_threads_context_chk": {
-          "name": "message_threads_context_chk",
-          "value": "(`message_threads`.`product_id` IS NULL AND `message_threads`.`variant_id` IS NULL) OR `message_threads`.`kind` = 'customer_vendor'"
-        },
         "message_threads_customer_kind_chk": {
           "name": "message_threads_customer_kind_chk",
-          "value": "(`message_threads`.`kind` = 'customer_vendor' AND `message_threads`.`customer_user_id` IS NOT NULL) OR (`message_threads`.`kind` = 'vendor_admin' AND `message_threads`.`customer_user_id` IS NULL AND `message_threads`.`product_id` IS NULL AND `message_threads`.`variant_id` IS NULL)"
+          "value": "(`message_threads`.`kind` = 'customer_vendor' AND `message_threads`.`customer_user_id` IS NOT NULL) OR (`message_threads`.`kind` = 'vendor_admin' AND `message_threads`.`customer_user_id` IS NULL)"
         }
       }
     },

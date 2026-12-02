@@ -209,6 +209,12 @@ describe('M07 messaging real-account browser acceptance on MariaDB', () => {
     await reportItem.click();
     await expect(adminPage.getByText('أرفقت صورة توضيحية خاصة.')).toBeVisible();
     await expect(adminPage.getByRole('link', { name: 'دليل-خاص.png' })).toBeVisible();
+    for (const width of [360, 390, 768, 1024, 1440, 1920]) {
+      await adminPage.setViewportSize({ width, height: 900 });
+      const overflow = await adminPage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+      expect(overflow, `admin messaging viewport overflow at ${width}px`).toBe(false);
+    }
+    await adminPage.setViewportSize({ width: 1280, height: 900 });
     await adminPage.getByLabel('ملاحظة المراجعة').fill('تم التحقق من البلاغ ضمن نطاقه المصرح.');
     await adminPage.getByRole('button', { name: 'تسجيل المراجعة' }).click();
     await expect(reportItem).toHaveCount(0);
@@ -230,6 +236,12 @@ describe('M07 messaging real-account browser acceptance on MariaDB', () => {
     expect(persisted.status()).toBe(200);
     expect(Buffer.from(await persisted.body()).equals(PNG_BYTES)).toBe(true);
     await customerPage.screenshot({ path: path.join(process.env.RUNNER_TEMP ?? os.tmpdir(), 'marketplace-m07-messaging-mobile.png'), fullPage: true });
+    for (const width of [360, 390, 768, 1024, 1440, 1920]) {
+      await customerPage.setViewportSize({ width, height: 900 });
+      const overflow = await customerPage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+      expect(overflow, `messaging viewport overflow at ${width}px`).toBe(false);
+    }
+    await customerPage.setViewportSize({ width: 412, height: 915 });
 
     await vendorPage.goto(`${baseUrl}/messages?thread=${threadId}`, { waitUntil: 'networkidle' });
     await expect(vendorPage.getByText('نعم، متوفر ويسعدنا مساعدتك.')).toBeVisible();

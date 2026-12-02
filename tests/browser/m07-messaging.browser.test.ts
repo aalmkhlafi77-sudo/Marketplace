@@ -161,6 +161,12 @@ describe('M07 messaging real-account browser acceptance on MariaDB', () => {
     const customerThread = vendorPage.locator('.thread-list-item').filter({ hasText: 'عميل اختبار المراسلة' });
     await expect(customerThread).toBeVisible({ timeout: 20000 });
     await expect(customerThread.locator('.thread-unread')).toHaveText('2');
+    const unreadNotification = await vendorPage.request.get(`${baseUrl}/api/messages/unread-count`);
+    expect((await unreadNotification.json()).count).toBe(2);
+    await vendorPage.getByRole('button', { name: /الإشعارات/ }).click();
+    await expect(vendorPage.getByRole('heading', { name: 'آخر الإشعارات' })).toBeVisible();
+    await expect(vendorPage.locator('.message-notification')).toHaveCount(2);
+    await vendorPage.getByRole('button', { name: 'إغلاق' }).click();
     await customerThread.click();
     await expect(vendorPage.getByText('هل المنتج متوفر؟')).toBeVisible();
     await expect(vendorPage.getByRole('link', { name: 'دليل-خاص.png' })).toBeVisible();
@@ -197,11 +203,6 @@ describe('M07 messaging real-account browser acceptance on MariaDB', () => {
     await expect(customerPage.getByText('تم إرسال البلاغ إلى فريق الإشراف المصرح.')).toBeVisible();
     await customerPage.getByRole('button', { name: 'حظر الطرف الآخر' }).click();
     await expect(customerPage.getByText('المراسلة متوقفة بسبب الحظر. ارفع الحظر للمتابعة.')).toBeVisible();
-
-    const unreadNotification = await vendorPage.request.get(`${baseUrl}/api/messages/unread-count`);
-    expect((await unreadNotification.json()).count).toBeGreaterThanOrEqual(1);
-    await vendorPage.getByRole('button', { name: /الإشعارات/ }).click();
-    await expect(vendorPage.getByRole('heading', { name: 'آخر الإشعارات' })).toBeVisible();
 
     const reportItem = adminPage.locator('.report-queue-item').filter({ hasText: 'اختبار بلاغ من واجهة العميل' });
     await expect(reportItem).toBeVisible({ timeout: 20000 });

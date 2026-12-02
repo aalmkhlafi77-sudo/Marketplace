@@ -104,3 +104,7 @@ export function buildInquiryUrl(
   }
   return null;
 }
+
+// Reuse INT-03's exact decimal conversion for both UI-05 filter entry points.
+export { majorStringToMinorInt, minorIntToMajorString } from './price-filter';
+export function currencyLabel(currency: string | null): string { return !currency || currency === 'SAR' ? 'ر.س' : currency; }

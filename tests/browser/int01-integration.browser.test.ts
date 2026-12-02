@@ -100,7 +100,10 @@ describe('INT-01 selective integration on persisted MariaDB data', () => {
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(base + '/', { waitUntil: 'networkidle' });
     await expect(page.locator('.custom-home-hero')).toBeVisible();
-    const hero = await page.locator('.custom-home-hero').boundingBox(); expect(hero!.height).toBeGreaterThanOrEqual(890);
+    const hero = await page.locator('.custom-home-hero').boundingBox();
+    const ticker = await page.locator('.site-top-ticker-slot').boundingBox();
+    expect(hero!.height + ticker!.height).toBeGreaterThanOrEqual(890);
+    expect(hero!.y).toBeCloseTo(ticker!.y + ticker!.height, 0);
     // Exercise the legacy/configured-height contract separately without mutating shared persisted data.
     await page.route('**/api/storefront/customization', async route => {
       const response = await route.fetch();
@@ -135,7 +138,7 @@ describe('INT-01 selective integration on persisted MariaDB data', () => {
     const columns = await page.locator('.product-grid').evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length);
     if (width <= 390) expect(columns).toBe(2);
     if (width >= 1440) expect(columns).toBe(5);
-    if (width < 1024) await page.getByRole('button', { name: /الفلاتر|تصفية/ }).first().click();
+    await expect(page.getByRole('form', { name: 'فلاتر المنتجات الموحدة' })).toBeVisible();
     await screenshot(page, 'filters', width);
     await page.goto(base + '/products/int01-product-0', { waitUntil: 'networkidle' });
     await expect(page.locator('h1')).toContainText('INT-01');

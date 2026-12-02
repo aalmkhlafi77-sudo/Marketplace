@@ -13,7 +13,7 @@ let h: Harness, world: World, browser: Browser, vite: ViteDevServer;
 let base = '', attributeId = '', colorId = '', imagePath = '', productId = '', sellerCookie = '';
 let variants: Array<{id: string; sku: string}> = [];
 let fixtureDocument: CustomizationDocument;
-const evidence = process.env.UI04_EVIDENCE_DIR ?? path.resolve('../Marketplace-INT-03-Support/private/browser');
+const evidence = process.env.UI04_EVIDENCE_DIR ?? process.env.RUNNER_TEMP ?? path.resolve('../Marketplace-INT-03-Support/private/browser');
 const widths = [360, 390, 768, 1024, 1440, 1920];
 const errors: string[] = [];
 async function call(method: 'POST'|'PATCH'|'PUT'|'GET'|'DELETE', url: string, payload?: unknown, status = 200) {
@@ -46,7 +46,7 @@ async function capture(page: Page, name: string) {
   await page.locator('img').evaluateAll(async imgs=>Promise.all((imgs as HTMLImageElement[]).map(async im=>{im.loading='eager';await im.decode().catch(()=>{})})));
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),name+' horizontal bounds').toBe(true);
   expect(await page.locator('img[src*="uploads/"]').evaluateAll(imgs=>(imgs as HTMLImageElement[]).every(im=>im.naturalWidth>0)),name+' images').toBe(true);
-  await page.screenshot({path:path.join(evidence,name+'.png'),fullPage:true,animations:'disabled'});
+  await page.screenshot({path:path.join(evidence,'marketplace-ui04-'+name+'.png'),fullPage:true,animations:'disabled'});
 }
 beforeAll(async()=>{
   if(!new URL(process.env.MYSQL_DATABASE_URL!).pathname.endsWith('_test')) throw Error('DEDICATED_TEST_DATABASE_REQUIRED');
@@ -124,10 +124,18 @@ describe('UI04 actual API integration in an isolated fixture database',()=>{
       expect(saved.options).toEqual(['قيمة ثانية','قيمة أولى']);expect(saved.optionMetadata['قيمة أولى'].colorHex).toBe('#123456');expect(saved.categoryIds).toContain(world.categoryId);
       const row=page.locator('tr').filter({has:page.getByText('سمة محرر UI04',{exact:true})});await row.getByRole('button',{name:'تعديل وإدارة القيم'}).click();
       const value=form.getByLabel('اسم القيمة 1',{exact:true});await value.fill('');await value.pressSequentially('قيمة معدلة');await expect(value).toBeFocused();await expect(value).toHaveValue('قيمة معدلة');
-      await form.getByLabel('طريقة العرض').selectOption('image');await form.getByRole('button',{name:'حفظ التعديلات'}).click();
+      await form.getByLabel('طريقة العرض').selectOption('image');
+      const savedType=page.waitForResponse(r=>r.url().endsWith(`/api/admin/attributes/${saved.id}`)&&r.request().method()==='PATCH');
+      await form.getByRole('button',{name:'حفظ التعديلات'}).click();expect((await savedType).status()).toBe(200);
+      await expect(page.locator('.success')).toContainText('تم حفظ');
+      await expect(row).toContainText('عينات صور وخامات');
       await row.getByRole('button',{name:'تعديل وإدارة القيم'}).click();
+      await expect(form.getByLabel('طريقة العرض')).toHaveValue('image');
       await form.locator('input[type="file"]').first().setInputFiles('tests/support/browser-pixel.png');await expect(page.locator('.success')).toContainText('تم رفع الصورة');
-      await form.getByRole('button',{name:'حفظ التعديلات'}).click();await page.reload({waitUntil:'networkidle'});await expect(row.locator('img')).toHaveCount(1);
+      const savedImage=page.waitForResponse(r=>r.url().endsWith(`/api/admin/attributes/${saved.id}`)&&r.request().method()==='PATCH');
+      await form.getByRole('button',{name:'حفظ التعديلات'}).click();expect((await savedImage).status()).toBe(200);
+      await expect(page.locator('.success')).toContainText('تم حفظ');
+      await page.reload({waitUntil:'networkidle'});await expect(row.locator('img')).toHaveCount(1);
       await capture(page,'admin-attributes-1440');await page.setViewportSize({width:360,height:900});await capture(page,'admin-attributes-360');
       expect((await form.locator('input[type="checkbox"]').first().boundingBox())!.width).toBe(18);
     }finally{await page.context().close()}
@@ -158,7 +166,25 @@ describe('UI04 actual API integration in an isolated fixture database',()=>{
       await page.locator('.pdp-primary-cta').click();await expect(page.locator('.inquiry-dialog')).toBeVisible();await page.getByRole('button',{name:'إغلاق نافذة الاستفسار'}).click();
       await page.goto(base+'/products/ui04-hidden',{waitUntil:'networkidle'});await expect(page.locator('.pdp-price-request')).toHaveText('السعر عند الاستفسار');
       expect(await page.locator('.pdp-price-bar').innerText()).not.toContain('2,345');
-      await page.goto(base+'/',{waitUntil:'networkidle'});await capture(page,`home-${width}`);
+      await page.goto(base+'/',{waitUntil:'networkidle'});
+      const ticker=await page.locator('.site-top-ticker-slot').boundingBox();
+      const header=await page.locator('.site-header').boundingBox();
+      const hero=await page.locator('.custom-home-hero').boundingBox();
+      const categories=await page.locator('.home-immediate-categories').boundingBox();
+      const filters=await page.locator('.home-immediate-filters').boundingBox();
+      expect(ticker!.y).toBe(0);expect(header!.y).toBeCloseTo(ticker!.height,0);
+      expect(hero!.y).toBeCloseTo(ticker!.height,0);expect(hero!.height+ticker!.height).toBeCloseTo(900,0);
+      expect(categories!.y).toBeGreaterThanOrEqual(hero!.y+hero!.height);
+      expect(filters!.y).toBeGreaterThanOrEqual(categories!.y+categories!.height);
+      expect(await page.locator('.is-lead-hero-cluster').evaluate(el=>el.nextElementSibling?.classList.contains('home-immediate-categories'))).toBe(true);
+      expect(await page.locator('.home-immediate-categories').evaluate(el=>el.nextElementSibling?.classList.contains('home-immediate-filters'))).toBe(true);
+      await expect(page.locator('.custom-announcement-ticker')).toHaveCount(1);
+      await expect(page.locator('.ticker-sep').first()).toBeVisible();
+      const filterColumns=await page.locator('.unified-filters-form .discovery-toolbar').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
+      expect(filterColumns).toBe(width<=480?1:width<=768?2:width<=1023?3:width<=1240?5:6);
+      await expect(page.locator('.unified-filters-form .discovery-toolbar')).toHaveCSS('border-top-width','0px');
+      await expect(page.locator('.unified-filters-form .discovery-toolbar')).toHaveCSS('box-shadow','none');
+      await capture(page,`home-${width}`);
       if(width<1024) await page.getByRole('button',{name:/فتح القائمة/}).click(); else await page.locator('.site-navigation-inline .category-menu > summary').click();
       const menu=width<1024?page.locator('.mobile-dropdown-drawer'):page.getByRole('region',{name:'قائمة التصنيفات البصرية'});
       await expect(menu).toBeVisible();
@@ -168,7 +194,7 @@ describe('UI04 actual API integration in an isolated fixture database',()=>{
       if(width<1024) expect((await menu.getByRole('link',{name:'عمق 6',exact:true}).boundingBox())!.width).toBeGreaterThanOrEqual(70);
       await capture(page,`mega-${width}`);
       await menu.getByRole('link',{name:'عمق 6',exact:true}).click();await expect(page).toHaveURL(/category=ui04-depth-6/);
-      if(width<1024) await page.getByRole('button',{name:/الفلاتر|تصفية/}).first().click();
+      await expect(page.getByRole('form',{name:'فلاتر المنتجات الموحدة'})).toBeVisible();
       await capture(page,`filters-${width}`);
       expect(errors).toEqual([]);
     }finally{await page.context().close()}

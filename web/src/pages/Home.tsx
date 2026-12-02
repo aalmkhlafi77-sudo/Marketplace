@@ -6,7 +6,9 @@ import HeroMedia from '../components/HeroMedia';
 import CarouselRail from '../components/CarouselRail';
 import CinematicCategoryCarousel from '../components/CinematicCategoryCarousel';
 import CinematicPromoSlider from '../components/CinematicPromoSlider';
-import CatalogDiscoveryBar from '../components/CatalogDiscoveryBar';
+import AnnouncementTicker from '../components/AnnouncementTicker';
+import { CategoryHierarchyStrip } from '../components/CatalogDiscoveryBar';
+import UnifiedCatalogFilters from '../components/UnifiedCatalogFilters';
 import { categoryBrowseHref, productSearchHref } from '../lib/navigation';
 import { isSectionActive } from '../lib/customization';
 import { useCustomization, type CustomizationSection } from '../contexts/CustomizationContext';
@@ -60,61 +62,6 @@ interface PartnerStore {
   city: { name: string; slug: string } | null;
 }
 
-function AnnouncementTicker({
-  text,
-  speedSeconds = '20',
-  pauseOnHover = true,
-  sectionClass = '',
-  sectionStyle,
-  dockedInHero = false,
-}: {
-  text: string;
-  speedSeconds?: string;
-  pauseOnHover?: boolean;
-  sectionClass?: string;
-  sectionStyle?: CSSProperties;
-  dockedInHero?: boolean;
-}) {
-  const cleanText = text.trim();
-  const segments = cleanText
-    .split(/\s*[•◆|]\s*/)
-    .map((part) => part.trim())
-    .filter(Boolean);
-  const unitItems = segments.length > 0 ? segments : [cleanText];
-  const repeatCount = cleanText.length < 70 ? 6 : cleanText.length < 140 ? 4 : 3;
-  const repeatedItems = Array.from({ length: repeatCount }, () => unitItems).flat();
-  const parsedSpeed = Math.max(6, Number(speedSeconds) || 20);
-
-  const renderGroup = (groupKey: string) => (
-    <div className="ticker-group" key={groupKey}>
-      {repeatedItems.map((item, index) => (
-        <span className="ticker-segment" key={`${groupKey}:${index}`}>
-          <span className="ticker-text">{item}</span>
-          <span className="ticker-sep" aria-hidden="true">◆</span>
-        </span>
-      ))}
-    </div>
-  );
-
-  return (
-    <section
-      className={`${sectionClass} custom-announcement-ticker${pauseOnHover ? ' pause-on-hover' : ''}${dockedInHero ? ' is-hero-docked' : ''}`}
-      style={sectionStyle}
-      aria-label="إعلان متحرك"
-    >
-      <span className="sr-only">{cleanText}</span>
-      <div
-        className="custom-announcement-ticker-track"
-        aria-hidden="true"
-        style={{ '--ticker-duration': `${parsedSpeed}s`, animationDuration: `${parsedSpeed}s` } as CSSProperties}
-      >
-        {renderGroup('g1')}
-        {renderGroup('g2')}
-      </div>
-    </section>
-  );
-}
-
 export default function Home() {
   const navigate = useNavigate();
   const [founded, setFounded] = useState<boolean | null>(null);
@@ -130,6 +77,7 @@ export default function Home() {
   const [loading, setLoading] = useState(true);
   const [reload, setReload] = useState(0);
   const [clock, setClock] = useState(() => Date.now());
+  const [failedCategoryImages, setFailedCategoryImages] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     const timer = window.setInterval(() => setClock(Date.now()), 30_000);
@@ -207,19 +155,21 @@ export default function Home() {
   }
 
   const rootCategories = categories.filter((category) => category.parentId === null);
+  const hasSubcategories = categories.some((category) => category.parentId !== null);
   const customSections = customization?.sections.filter((section) => section.enabled && (previewMode || isSectionActive(section, clock))) ?? [];
   const heroFeatured = products[0];
 
-  const leadTickerBeforeHero =
-    customSections.length >= 2 &&
-    customSections[0]?.type === 'announcement-ticker' &&
-    customSections[1]?.type === 'hero';
-  const leadingHeroIndex = customSections.findIndex((s) => s.type === 'hero');
+  const topTickerId = customSections.find((s) => s.type === 'announcement-ticker' && (s.body ?? '').trim().length > 0)?.id ?? null;
+  const leadHero = customSections.find((s) => s.type === 'hero') ?? null;
+  const leadCategorySection = customSections.find((s) => s.type === 'category-carousel' || s.type === 'category-grid') ?? null;
+  const remainingSections = customSections.filter(
+    (s) => s.id !== topTickerId && s.id !== leadHero?.id && s.id !== leadCategorySection?.id,
+  );
   const headerOverlayActive =
     customization?.brandIdentity.headerAppearance === 'transparent' ||
     customization?.brandIdentity.headerAppearance === 'glass';
 
-  function renderHeroSection(section: CustomSection, isLead: boolean, dockedTicker?: CustomSection) {
+  function renderHeroSection(section: CustomSection, isLead: boolean) {
     const mode = section.heroMode ?? 'split';
     const tone = section.textTone ?? 'light';
     return (
@@ -259,27 +209,25 @@ export default function Home() {
             </button>
           )}
         </section>
-        {dockedTicker && (
-          <AnnouncementTicker
-            text={dockedTicker.body ?? ''}
-            speedSeconds={dockedTicker.speedSeconds}
-            pauseOnHover={dockedTicker.pauseOnHover}
-            sectionClass="custom-home-block custom-home-block-full"
-            sectionStyle={sectionLayoutStyle(dockedTicker)}
-            dockedInHero
-          />
-        )}
       </div>
     );
   }
 
   function renderCategoryCard(category: Category) {
+    const src = category.imagePath
+      ? (category.imagePath.startsWith('/') || category.imagePath.startsWith('http') ? category.imagePath : `/${category.imagePath}`)
+      : null;
     return (
       <article className="cinematic-cat-grid-item" key={category.id}>
         <Link className="cinematic-cat-link" to={categoryBrowseHref(category.slug)}>
           <div className="cinematic-cat-circle">
-            {category.imagePath ? (
-              <img src={`/${category.imagePath}`} alt={category.name} loading="lazy" />
+            {src && !failedCategoryImages[category.id] ? (
+              <img
+                src={src}
+                alt=""
+                loading="lazy"
+                onError={() => setFailedCategoryImages((prev) => (prev[category.id] ? prev : { ...prev, [category.id]: true }))}
+              />
             ) : (
               <span className="cinematic-cat-fallback" aria-hidden="true">{category.icon || category.name.slice(0, 1)}</span>
             )}
@@ -287,6 +235,75 @@ export default function Home() {
           <span className="cinematic-cat-title">{category.name}</span>
         </Link>
       </article>
+    );
+  }
+
+  function renderCategorySection(section: CustomSection, isImmediate = false) {
+    if (section.type === 'category-grid') {
+      const selected = categories.filter((category) => section.categoryIds?.includes(category.id));
+      return (
+        <section
+          id={isImmediate ? 'home-below-hero' : undefined}
+          className={`custom-home-block-content custom-home-block-${section.width ?? 'wide'} content-section${isImmediate ? ' home-immediate-categories' : ''}`}
+          style={sectionLayoutStyle(section)}
+          key={section.id}
+        >
+          <div className="section-heading">
+            <div>
+              <span className="eyebrow">استكشف السوق</span>
+              <h2>{section.title || 'تصفح حسب التصنيف'}</h2>
+            </div>
+            <Link to="/products">كل المنتجات <span aria-hidden="true">←</span></Link>
+          </div>
+          {loading ? (
+            <div className="category-skeletons" role="status" aria-label="جارٍ تحميل التصنيفات"><span /><span /><span /><span /></div>
+          ) : selected.length ? (
+            <div className={`category-circle-grid count-${Math.min(selected.length, 6)}`}>
+              {selected.map((category) => renderCategoryCard(category))}
+            </div>
+          ) : (
+            <div className="empty-state compact-empty">
+              <strong>لا توجد تصنيفات متاحة في هذا القسم</strong>
+              <p>اختر تصنيفات منشورة في إعدادات القسم.</p>
+            </div>
+          )}
+        </section>
+      );
+    }
+
+    const configured = categories.filter((category) => section.categoryIds?.includes(category.id));
+    const selected = (configured.length ? configured : rootCategories).slice(0, section.limit ?? 12);
+    return (
+      <section
+        id={isImmediate ? 'home-below-hero' : undefined}
+        className={`custom-home-block-content custom-home-block-${section.width ?? 'wide'} content-section${isImmediate ? ' home-immediate-categories' : ''}`}
+        style={sectionLayoutStyle(section)}
+        key={section.id}
+      >
+        <div className="section-heading">
+          <div>
+            <span className="eyebrow">استكشف السوق</span>
+            <h2>{section.title || 'تصنيفات مختارة'}</h2>
+          </div>
+          <Link to="/products">تصفح الكل <span aria-hidden="true">←</span></Link>
+        </div>
+        {loading ? (
+          <div className="category-skeletons" role="status" aria-label="جارٍ تحميل التصنيفات"><span /><span /><span /><span /></div>
+        ) : selected.length ? (
+          <CinematicCategoryCarousel
+            categories={selected}
+            label={section.title || 'تصنيفات مختارة'}
+            itemsPerView={Number(section.itemsPerView ?? 5)}
+            gap={Number(section.gap ?? 20)}
+            intervalSeconds={section.intervalSeconds}
+            autoplay={section.autoplay ?? true}
+          />
+        ) : (
+          <div className="empty-state compact-empty">
+            <strong>اختر التصنيفات لعرضها في الكروسيل</strong>
+          </div>
+        )}
+      </section>
     );
   }
 
@@ -381,9 +398,7 @@ export default function Home() {
 
       {customSections.length > 0 ? (
         <div className="home-content custom-home-content">
-          {leadTickerBeforeHero && renderHeroSection(customSections[1]!, true, customSections[0]!)}
-
-          <div id="home-below-hero" className="home-below-anchor" aria-hidden="true" />
+          {leadHero && renderHeroSection(leadHero, true)}
 
           {error && (
             <div className="custom-home-block custom-home-block-wide">
@@ -394,13 +409,45 @@ export default function Home() {
             </div>
           )}
 
-          {customSections.map((section, index) => {
-            if (leadTickerBeforeHero && (index === 0 || index === 1)) {
-              return null;
-            }
+          {leadCategorySection ? (
+            renderCategorySection(leadCategorySection, true)
+          ) : (loading || rootCategories.length > 0) ? (
+            <section
+              id="home-below-hero"
+              className="custom-home-block-content custom-home-block-wide content-section home-immediate-categories"
+              aria-labelledby="home-fallback-cat-heading"
+            >
+              <div className="section-heading">
+                <div>
+                  <span className="eyebrow">استكشف السوق</span>
+                  <h2 id="home-fallback-cat-heading">تصنيفات مختارة</h2>
+                </div>
+                <Link to="/products">تصفح الكل <span aria-hidden="true">←</span></Link>
+              </div>
+              {loading ? (
+                <div className="category-skeletons" role="status" aria-label="جارٍ تحميل التصنيفات"><span /><span /><span /><span /></div>
+              ) : (
+                <CinematicCategoryCarousel
+                  categories={rootCategories}
+                  label="تصنيفات مختارة"
+                  itemsPerView={5}
+                  gap={20}
+                  autoplay
+                />
+              )}
+            </section>
+          ) : null}
 
+          <div
+            id={!leadCategorySection && !loading && rootCategories.length === 0 ? 'home-below-hero' : undefined}
+            className="custom-home-block-content custom-home-block-wide home-immediate-filters"
+          >
+            <UnifiedCatalogFilters mode="home" categories={categories} />
+          </div>
+
+          {remainingSections.map((section) => {
             if (section.type === 'hero') {
-              return renderHeroSection(section, index === leadingHeroIndex);
+              return renderHeroSection(section, false);
             }
 
             if (section.type === 'promo-banner') {
@@ -449,61 +496,8 @@ export default function Home() {
               );
             }
 
-            if (section.type === 'category-grid') {
-              const selected = categories.filter((category) => section.categoryIds?.includes(category.id));
-              return (
-                <section className={`custom-home-block-content custom-home-block-${section.width ?? 'wide'} content-section`} style={sectionLayoutStyle(section)} key={section.id}>
-                  <div className="section-heading">
-                    <div>
-                      <span className="eyebrow">استكشف السوق</span>
-                      <h2>{section.title || 'تصفح حسب التصنيف'}</h2>
-                    </div>
-                    <Link to="/products">كل المنتجات <span aria-hidden="true">←</span></Link>
-                  </div>
-                  {loading ? (
-                    <div className="category-skeletons" role="status" aria-label="جارٍ تحميل التصنيفات"><span /><span /><span /><span /></div>
-                  ) : selected.length ? (
-                    <div className={`category-circle-grid count-${Math.min(selected.length, 6)}`}>
-                      {selected.map((category) => renderCategoryCard(category))}
-                    </div>
-                  ) : (
-                    <div className="empty-state compact-empty">
-                      <strong>لا توجد تصنيفات متاحة في هذا القسم</strong>
-                      <p>اختر تصنيفات منشورة في إعدادات القسم.</p>
-                    </div>
-                  )}
-                </section>
-              );
-            }
-
-            if (section.type === 'category-carousel') {
-              const configured = categories.filter((category) => section.categoryIds?.includes(category.id));
-              const selected = (configured.length ? configured : rootCategories).slice(0, section.limit ?? 12);
-              return (
-                <section className={`custom-home-block-content custom-home-block-${section.width ?? 'wide'} content-section`} style={sectionLayoutStyle(section)} key={section.id}>
-                  <div className="section-heading">
-                    <div>
-                      <span className="eyebrow">استكشف السوق</span>
-                      <h2>{section.title || 'تصنيفات مختارة'}</h2>
-                    </div>
-                    <Link to="/products">تصفح الكل <span aria-hidden="true">←</span></Link>
-                  </div>
-                  {selected.length ? (
-                    <CinematicCategoryCarousel
-                      categories={selected}
-                      label={section.title || 'تصنيفات مختارة'}
-                      itemsPerView={Number(section.itemsPerView ?? 5)}
-                      gap={Number(section.gap ?? 20)}
-                      intervalSeconds={section.intervalSeconds}
-                      autoplay={section.autoplay ?? true}
-                    />
-                  ) : (
-                    <div className="empty-state compact-empty">
-                      <strong>اختر التصنيفات لعرضها في الكروسيل</strong>
-                    </div>
-                  )}
-                </section>
-              );
+            if (section.type === 'category-grid' || section.type === 'category-carousel') {
+              return renderCategorySection(section, false);
             }
 
             if (section.type === 'partner-carousel') {
@@ -625,9 +619,11 @@ export default function Home() {
             );
           })}
 
-          <div className="custom-home-block-content custom-home-block-wide">
-            <CatalogDiscoveryBar categories={categories} showCategoryTree />
-          </div>
+          {hasSubcategories && (
+            <div className="custom-home-block-content custom-home-block-wide">
+              <CategoryHierarchyStrip categories={categories} />
+            </div>
+          )}
 
           {products.length > 0 && (
             <section className="custom-home-block-content custom-home-block-wide content-section" aria-labelledby="home-commercial-grid-heading">
@@ -647,7 +643,7 @@ export default function Home() {
           )}
         </div>
       ) : (
-        <div id="home-below-hero" className="site-container home-content">
+        <div className="site-container home-content home-fallback-content">
           {error && (
             <div className="state-panel state-error" role="alert">
               <div><strong>تعذر تحميل محتوى السوق</strong><p className="muted">{error}</p></div>
@@ -655,7 +651,7 @@ export default function Home() {
             </div>
           )}
 
-          <section className="content-section" aria-labelledby="categories-heading">
+          <section id="home-below-hero" className="content-section home-immediate-categories" aria-labelledby="categories-heading">
             <div className="section-heading">
               <div><span className="eyebrow">ابدأ من هنا</span><h2 id="categories-heading">تصفح حسب التصنيف</h2></div>
               <Link to="/products">كل المنتجات <span aria-hidden="true">←</span></Link>
@@ -675,7 +671,7 @@ export default function Home() {
             ) : null}
           </section>
 
-          <CatalogDiscoveryBar categories={categories} showCategoryTree={false} />
+          <UnifiedCatalogFilters mode="home" categories={categories} />
 
           <section className="content-section" aria-labelledby="latest-heading">
             <div className="section-heading">

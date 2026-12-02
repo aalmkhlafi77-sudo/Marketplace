@@ -282,7 +282,7 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     await expect(page.getByRole('heading', { name: 'منتجات مختارة' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'حملات المتجر' })).toBeVisible();
     await expect(page.getByText('حملة مجدولة للاختبار')).toHaveCount(0);
-    await expect(page.locator('.custom-home-content .custom-announcement-ticker-track')).toHaveCSS('animation-duration', '12s');
+    await expect(page.locator('.site-top-ticker-slot .custom-announcement-ticker-track')).toHaveCSS('animation-duration', '12s');
     const liveCategoryRail = page.locator('.custom-home-content .cinematic-cat-carousel').first();
     await expect.poll(() => liveCategoryRail.evaluate((element) => getComputedStyle(element).getPropertyValue('--cat-items').trim())).toBe('3');
     await expect.poll(() => liveCategoryRail.evaluate((element) => getComputedStyle(element).getPropertyValue('--cat-gap').trim())).toBe('20px');

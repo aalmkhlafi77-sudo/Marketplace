@@ -110,6 +110,26 @@ afterAll(async () => {
 });
 
 describe('M07 messaging real-account browser acceptance on MariaDB', () => {
+  it('keeps the customer, vendor and admin message links reachable through the UI-05 header', async () => {
+    for (const [page, email, password, destination] of [
+      [customerPage, customerEmail, customerPassword, '/messages'],
+      [vendorPage, vendorEmail, vendorPassword, '/messages'],
+      [adminPage, adminEmail, adminPassword, '/admin/messages'],
+    ] as const) {
+      await login(page, email, password, destination);
+      for (const width of [390, 1440]) {
+        await page.setViewportSize({width,height:900});
+        await page.goto(baseUrl+'/',{waitUntil:'networkidle'});
+        await page.getByRole('button',{name:/قائمة حساب /}).click();
+        const messages=page.getByRole('menuitem',{name:/صندوق المراسلات/});
+        await expect(messages).toHaveAttribute('href',destination);
+        await messages.click();await page.waitForURL(url=>url.pathname===destination);
+        await expect(page.locator('.messaging-page')).toBeVisible();
+      }
+      await page.setViewportSize(page===customerPage?{width:412,height:915}:{width:1280,height:900});
+    }
+  });
+
   it('covers customer-to-vendor messaging, unread notifications, private attachments, report/block, tenant isolation, and restart persistence', async () => {
     await login(customerPage, customerEmail, customerPassword, `/products/${productSlug}`);
     await customerPage.goto(`${baseUrl}/products/${productSlug}`, { waitUntil: 'networkidle' });

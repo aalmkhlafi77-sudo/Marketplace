@@ -8061,3 +8061,412 @@ h3:where(.ui-studio-storefront) { text-wrap: balance; }
 }
 :where(.ui-studio-storefront) .skip-link:focus,
 .skip-link:focus:where(.ui-studio-storefront) { z-index: 10000; max-width: calc(100vw - 24px); outline: 3px solid #d8a959; outline-offset: 3px; }
+
+/* INT-04: selective UI-05 presentation delta; reference 1506cc7. */
+
+:where(.ui-studio-storefront, .ui04-attribute-editor) .button-outline,
+.button-outline:where(.ui-studio-storefront, .ui04-attribute-editor),
+:where(.ui-studio-storefront, .ui04-attribute-editor) .button.button-outline,
+.button.button-outline:where(.ui-studio-storefront, .ui04-attribute-editor),
+:where(.ui-studio-storefront, .ui04-attribute-editor) button.button.button-outline,
+button.button.button-outline:where(.ui-studio-storefront, .ui04-attribute-editor),
+:where(.ui-studio-storefront, .ui04-attribute-editor) .btn.ghost,
+.btn.ghost:where(.ui-studio-storefront, .ui04-attribute-editor),
+:where(.ui-studio-storefront, .ui04-attribute-editor) button.secondary,
+button.secondary:where(.ui-studio-storefront, .ui04-attribute-editor) {
+  background: transparent;
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+:where(.ui-studio-storefront, .ui04-attribute-editor) .button-outline:hover,
+.button-outline:hover:where(.ui-studio-storefront, .ui04-attribute-editor),
+:where(.ui-studio-storefront, .ui04-attribute-editor) .button.button-outline:hover,
+.button.button-outline:hover:where(.ui-studio-storefront, .ui04-attribute-editor),
+:where(.ui-studio-storefront, .ui04-attribute-editor) button.button.button-outline:hover,
+button.button.button-outline:hover:where(.ui-studio-storefront, .ui04-attribute-editor),
+:where(.ui-studio-storefront, .ui04-attribute-editor) .btn.ghost:hover,
+.btn.ghost:hover:where(.ui-studio-storefront, .ui04-attribute-editor),
+:where(.ui-studio-storefront, .ui04-attribute-editor) button.secondary:hover,
+button.secondary:hover:where(.ui-studio-storefront, .ui04-attribute-editor) {
+  background: var(--surface-soft);
+  border-color: var(--brand);
+  color: var(--brand-dark);
+}
+:where(.ui-studio-storefront, .ui04-attribute-editor) .button-outline,
+.button-outline:where(.ui-studio-storefront, .ui04-attribute-editor),
+:where(.ui-studio-storefront, .ui04-attribute-editor) .btn.ghost,
+.btn.ghost:where(.ui-studio-storefront, .ui04-attribute-editor),
+:where(.ui-studio-storefront, .ui04-attribute-editor) button.secondary,
+button.secondary:where(.ui-studio-storefront, .ui04-attribute-editor) { box-shadow: none; }
+:where(.ui-studio-storefront, .ui04-attribute-editor) .custom-home-content,
+.custom-home-content:where(.ui-studio-storefront, .ui04-attribute-editor) { display: grid; width: 100%; max-width: none; gap: clamp(20px, 2.8vw, 36px); padding: 0 0 64px; }
+:where(.ui-studio-storefront, .ui04-attribute-editor) .custom-home-content .content-section,
+.custom-home-content .content-section:where(.ui-studio-storefront, .ui04-attribute-editor) { margin-block: 0; padding-block: clamp(8px, 1.4vw, 16px); }
+:where(.ui-studio-storefront, .ui04-attribute-editor) .discovery-color-link,
+.discovery-color-link:where(.ui-studio-storefront, .ui04-attribute-editor) {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 5px 12px 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--canvas);
+  color: var(--ink);
+  font-size: .84rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  user-select: none;
+  transition: border-color .16s ease, background-color .16s ease, transform .16s ease;
+}
+:where(.ui-studio-storefront, .ui04-attribute-editor) .discovery-size-link,
+.discovery-size-link:where(.ui-studio-storefront, .ui04-attribute-editor),
+:where(.ui-studio-storefront, .ui04-attribute-editor) .discovery-attr-link,
+.discovery-attr-link:where(.ui-studio-storefront, .ui04-attribute-editor) {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 42px;
+  min-height: 36px;
+  padding: 5px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--canvas);
+  color: var(--ink);
+  font-size: .84rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  user-select: none;
+  transition: border-color .16s ease, background-color .16s ease, color .16s ease;
+}
+:where(.ui-studio-storefront, .ui04-attribute-editor) .discovery-check-input,
+.discovery-check-input:where(.ui-studio-storefront, .ui04-attribute-editor) {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+:where(.ui-studio-storefront, .ui04-attribute-editor) .discovery-color-link:has(.discovery-check-input:focus-visible),
+.discovery-color-link:has(.discovery-check-input:focus-visible):where(.ui-studio-storefront, .ui04-attribute-editor),
+:where(.ui-studio-storefront, .ui04-attribute-editor) .discovery-size-link:has(.discovery-check-input:focus-visible),
+.discovery-size-link:has(.discovery-check-input:focus-visible):where(.ui-studio-storefront, .ui04-attribute-editor),
+:where(.ui-studio-storefront, .ui04-attribute-editor) .discovery-attr-link:has(.discovery-check-input:focus-visible),
+.discovery-attr-link:has(.discovery-check-input:focus-visible):where(.ui-studio-storefront, .ui04-attribute-editor) {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+:where(.ui-studio-storefront, .ui04-attribute-editor) .custom-home-hero.is-lead-hero.custom-home-block,
+.custom-home-hero.is-lead-hero.custom-home-block:where(.ui-studio-storefront, .ui04-attribute-editor),
+:where(.ui-studio-storefront, .ui04-attribute-editor) .hero-section.is-lead-hero,
+.hero-section.is-lead-hero:where(.ui-studio-storefront, .ui04-attribute-editor) {
+  position: relative;
+  width: 100%;
+  max-width: none;
+  min-height: calc(100svh - var(--site-ticker-height, 0px));
+  margin: 0;
+  border-radius: 0;
+}
+:where(.ui-studio-storefront, .ui04-attribute-editor) .custom-home-hero.is-lead-hero.has-floating-header.custom-home-block,
+.custom-home-hero.is-lead-hero.has-floating-header.custom-home-block:where(.ui-studio-storefront, .ui04-attribute-editor),
+:where(.ui-studio-storefront, .ui04-attribute-editor) .hero-section.is-lead-hero.has-floating-header,
+.hero-section.is-lead-hero.has-floating-header:where(.ui-studio-storefront, .ui04-attribute-editor) {
+  padding-top: calc(var(--site-header-height, 76px) + clamp(22px, 3.5vw, 44px));
+  padding-bottom: clamp(68px, 8vh, 88px);
+}
+
+:where(.ui-studio-storefront, .ui04-attribute-editor) .home-below-anchor,
+.home-below-anchor:where(.ui-studio-storefront, .ui04-attribute-editor) {
+  position: relative;
+  height: 0;
+  margin: 0;
+  scroll-margin-top: calc(var(--site-header-height, 76px) + 12px);
+}
+:where(.ui-studio-storefront, .ui04-attribute-editor) .home-immediate-categories,
+.home-immediate-categories:where(.ui-studio-storefront, .ui04-attribute-editor) {
+  scroll-margin-top: calc(var(--site-header-height, 76px) + 12px);
+  padding-top: clamp(10px, 1.5vw, 18px);
+}
+:where(.ui-studio-storefront, .ui04-attribute-editor) .home-immediate-filters,
+.home-immediate-filters:where(.ui-studio-storefront, .ui04-attribute-editor) {
+  padding-top: 0;
+}
+:where(.ui-studio-storefront, .ui04-attribute-editor) .home-immediate-filters .unified-filters-section,
+.home-immediate-filters .unified-filters-section:where(.ui-studio-storefront, .ui04-attribute-editor) {
+  padding-top: 0;
+}
+:where(.ui-studio-storefront, .ui04-attribute-editor) .home-fallback-content,
+.home-fallback-content:where(.ui-studio-storefront, .ui04-attribute-editor) {
+  display: grid;
+  gap: clamp(18px, 2.5vw, 32px);
+}
+:where(.ui-studio-storefront, .ui04-attribute-editor) .customization-preview-storefront .custom-home-hero.is-lead-hero.has-floating-header.custom-home-block,
+.customization-preview-storefront .custom-home-hero.is-lead-hero.has-floating-header.custom-home-block:where(.ui-studio-storefront, .ui04-attribute-editor) {
+  padding-top: calc(var(--site-header-height, 120px) + 22px);
+  padding-bottom: 64px;
+}
+:where(.ui-studio-storefront, .ui04-attribute-editor) .site-top-ticker-slot,
+.site-top-ticker-slot:where(.ui-studio-storefront, .ui04-attribute-editor) {
+  position: relative;
+  z-index: 60;
+  width: 100%;
+  max-width: none;
+}
+:where(.ui-studio-storefront, .ui04-attribute-editor) .custom-announcement-ticker.is-top-pinned,
+.custom-announcement-ticker.is-top-pinned:where(.ui-studio-storefront, .ui04-attribute-editor) {
+  margin: 0;
+  padding: 8px 0;
+  border-radius: 0;
+  border-bottom: 1px solid rgb(255 255 255 / 12%);
+  background: color-mix(in srgb, var(--brand-dark) 94%, #08140f);
+  font-size: .82rem;
+}
+:where(.ui-studio-storefront, .ui04-attribute-editor) .unified-filters-section.is-browse-mode,
+.unified-filters-section.is-browse-mode:where(.ui-studio-storefront, .ui04-attribute-editor) {
+  margin-block: 0 18px;
+  padding-block: 0;
+}
+:where(.ui-studio-storefront, .ui04-attribute-editor) .unified-filters-count,
+.unified-filters-count:where(.ui-studio-storefront, .ui04-attribute-editor) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-soft);
+  color: var(--ink);
+  font-size: .82rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+:where(.ui-studio-storefront, .ui04-attribute-editor) .unified-filters-form,
+.unified-filters-form:where(.ui-studio-storefront, .ui04-attribute-editor) {
+  display: grid;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-soft);
+}
+:where(.ui-studio-storefront, .ui04-attribute-editor) .discovery-toolbar,
+.discovery-toolbar:where(.ui-studio-storefront, .ui04-attribute-editor) {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) auto;
+  gap: 12px;
+  align-items: end;
+  margin: 0;
+  padding: 0;
+}
+:where(.ui-studio-storefront, .ui04-attribute-editor) .discovery-select-field,
+.discovery-select-field:where(.ui-studio-storefront, .ui04-attribute-editor) {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  font-size: .78rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+:where(.ui-studio-storefront, .ui04-attribute-editor) .discovery-select-field select,
+.discovery-select-field select:where(.ui-studio-storefront, .ui04-attribute-editor),
+:where(.ui-studio-storefront, .ui04-attribute-editor) .discovery-select-field input,
+.discovery-select-field input:where(.ui-studio-storefront, .ui04-attribute-editor) {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 8px 11px;
+  font-size: .85rem;
+}
+:where(.ui-studio-storefront, .ui04-attribute-editor) .discovery-select-field .browse-price-input-wrap input,
+.discovery-select-field .browse-price-input-wrap input:where(.ui-studio-storefront, .ui04-attribute-editor) {
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+:where(.ui-studio-storefront, .ui04-attribute-editor) .discovery-toolbar-actions,
+.discovery-toolbar-actions:where(.ui-studio-storefront, .ui04-attribute-editor) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+:where(.ui-studio-storefront, .ui04-attribute-editor) .discovery-apply-btn,
+.discovery-apply-btn:where(.ui-studio-storefront, .ui04-attribute-editor),
+:where(.ui-studio-storefront, .ui04-attribute-editor) .discovery-expand-btn,
+.discovery-expand-btn:where(.ui-studio-storefront, .ui04-attribute-editor) {
+  min-height: 42px;
+}
+:where(.ui-studio-storefront, .ui04-attribute-editor) .discovery-reset-btn,
+.discovery-reset-btn:where(.ui-studio-storefront, .ui04-attribute-editor) {
+  min-height: 38px;
+  padding-inline: 6px;
+  font-size: .82rem;
+  font-weight: 700;
+}
+:where(.ui-studio-storefront, .ui04-attribute-editor) .discovery-expanded-body,
+.discovery-expanded-body:where(.ui-studio-storefront, .ui04-attribute-editor) {
+  display: grid;
+  gap: 16px;
+  padding-top: 14px;
+  border-top: 1px solid color-mix(in srgb, var(--line) 82%, transparent);
+}
+:where(.ui-studio-storefront, .ui04-attribute-editor) .discovery-search-price-row,
+.discovery-search-price-row:where(.ui-studio-storefront, .ui04-attribute-editor) {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  align-items: end;
+}
+:where(.ui-studio-storefront, .ui04-attribute-editor) .unified-filters-section .active-filters,
+.unified-filters-section .active-filters:where(.ui-studio-storefront, .ui04-attribute-editor) {
+  margin-top: 14px;
+}
+
+@media (max-width: 1240px) {
+  :where(.ui-studio-storefront, .ui04-attribute-editor) .discovery-toolbar,
+.discovery-toolbar:where(.ui-studio-storefront, .ui04-attribute-editor) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  :where(.ui-studio-storefront, .ui04-attribute-editor) .discovery-toolbar-actions,
+.discovery-toolbar-actions:where(.ui-studio-storefront, .ui04-attribute-editor) {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+}
+
+
+@media (max-width: 768px) {
+  :where(.ui-studio-storefront, .ui04-attribute-editor) .custom-home-hero.is-lead-hero.custom-home-block,
+.custom-home-hero.is-lead-hero.custom-home-block:where(.ui-studio-storefront, .ui04-attribute-editor),
+:where(.ui-studio-storefront, .ui04-attribute-editor) .hero-section.is-lead-hero,
+.hero-section.is-lead-hero:where(.ui-studio-storefront, .ui04-attribute-editor) {
+    min-height: calc(100svh - var(--site-ticker-height, 0px));
+  }
+  :where(.ui-studio-storefront, .ui04-attribute-editor) .custom-home-hero.is-lead-hero.has-floating-header.custom-home-block,
+.custom-home-hero.is-lead-hero.has-floating-header.custom-home-block:where(.ui-studio-storefront, .ui04-attribute-editor),
+:where(.ui-studio-storefront, .ui04-attribute-editor) .hero-section.is-lead-hero.has-floating-header,
+.hero-section.is-lead-hero.has-floating-header:where(.ui-studio-storefront, .ui04-attribute-editor) {
+    padding-top: calc(var(--site-header-height, 74px) + 18px);
+    padding-bottom: 68px;
+  }
+  :where(.ui-studio-storefront, .ui04-attribute-editor) .unified-filters-form,
+.unified-filters-form:where(.ui-studio-storefront, .ui04-attribute-editor) {
+    padding: 12px;
+    gap: 12px;
+  }
+  :where(.ui-studio-storefront, .ui04-attribute-editor) .discovery-toolbar,
+.discovery-toolbar:where(.ui-studio-storefront, .ui04-attribute-editor) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  :where(.ui-studio-storefront, .ui04-attribute-editor) .discovery-search-price-row,
+.discovery-search-price-row:where(.ui-studio-storefront, .ui04-attribute-editor) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  :where(.ui-studio-storefront, .ui04-attribute-editor) .discovery-search-field,
+.discovery-search-field:where(.ui-studio-storefront, .ui04-attribute-editor) {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 480px) {
+  :where(.ui-studio-storefront, .ui04-attribute-editor) .discovery-search-price-row,
+.discovery-search-price-row:where(.ui-studio-storefront, .ui04-attribute-editor) { grid-template-columns: 1fr; }
+}
+:where(.ui-studio-storefront, .ui04-attribute-editor) html,
+html:where(.ui-studio-storefront, .ui04-attribute-editor),
+:where(.ui-studio-storefront, .ui04-attribute-editor) body,
+body:where(.ui-studio-storefront, .ui04-attribute-editor),
+:where(.ui-studio-storefront, .ui04-attribute-editor) .app-frame,
+.app-frame:where(.ui-studio-storefront, .ui04-attribute-editor) {
+  overflow-x: clip;
+}
+:where(.ui-studio-storefront, .ui04-attribute-editor) .browse-price-input-wrap,
+.browse-price-input-wrap:where(.ui-studio-storefront, .ui04-attribute-editor) {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding-inline: 11px;
+  border: 1px solid #d5ddd6;
+  border-radius: 11px;
+  background: var(--surface);
+  transition: border-color .16s ease, box-shadow .16s ease;
+}
+:where(.ui-studio-storefront, .ui04-attribute-editor) .browse-price-input-wrap:hover,
+.browse-price-input-wrap:hover:where(.ui-studio-storefront, .ui04-attribute-editor) {
+  border-color: #aebcaf;
+}
+:where(.ui-studio-storefront, .ui04-attribute-editor) .browse-price-input-wrap:focus-within,
+.browse-price-input-wrap:focus-within:where(.ui-studio-storefront, .ui04-attribute-editor) {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px rgb(20 108 82 / 14%);
+}
+:where(.ui-studio-storefront, .ui04-attribute-editor) .browse-price-input-wrap input,
+.browse-price-input-wrap input:where(.ui-studio-storefront, .ui04-attribute-editor) {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+:where(.ui-studio-storefront, .ui04-attribute-editor) .browse-price-input-wrap input:focus,
+.browse-price-input-wrap input:focus:where(.ui-studio-storefront, .ui04-attribute-editor) {
+  outline: none;
+  box-shadow: none;
+}
+:where(.ui-studio-storefront, .ui04-attribute-editor) .browse-price-unit,
+.browse-price-unit:where(.ui-studio-storefront, .ui04-attribute-editor) {
+  position: static;
+  flex: none;
+  color: var(--muted);
+  font-size: .78rem;
+  font-weight: 700;
+  pointer-events: none;
+}
+/* INT-04: keep explicit hero heights; only fullscreen consumes the viewport below the top ticker. */
+.home-page.ui-studio-storefront .custom-home-hero.custom-home-block:not(.is-fullscreen) { min-height: var(--hero-height-desktop, 620px); }
+@media (max-width: 1024px) {
+  .home-page.ui-studio-storefront .custom-home-hero.custom-home-block:not(.is-fullscreen) { min-height: var(--hero-height-tablet, 480px); }
+}
+@media (max-width: 620px) {
+  .home-page.ui-studio-storefront .custom-home-hero.custom-home-block:not(.is-fullscreen) { min-height: var(--hero-height-mobile, 380px); }
+}
+.home-page.ui-studio-storefront .custom-home-hero.is-lead-hero.is-fullscreen { min-height: calc(100svh - var(--site-ticker-height, 0px)); }
+
+/* Keep unchanged reference breakpoints after the new shared toolbar base rule. */
+.ui-studio-storefront .unified-filters-form .discovery-toolbar {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+@media (min-width: 769px) and (max-width: 1023px) {
+  :where(.ui-studio-storefront) .discovery-toolbar { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 480px) {
+  :where(.ui-studio-storefront) .discovery-toolbar { grid-template-columns: 1fr; }
+}
+/* Legacy reduced-motion selectors hide every second nested span. Preserve UI-05 separators. */
+@media (prefers-reduced-motion: reduce) {
+  .ui-studio-storefront .custom-announcement-ticker-track .ticker-segment { display: inline-flex; }
+  .ui-studio-storefront .custom-announcement-ticker-track .ticker-sep { display: inline; }
+}

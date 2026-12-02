@@ -128,11 +128,31 @@ describe('M07 messaging real-account browser acceptance on MariaDB', () => {
     await expect(customerPage.locator('.conversation-header')).toContainText('منتج اختبار المراسلة');
     await expect(customerPage.getByRole('button', { name: 'العودة إلى قائمة المحادثات' })).toBeVisible();
     await expect(customerPage.locator('.message-sidebar')).toBeHidden();
-    await customerPage.screenshot({ path: path.join(process.env.RUNNER_TEMP ?? os.tmpdir(), 'marketplace-m07-messaging-mobile-conversation.png'), fullPage: true });
+    for (const width of [360, 390, 412]) {
+      await customerPage.setViewportSize({ width, height: 915 });
+      await expect(customerPage.locator('.conversation-title h2')).toBeVisible();
+      await expect(customerPage.locator('.conversation-title')).toContainText('منتج اختبار المراسلة');
+      await expect(customerPage.locator('.conversation-actions a')).toBeVisible();
+      expect(await customerPage.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      await customerPage.screenshot({ path: path.join(process.env.RUNNER_TEMP ?? os.tmpdir(), `marketplace-m07-messaging-mobile-conversation-${width}.png`), fullPage: true });
+    }
     await customerPage.getByRole('button', { name: 'العودة إلى قائمة المحادثات' }).click();
     await expect(customerPage.locator('.message-sidebar')).toBeVisible();
-    await customerPage.screenshot({ path: path.join(process.env.RUNNER_TEMP ?? os.tmpdir(), 'marketplace-m07-messaging-mobile-list.png'), fullPage: true });
     await expect(customerPage.locator('.message-conversation')).toBeHidden();
+    for (const width of [360, 390, 412]) {
+      await customerPage.setViewportSize({ width, height: 915 });
+      const inboxLayout = await customerPage.evaluate(() => {
+        const workspace = document.querySelector('.message-workspace')!.getBoundingClientRect();
+        const sidebar = document.querySelector('.message-sidebar')!.getBoundingClientRect();
+        const threadList = document.querySelector('.thread-list')!;
+        return { workspaceHeight: workspace.height, sidebarHeight: sidebar.height, viewportHeight: window.innerHeight, overflowY: getComputedStyle(threadList).overflowY };
+      });
+      expect(inboxLayout.workspaceHeight).toBeLessThan(inboxLayout.viewportHeight * 0.55);
+      expect(Math.abs(inboxLayout.workspaceHeight - inboxLayout.sidebarHeight)).toBeLessThan(2);
+      expect(inboxLayout.overflowY).toBe('auto');
+      expect(await customerPage.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      await customerPage.screenshot({ path: path.join(process.env.RUNNER_TEMP ?? os.tmpdir(), `marketplace-m07-messaging-mobile-list-${width}.png`), fullPage: true });
+    }
     await customerPage.locator('.thread-list-item.is-selected').click();
     await expect(customerPage.locator('.message-conversation')).toBeVisible();
     await customerPage.keyboard.press('Tab');

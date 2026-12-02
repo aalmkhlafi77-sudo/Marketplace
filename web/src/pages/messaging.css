@@ -3,3 +3,17 @@
 @media(max-width:440px){.messaging-page{width:calc(100% - 18px)}.messaging-heading-actions{width:100%}.messaging-heading-actions .button{flex:1}.conversation-header{gap:10px}.thread-avatar.is-large{width:42px;height:42px}.composer-controls>div small{max-width:165px}.composer-controls>.button{padding-inline:12px}.message-stream{max-height:48vh}.report-decision>div{flex-wrap:wrap}}
 .mobile-thread-back{display:none}
 @media(max-width:800px){.message-workspace.is-mobile-list-visible .message-conversation{display:none}.message-workspace.is-mobile-conversation-visible .message-sidebar{display:none}.message-workspace.is-mobile-conversation-visible .message-conversation{display:flex;min-height:calc(100dvh - 200px)}.mobile-thread-back{display:inline-flex;align-items:center;justify-content:center;flex:none;padding:8px 11px;border:1px solid var(--msg-line);border-radius:10px;background:#fff;color:var(--msg-ink);font:inherit;font-size:.78rem;font-weight:700;cursor:pointer}.conversation-header{flex-wrap:wrap}}
+
+/* Mobile inbox surfaces size to their content; only the thread list scrolls when long. */
+@media(max-width:800px){
+  .message-workspace.is-mobile-list-visible{min-height:0}
+  .message-workspace.is-mobile-list-visible .message-sidebar{max-height:none;min-height:0}
+  .message-workspace.is-mobile-list-visible .thread-list{max-height:min(58dvh,520px);overflow-y:auto;overscroll-behavior:contain}
+  .message-workspace.is-mobile-conversation-visible .conversation-header:has(.conversation-title){display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:10px 12px}
+  .message-workspace.is-mobile-conversation-visible .conversation-header:has(.conversation-title)>.thread-avatar.is-large{display:none}
+  .message-workspace.is-mobile-conversation-visible .conversation-header:has(.conversation-title)>.mobile-thread-back{grid-column:1;grid-row:1;align-self:start;white-space:nowrap}
+  .message-workspace.is-mobile-conversation-visible .conversation-header:has(.conversation-title)>.conversation-title{grid-column:2;grid-row:1;min-width:0;overflow-wrap:anywhere}
+  .message-workspace.is-mobile-conversation-visible .conversation-header:has(.conversation-title) .conversation-title h2{line-height:1.45;overflow-wrap:anywhere}
+  .message-workspace.is-mobile-conversation-visible .conversation-header:has(.conversation-title) .conversation-title p{line-height:1.6;overflow-wrap:anywhere}
+  .message-workspace.is-mobile-conversation-visible .conversation-header:has(.conversation-title)>.conversation-actions{grid-column:1/-1;grid-row:2;justify-content:flex-start}
+}

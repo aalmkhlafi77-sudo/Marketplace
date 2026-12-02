@@ -10,7 +10,7 @@ The implemented package is ready for code review and local visual acceptance. No
 |---|---|---|---|
 | LOC-01 | `feature/loc-01-city-management` | `d7005d211d1aebe7e2322d9c328516ac29e5b426` | [#5](https://github.com/aalmkhlafi77-sudo/Marketplace/pull/5) |
 | VENDOR-UI-01 | `feature/vendor-ui-01-product-management` | `434ee502334b4ab910e39db5cbbcfd65a8d4fbd4` | [#6](https://github.com/aalmkhlafi77-sudo/Marketplace/pull/6) |
-| QA-01 | `test/qa-01-production-readiness` | Delivery head is the current commit of this branch; supplied separately at handoff | PR targets the vendor branch; see the branch's GitHub pull request/checks |
+| QA-01 | `test/qa-01-production-readiness` | Code/test commit `91605b0e73d1660f4958d97863e99ccadb77ef1e`; later documentation-only delivery head is supplied at handoff | [#7](https://github.com/aalmkhlafi77-sudo/Marketplace/pull/7), targets the vendor branch |
 
 Initial main `56996e4` did not include the M07 scroll fix. During implementation PR #4 merged at `0e58f8b4b2d80b1526119ea9bbac912d766ccb29`; its tree matched the fix head used locally, and LOC-01 was fast-forwarded to it before delivery. No earlier M07 change was discarded.
 
@@ -76,7 +76,7 @@ An earlier full 10.11 browser run had one UI04 navigation/networkidle timeout, f
 
 - LOC-01 exact stage commit: [successful CI](https://github.com/aalmkhlafi77-sudo/Marketplace/actions/runs/46972005968), MariaDB 10.5 and 10.11.
 - VENDOR-UI-01 exact stage commit: [successful CI](https://github.com/aalmkhlafi77-sudo/Marketplace/actions/runs/46980738442), MariaDB 10.5 and 10.11.
-- QA-01 extends the matrix to 10.5, 10.11 and 11.8. Exact delivery-head results are read from the QA Draft PR/checks at handoff; no pending run is treated as success.
+- QA-01 extends the matrix to 10.5, 10.11 and 11.8. Code/test commit `91605b0` runs: [PR CI](https://github.com/aalmkhlafi77-sudo/Marketplace/actions/runs/46983882347), [push CI](https://github.com/aalmkhlafi77-sudo/Marketplace/actions/runs/46983809515). These were running when the documentation link was added. Exact final-head status is verified on [QA PR #7](https://github.com/aalmkhlafi77-sudo/Marketplace/pull/7) at handoff; a pending run is never counted as success.
 
 ## Real preview evidence
 

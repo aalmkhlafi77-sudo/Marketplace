@@ -8059,3 +8059,5 @@ h3:where(.ui-studio-storefront) { text-wrap: balance; }
 @media (max-width: 1023px) {
   .ui-studio-storefront .mega-mobile-sub-children { display: grid; justify-content: stretch; }
 }
+:where(.ui-studio-storefront) .skip-link:focus,
+.skip-link:focus:where(.ui-studio-storefront) { z-index: 10000; max-width: calc(100vw - 24px); outline: 3px solid #d8a959; outline-offset: 3px; }

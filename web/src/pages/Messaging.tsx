@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type
 import { Link, useSearchParams } from 'react-router';
 import { api, RequestError } from '../api';
 import type { User } from '../App';
+import { canMarkMessagesRead, collectMessageDelta, otherParticipant } from '../lib/message-polling';
 import './messaging.css';
 
 type Participant = { userId: string; role: string; displayName: string };
@@ -21,6 +22,11 @@ type Draft = { body: string; attachmentIds: string[]; idempotencyKey: string };
 const prettyTime = (value: string) => new Intl.DateTimeFormat('ar-SA', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
 const readableRole = (role: string) => role === 'vendor' ? 'البائع' : role === 'customer' ? 'العميل' : 'الإدارة';
 const conversationPath = (id: string) => `/messages?thread=${encodeURIComponent(id)}`;
+const isElementInViewport = (element: HTMLElement | null) => {
+  if (!element) return false;
+  const rect = element.getBoundingClientRect();
+  return rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.right > 0 && rect.top < window.innerHeight && rect.left < window.innerWidth;
+};
 
 export default function Messaging({ user, adminMode = false }: { user: User; adminMode?: boolean }) {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -53,7 +59,8 @@ export default function Messaging({ user, adminMode = false }: { user: User; adm
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const selectedThread = useMemo(() => threads.find((thread) => thread.id === selectedId) ?? null, [threads, selectedId]);
   const selectedReport = useMemo(() => reports.find((report) => report.id === selectedReportId) ?? null, [reports, selectedReportId]);
-  const latestSequence = messages.at(-1)?.sequence ?? 0;
+  const messageStreamRef = useRef<HTMLDivElement>(null);
+  const [mobileListVisible, setMobileListVisible] = useState(!selectedId);
 
   const refreshOwnerThreads = useCallback(async () => {
     const result = await api<{ threads: Thread[] }>('GET', `/api/messages/threads?limit=100${searchText ? `&q=${encodeURIComponent(searchText)}` : ''}`);
@@ -124,6 +131,7 @@ export default function Messaging({ user, adminMode = false }: { user: User; adm
   }, [adminMode, searchParams, setSearchParams, startRetry, user.role]);
 
   useEffect(() => {
+    setMobileListVisible(!selectedId);
     setMessages([]);
     setAttachments([]);
     setDraft('');
@@ -139,30 +147,40 @@ export default function Messaging({ user, adminMode = false }: { user: User; adm
     let lastSequence = 0;
     let first = true;
     let inFlight = false;
+    let rerunRequested = false;
     const base = adminMode ? `/api/admin/support/${selectedId}` : `/api/messages/threads/${selectedId}`;
     const run = async () => {
-      if (!active || inFlight) return;
+      if (!active) return;
+      if (inFlight) { rerunRequested = true; return; }
       inFlight = true;
       try {
-        let result: { messages: Message[]; lastSequence?: number };
-        if (adminMode) result = await api<{ messages: Message[]; lastSequence: number }>('GET', `${base}/messages?${first ? 'limit=100' : `afterSequence=${lastSequence}&limit=100`}`);
-        else result = await api<{ messages: Message[]; lastSequence: number }>('GET', `${base}/messages?${first ? 'limit=100' : `afterSequence=${lastSequence}&limit=100`}`);
+        const delta = await collectMessageDelta(async (cursor, limit) => {
+          const query = `afterSequence=${cursor}&limit=${limit}`;
+          const result = await api<{ messages: Message[]; hasMore?: boolean; lastSequence?: number }>('GET', `${base}/messages?${query}`);
+          return { messages: result.messages, hasMore: result.hasMore ?? result.messages.length === limit };
+        }, first ? 0 : lastSequence);
         if (!active) return;
-        if (first) setMessages(result.messages);
-        else if (result.messages.length) setMessages((current) => {
+        if (first) setMessages(delta.messages);
+        else if (delta.messages.length) setMessages((current) => {
           const known = new Set(current.map((message) => message.id));
-          return [...current, ...result.messages.filter((message) => !known.has(message.id))].sort((a, b) => a.sequence - b.sequence);
+          return [...current, ...delta.messages.filter((message) => !known.has(message.id))].sort((a, b) => a.sequence - b.sequence);
         });
-        lastSequence = Math.max(lastSequence, ...result.messages.map((message) => message.sequence), result.lastSequence ?? 0);
+        lastSequence = Math.max(lastSequence, delta.lastSequence);
         first = false;
         failures = 0;
         setPollState('live');
-        if (lastSequence > 0) {
+        const mayMarkRead = canMarkMessagesRead({
+          documentVisible: !document.hidden,
+          documentFocused: document.hasFocus(),
+          conversationSelected: Boolean(selectedId && !selectedReportId),
+          conversationInViewport: isElementInViewport(messageStreamRef.current),
+        });
+        if (lastSequence > 0 && mayMarkRead) {
           const readUrl = adminMode ? `/api/admin/support/${selectedId}/read` : `${base}/read`;
           await api('POST', readUrl, adminMode ? undefined : { sequence: lastSequence });
         }
         if (!adminMode) void refreshNotifications().catch(() => undefined);
-        timer = setTimeout(run, document.hidden ? 14000 : 2500);
+        timer = setTimeout(run, delta.hasMore ? 0 : document.hidden ? 14000 : 2500);
       } catch (cause) {
         if (!active) return;
         failures++;
@@ -171,6 +189,7 @@ export default function Messaging({ user, adminMode = false }: { user: User; adm
         timer = setTimeout(run, Math.min(2500 * (2 ** Math.min(failures, 5)), 60000));
       } finally {
         inFlight = false;
+        if (active && rerunRequested) { rerunRequested = false; clearTimeout(timer); timer = setTimeout(run, 0); }
       }
     };
     void run();
@@ -184,13 +203,28 @@ export default function Messaging({ user, adminMode = false }: { user: User; adm
   useEffect(() => { messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, [messages]);
 
   useEffect(() => {
+    if (!adminMode || !selectedReportId || reportMessages.length === 0) return;
+    const markReportRead = () => {
+      if (canMarkMessagesRead({
+        documentVisible: !document.hidden,
+        documentFocused: document.hasFocus(),
+        conversationSelected: Boolean(selectedReportId),
+        conversationInViewport: isElementInViewport(messageStreamRef.current),
+      })) void api('POST', `/api/admin/reports/${selectedReportId}/read`).catch(() => undefined);
+    };
+    markReportRead();
+    document.addEventListener('visibilitychange', markReportRead);
+    window.addEventListener('focus', markReportRead);
+    return () => { document.removeEventListener('visibilitychange', markReportRead); window.removeEventListener('focus', markReportRead); };
+  }, [adminMode, selectedReportId, reportMessages.length]);
+
+  useEffect(() => {
     if (!adminMode || !selectedReportId) { setReportMessages([]); return; }
     let active = true;
     api<{ messages: Message[] }>('GET', `/api/admin/reports/${selectedReportId}`)
       .then(async (result) => {
         if (!active) return;
         setReportMessages(result.messages);
-        await api('POST', `/api/admin/reports/${selectedReportId}/read`);
       })
       .catch((cause: unknown) => active && setError(cause instanceof Error ? cause.message : 'تعذر فتح البلاغ.'));
     return () => { active = false; };
@@ -198,6 +232,7 @@ export default function Messaging({ user, adminMode = false }: { user: User; adm
 
   function selectThread(thread: Thread) {
     setSelectedReportId(null);
+    setMobileListVisible(false);
     setSearchParams({ thread: thread.id });
     setShowNotifications(false);
   }
@@ -299,14 +334,14 @@ export default function Messaging({ user, adminMode = false }: { user: User; adm
       {error && <div className={`message-notice${error.startsWith('تم إرسال') ? ' is-success' : ' is-error'}`} role="status">{error}<button type="button" aria-label="إغلاق التنبيه" onClick={() => setError(null)}>×</button></div>}
       {showNotifications && <aside className="message-notification-panel" aria-label="الإشعارات الداخلية"><div className="message-subheading"><h2>آخر الإشعارات</h2><button type="button" className="text-button" onClick={() => setShowNotifications(false)}>إغلاق</button></div>{notifications.length ? notifications.map((notification) => <button type="button" className={`message-notification${notification.readAt ? '' : ' is-unread'}`} key={notification.id} onClick={() => { const thread = threads.find((item) => item.id === notification.threadId); if (thread) selectThread(thread); else setSearchParams({ thread: notification.threadId }); }}><strong>{notification.storeName}</strong><span>{notification.preview || 'مرفق جديد'}</span><time>{prettyTime(notification.createdAt)}</time></button>) : <p className="muted">لا توجد إشعارات حالياً.</p>}</aside>}
 
-      <div className="message-workspace">
+      <div className={`message-workspace${mobileListVisible ? ' is-mobile-list-visible' : ' is-mobile-conversation-visible'}`}>
         <aside className="message-sidebar" aria-label={adminMode ? 'قائمة محادثات الدعم والبلاغات' : 'قائمة المحادثات'}>
           <label className="message-search"><span className="sr-only">بحث في المحادثات</span><input type="search" value={searchText} onChange={(event) => setSearchText(event.target.value)} placeholder="ابحث في المحادثات" /></label>
-          {adminMode && <div className="report-queue"><div className="message-subheading"><h2>البلاغات المفتوحة</h2><span className="message-count">إشراف محدود</span></div>{reports.map((report) => <button type="button" key={report.id} className={`report-queue-item${selectedReportId === report.id ? ' is-selected' : ''}`} onClick={() => { setSelectedReportId(report.id); setSearchParams({}); setError(null); }}><strong>{report.store.name}</strong><span>{report.reason}</span><small>{report.reporter} · {prettyTime(report.createdAt)}</small></button>)}{!reports.length && <p className="muted">لا توجد بلاغات في هذا التصنيف.</p>}</div>}
+          {adminMode && <div className="report-queue"><div className="message-subheading"><h2>البلاغات المفتوحة</h2><span className="message-count">إشراف محدود</span></div>{reports.map((report) => <button type="button" key={report.id} className={`report-queue-item${selectedReportId === report.id ? ' is-selected' : ''}`} onClick={() => { setSelectedReportId(report.id); setMobileListVisible(false); setSearchParams({}); setError(null); }}><strong>{report.store.name}</strong><span>{report.reason}</span><small>{report.reporter} · {prettyTime(report.createdAt)}</small></button>)}{!reports.length && <p className="muted">لا توجد بلاغات في هذا التصنيف.</p>}</div>}
           <div className="message-subheading"><h2>{adminMode ? 'دعم البائعين' : 'صندوق الوارد'}</h2><span className="message-count">{threads.length}</span></div>
           <div className="thread-list" role="list">
             {threads.map((thread) => {
-              const other = thread.participants[0];
+              const other = otherParticipant(thread.participants, user.id, user.role);
               const title = thread.kind === 'vendor_admin' ? `دعم الإدارة · ${thread.store.name}` : (other?.displayName || thread.store.name);
               return <button type="button" role="listitem" key={thread.id} className={`thread-list-item${selectedId === thread.id && !selectedReportId ? ' is-selected' : ''}`} onClick={() => selectThread(thread)}><span className="thread-avatar" aria-hidden="true">{title.slice(0, 1)}</span><span className="thread-list-copy"><strong>{title}</strong><span>{thread.context?.title ? `عن: ${thread.context.title}` : thread.lastMessage?.body || 'ابدأ المحادثة بأمان'}</span><small>{thread.kind === 'vendor_admin' ? 'دعم البائعين' : 'محادثة المتجر'}{thread.lastMessage ? ` · ${prettyTime(thread.lastMessage.createdAt)}` : ''}</small></span>{thread.unreadCount > 0 && <span className="thread-unread" aria-label={`${thread.unreadCount} غير مقروء`}>{thread.unreadCount}</span>}</button>;
             })}
@@ -317,15 +352,15 @@ export default function Messaging({ user, adminMode = false }: { user: User; adm
         <section className="message-conversation" aria-label="محتوى المحادثة">
           {selectedReport && adminMode ? (
             <>
-              <header className="conversation-header"><div><span className="eyebrow">بلاغ إشرافي · لا يفتح بقية المحادثات الخاصة</span><h2>{selectedReport.store.name}</h2><p>من {selectedReport.reporter} · {prettyTime(selectedReport.createdAt)}</p></div><span className="badge warn">{selectedReport.status === 'open' ? 'مفتوح' : selectedReport.status === 'reviewed' ? 'تمت المراجعة' : 'مغلق'}</span></header>
+              <header className="conversation-header"><button type="button" className="mobile-thread-back" onClick={() => setMobileListVisible(true)} aria-label="العودة إلى قائمة المحادثات">رجوع للقائمة</button><div><span className="eyebrow">بلاغ إشرافي · لا يفتح بقية المحادثات الخاصة</span><h2>{selectedReport.store.name}</h2><p>من {selectedReport.reporter} · {prettyTime(selectedReport.createdAt)}</p></div><span className="badge warn">{selectedReport.status === 'open' ? 'مفتوح' : selectedReport.status === 'reviewed' ? 'تمت المراجعة' : 'مغلق'}</span></header>
               <div className="report-reason"><strong>سبب البلاغ</strong><p>{selectedReport.reason}</p></div>
-              <div className="message-stream">{reportMessages.map((message) => <MessageBubble key={message.id} message={message} own={message.senderUserId === user.id} />)}<div ref={messagesEndRef} /></div>
+              <div ref={messageStreamRef} className="message-stream">{reportMessages.map((message) => <MessageBubble key={message.id} message={message} own={message.senderUserId === user.id} />)}<div ref={messagesEndRef} /></div>
               {selectedReport.status === 'open' && <form className="report-decision" onSubmit={(event) => { event.preventDefault(); void decideReport('reviewed'); }}><label>ملاحظة المراجعة<textarea value={decisionNote} onChange={(event) => setDecisionNote(event.target.value)} required maxLength={2000} /></label><div><button className="button" type="submit" disabled={working || !decisionNote.trim()}>تسجيل المراجعة</button><button className="button button-outline" type="button" disabled={working || !decisionNote.trim()} onClick={() => void decideReport('dismissed')}>إغلاق البلاغ</button></div></form>}
             </>
           ) : selectedThread ? (
             <>
-              <header className="conversation-header"><span className="thread-avatar is-large" aria-hidden="true">{(selectedThread.participants[0]?.displayName || selectedThread.store.name).slice(0, 1)}</span><div className="conversation-title"><span className="eyebrow">{selectedThread.kind === 'vendor_admin' ? 'قناة دعم خاصة' : readableRole(selectedThread.participants[0]?.role ?? 'vendor')}</span><h2>{selectedThread.kind === 'vendor_admin' ? `الدعم · ${selectedThread.store.name}` : selectedThread.participants[0]?.displayName || selectedThread.store.name}</h2><p>{selectedThread.context?.title ? <>سياق المنتج: <strong>{selectedThread.context.title}</strong>{selectedThread.context.sku ? ` · ${selectedThread.context.sku}` : ''}</> : selectedThread.store.name}</p></div><div className="conversation-actions">{selectedThread.context?.productId && <Link className="button button-quiet" to={`/products?store=${encodeURIComponent(selectedThread.store.slug)}`}>عرض المتجر</Link>}</div></header>
-              <div className="message-stream" aria-live="polite" aria-relevant="additions text">{allMessages.map((message) => <MessageBubble key={message.id} message={message} own={message.senderUserId === user.id} />)}{!allMessages.length && <div className="message-empty-stream"><span aria-hidden="true">✦</span><strong>بداية تواصل جديد</strong><p>رسائلك ومرفقاتك هنا خاصة بالمشاركين في هذه المحادثة.</p></div>}<div ref={messagesEndRef} /></div>
+              <header className="conversation-header"><button type="button" className="mobile-thread-back" onClick={() => setMobileListVisible(true)} aria-label="العودة إلى قائمة المحادثات">رجوع للمحادثات</button><span className="thread-avatar is-large" aria-hidden="true">{(otherParticipant(selectedThread.participants, user.id, user.role)?.displayName || selectedThread.store.name).slice(0, 1)}</span><div className="conversation-title"><span className="eyebrow">{selectedThread.kind === 'vendor_admin' ? 'قناة دعم خاصة' : readableRole(otherParticipant(selectedThread.participants, user.id, user.role)?.role ?? 'vendor')}</span><h2>{selectedThread.kind === 'vendor_admin' ? `الدعم · ${selectedThread.store.name}` : otherParticipant(selectedThread.participants, user.id, user.role)?.displayName || selectedThread.store.name}</h2><p>{selectedThread.context?.title ? <>سياق المنتج: <strong>{selectedThread.context.title}</strong>{selectedThread.context.sku ? ` · ${selectedThread.context.sku}` : ''}</> : selectedThread.store.name}</p></div><div className="conversation-actions">{selectedThread.context?.productId && <Link className="button button-quiet" to={`/products?store=${encodeURIComponent(selectedThread.store.slug)}`}>عرض المتجر</Link>}</div></header>
+              <div ref={messageStreamRef} className="message-stream" aria-live="polite" aria-relevant="additions text">{allMessages.map((message) => <MessageBubble key={message.id} message={message} own={message.senderUserId === user.id} />)}{!allMessages.length && <div className="message-empty-stream"><span aria-hidden="true">✦</span><strong>بداية تواصل جديد</strong><p>رسائلك ومرفقاتك هنا خاصة بالمشاركين في هذه المحادثة.</p></div>}<div ref={messagesEndRef} /></div>
               <div className="message-policy-note"><span aria-hidden="true">◈</span> لا تُنشأ طلبات أو مدفوعات عند المراسلة. الملفات الخاصة لا تحفظ في معرض الصور العام.</div>
               {selectedThread.kind === 'customer_vendor' && <div className="conversation-safety"><details><summary>خيارات الأمان</summary><div className="safety-controls"><form onSubmit={(event) => void reportThread(event)}><label htmlFor="report-reason">إبلاغ عن المحادثة</label><div><input id="report-reason" value={reportReason} onChange={(event) => setReportReason(event.target.value)} placeholder="اذكر سبب البلاغ" maxLength={2000} required /><button className="button button-outline" type="submit" disabled={working || !reportReason.trim()}>إرسال البلاغ</button></div></form>{selectedThread.blocked && !selectedThread.blockedByMe ? <span className="muted">الطرف الآخر أوقف المراسلة؛ لا يمكن إلغاء حظره من حسابك.</span> : <button className="button button-danger-outline" type="button" disabled={working} onClick={() => void setBlocked(!selectedThread.blockedByMe)}>{selectedThread.blockedByMe ? 'إلغاء الحظر' : 'حظر الطرف الآخر'}</button>}{selectedThread.blocked && <span className="muted">المراسلة متوقفة حتى يُرفع الحظر.</span>}</div></details></div>}
               {canCompose ? <form className="message-composer" onSubmit={(event) => void submitMessage(event)}><div className="attachment-preview-row">{attachments.map((attachment) => <span className="attachment-chip" key={attachment.id}><a href={attachment.downloadUrl} target="_blank" rel="noreferrer">{attachment.name}</a><button type="button" aria-label={`إزالة ${attachment.name}`} onClick={() => setAttachments((current) => current.filter((file) => file.id !== attachment.id))}>×</button><small>{Math.ceil(attachment.byteSize / 1024)} ك.ب</small></span>)}</div><label className="sr-only" htmlFor="message-draft">اكتب رسالة</label><textarea id="message-draft" value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="اكتب رسالتك…" maxLength={10000} rows={2} disabled={busy} /><div className="composer-controls"><div><button type="button" className="button button-quiet" onClick={() => fileRef.current?.click()} disabled={uploading || attachments.length >= 5}>إرفاق ملف</button><input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,application/pdf" hidden onChange={(event) => void uploadFiles(event)} /><small>صور أو PDF · حتى 5 م.ب · بحد أقصى 5 ملفات</small></div><button className="button" type="submit" disabled={busy || uploading || (!draft.trim() && attachments.length === 0)}>{busy ? 'جارٍ الإرسال…' : queued ? 'إعادة محاولة الإرسال' : 'إرسال الرسالة'}</button></div></form> : <div className="message-closed-notice" role="status">{selectedThread.blocked ? 'المراسلة متوقفة بسبب الحظر. ارفع الحظر للمتابعة.' : 'هذه المحادثة مغلقة ولا تستقبل رسائل جديدة.'}</div>}

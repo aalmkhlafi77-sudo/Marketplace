@@ -126,6 +126,30 @@ describe('M07 messaging real-account browser acceptance on MariaDB', () => {
     await customerPage.getByRole('heading', { name: 'المراسلات' }).waitFor();
     await expect(customerPage.getByLabel('اكتب رسالة')).toBeVisible();
     await expect(customerPage.locator('.conversation-header')).toContainText('منتج اختبار المراسلة');
+    await expect(customerPage.getByRole('button', { name: 'العودة إلى قائمة المحادثات' })).toBeVisible();
+    await expect(customerPage.locator('.message-sidebar')).toBeHidden();
+    await customerPage.screenshot({ path: path.join(process.env.RUNNER_TEMP ?? os.tmpdir(), 'marketplace-m07-messaging-mobile-conversation.png'), fullPage: true });
+    await customerPage.getByRole('button', { name: 'العودة إلى قائمة المحادثات' }).click();
+    await expect(customerPage.locator('.message-sidebar')).toBeVisible();
+    await customerPage.screenshot({ path: path.join(process.env.RUNNER_TEMP ?? os.tmpdir(), 'marketplace-m07-messaging-mobile-list.png'), fullPage: true });
+    await expect(customerPage.locator('.message-conversation')).toBeHidden();
+    await customerPage.locator('.thread-list-item.is-selected').click();
+    await expect(customerPage.locator('.message-conversation')).toBeVisible();
+    await customerPage.keyboard.press('Tab');
+    const skipLink = customerPage.locator('.skip-link');
+    await skipLink.focus();
+    const skipBounds = await skipLink.boundingBox();
+    expect(skipBounds).not.toBeNull();
+    expect(skipBounds!.x).toBeGreaterThanOrEqual(0);
+    expect(skipBounds!.x + skipBounds!.width).toBeLessThanOrEqual(412);
+    const headingBounds = await customerPage.locator('.messaging-heading h1').boundingBox();
+    expect(headingBounds).not.toBeNull();
+    const overlapsHeading = skipBounds!.x < headingBounds!.x + headingBounds!.width
+      && skipBounds!.x + skipBounds!.width > headingBounds!.x
+      && skipBounds!.y < headingBounds!.y + headingBounds!.height
+      && skipBounds!.y + skipBounds!.height > headingBounds!.y;
+    expect(overlapsHeading).toBe(false);
+    expect(await skipLink.evaluate((element) => getComputedStyle(element).zIndex)).toBe('10000');
 
     let dropCommittedResponse = true;
     await customerPage.route(`**/api/messages/threads/${threadId}/messages`, async (route) => {

@@ -1653,3 +1653,4 @@ a.admin-nav-link:hover { transform: translateX(-2px); }
   .hero-feature-visual { min-height: 260px; }
   .hero-feature-details { inset-inline: 10px; bottom: 10px; padding: 12px; }
 }
+.skip-link:focus { z-index: 10000; max-width: calc(100vw - 24px); outline: 3px solid #d8a959; outline-offset: 3px; }

@@ -14,7 +14,7 @@
 
 ## 2. Logical data model (forward-only MySQL migration 0005)
 
-All entity identifiers are UUID strings. Database timestamps are server defaults (`CURRENT_TIMESTAMP(3)`); message order is the monotonically allocated per-thread `sequence_no`, not client time.
+All entity identifiers are UUID strings. Database timestamps are server defaults (`CURRENT_TIMESTAMP(3)`); message order is the monotonically allocated per-thread `sequence_no`, not client time. Drizzle's generated DDL omits existing database table options, so migration 0005 explicitly sets every new table to `ENGINE=InnoDB DEFAULT CHARACTER SET=utf8mb4 COLLATE=utf8mb4_unicode_ci`, matching the established schema and preserving FK compatibility.
 
 | Table | Purpose and principal constraints |
 |---|---|

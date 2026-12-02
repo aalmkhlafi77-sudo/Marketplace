@@ -14,7 +14,7 @@ CREATE TABLE `message_attachments` (
 	CONSTRAINT `message_attachments_storage_uq` UNIQUE(`storage_key`),
 	CONSTRAINT `message_attachments_size_chk` CHECK(`message_attachments`.`byte_size` between 1 and 5242880),
 	CONSTRAINT `message_attachments_mime_chk` CHECK(`message_attachments`.`mime_type` in ('image/jpeg', 'image/png', 'image/webp', 'application/pdf'))
-);
+) ENGINE=InnoDB DEFAULT CHARACTER SET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 --> statement-breakpoint
 CREATE TABLE `message_blocks` (
 	`id` varchar(36) NOT NULL,
@@ -25,7 +25,7 @@ CREATE TABLE `message_blocks` (
 	CONSTRAINT `message_blocks_id` PRIMARY KEY(`id`),
 	CONSTRAINT `message_blocks_relationship_uq` UNIQUE(`thread_id`,`blocker_user_id`,`blocked_user_id`),
 	CONSTRAINT `message_blocks_distinct_users_chk` CHECK(`message_blocks`.`blocker_user_id` <> `message_blocks`.`blocked_user_id`)
-);
+) ENGINE=InnoDB DEFAULT CHARACTER SET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 --> statement-breakpoint
 CREATE TABLE `message_entries` (
 	`id` varchar(36) NOT NULL,
@@ -41,7 +41,7 @@ CREATE TABLE `message_entries` (
 	CONSTRAINT `message_entries_idempotency_uq` UNIQUE(`thread_id`,`sender_user_id`,`idempotency_key`),
 	CONSTRAINT `message_entries_sequence_chk` CHECK(`message_entries`.`sequence_no` > 0),
 	CONSTRAINT `message_entries_body_length_chk` CHECK(char_length(`message_entries`.`body`) <= 10000)
-);
+) ENGINE=InnoDB DEFAULT CHARACTER SET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 --> statement-breakpoint
 CREATE TABLE `message_notifications` (
 	`id` varchar(36) NOT NULL,
@@ -52,7 +52,7 @@ CREATE TABLE `message_notifications` (
 	`read_at` datetime(3),
 	CONSTRAINT `message_notifications_id` PRIMARY KEY(`id`),
 	CONSTRAINT `message_notifications_recipient_entry_uq` UNIQUE(`recipient_user_id`,`entry_id`)
-);
+) ENGINE=InnoDB DEFAULT CHARACTER SET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 --> statement-breakpoint
 CREATE TABLE `message_participants` (
 	`thread_id` varchar(36) NOT NULL,
@@ -64,7 +64,7 @@ CREATE TABLE `message_participants` (
 	CONSTRAINT `message_participants_thread_id_user_id_pk` PRIMARY KEY(`thread_id`,`user_id`),
 	CONSTRAINT `message_participants_role_chk` CHECK(`message_participants`.`role` in ('customer', 'vendor', 'admin')),
 	CONSTRAINT `message_participants_read_chk` CHECK(`message_participants`.`last_read_sequence` >= 0)
-);
+) ENGINE=InnoDB DEFAULT CHARACTER SET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 --> statement-breakpoint
 CREATE TABLE `message_rate_limits` (
 	`actor_user_id` varchar(36) NOT NULL,
@@ -74,7 +74,7 @@ CREATE TABLE `message_rate_limits` (
 	`updated_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
 	CONSTRAINT `message_rate_limits_actor_user_id_action_window_start_pk` PRIMARY KEY(`actor_user_id`,`action`,`window_start`),
 	CONSTRAINT `message_rate_limits_hits_chk` CHECK(`message_rate_limits`.`hits` >= 0)
-);
+) ENGINE=InnoDB DEFAULT CHARACTER SET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 --> statement-breakpoint
 CREATE TABLE `message_reports` (
 	`id` varchar(36) NOT NULL,
@@ -90,7 +90,7 @@ CREATE TABLE `message_reports` (
 	CONSTRAINT `message_reports_reporter_thread_uq` UNIQUE(`reporter_user_id`,`thread_id`),
 	CONSTRAINT `message_reports_status_chk` CHECK(`message_reports`.`status` in ('open', 'reviewed', 'dismissed')),
 	CONSTRAINT `message_reports_reason_chk` CHECK(char_length(trim(`message_reports`.`reason`)) between 1 and 2000)
-);
+) ENGINE=InnoDB DEFAULT CHARACTER SET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 --> statement-breakpoint
 CREATE TABLE `message_threads` (
 	`id` varchar(36) NOT NULL,
@@ -115,7 +115,7 @@ CREATE TABLE `message_threads` (
 	CONSTRAINT `message_threads_sequence_chk` CHECK(`message_threads`.`last_sequence` >= 0),
 	CONSTRAINT `message_threads_context_chk` CHECK((`message_threads`.`product_id` IS NULL AND `message_threads`.`variant_id` IS NULL) OR `message_threads`.`kind` = 'customer_vendor'),
 	CONSTRAINT `message_threads_customer_kind_chk` CHECK((`message_threads`.`kind` = 'customer_vendor' AND `message_threads`.`customer_user_id` IS NOT NULL) OR (`message_threads`.`kind` = 'vendor_admin' AND `message_threads`.`customer_user_id` IS NULL AND `message_threads`.`product_id` IS NULL AND `message_threads`.`variant_id` IS NULL))
-);
+) ENGINE=InnoDB DEFAULT CHARACTER SET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 --> statement-breakpoint
 ALTER TABLE `message_attachments` ADD CONSTRAINT `message_attachments_thread_id_message_threads_id_fk` FOREIGN KEY (`thread_id`) REFERENCES `message_threads`(`id`) ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE `message_attachments` ADD CONSTRAINT `message_attachments_entry_id_message_entries_id_fk` FOREIGN KEY (`entry_id`) REFERENCES `message_entries`(`id`) ON DELETE restrict ON UPDATE no action;--> statement-breakpoint

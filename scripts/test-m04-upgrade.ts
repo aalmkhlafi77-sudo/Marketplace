@@ -51,8 +51,12 @@ async function main() {
       if ((events as unknown[]).length !== 1) throw new Error('inquiry_events table missing after M04 migration');
       const messagingTables = ['message_threads', 'message_participants', 'message_entries', 'message_attachments', 'message_notifications', 'message_reports', 'message_blocks', 'message_rate_limits'];
       for (const table of messagingTables) {
-        const [found] = await verifyPool.query(`SHOW TABLES LIKE '${table}'`);
-        if ((found as unknown[]).length !== 1) throw new Error(`${table} table missing after M07 migration`);
+        const [found] = await verifyPool.execute('SELECT engine, table_collation FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = ?', [table]);
+        const migratedTable = (found as Array<{ engine: string; table_collation: string }>)[0];
+        if (!migratedTable) throw new Error(`${table} table missing after M07 migration`);
+        if (migratedTable.engine?.toLowerCase() !== 'innodb' || !migratedTable.table_collation?.toLowerCase().startsWith('utf8mb4_')) {
+          throw new Error(`${table} must use InnoDB and utf8mb4; got ${migratedTable.engine}/${migratedTable.table_collation}`);
+        }
       }
       console.log(`[mariadb:m07-upgrade] upgraded legacy data through 0005 and retained category ${slug}`);
       if (process.env.GITHUB_STEP_SUMMARY) {

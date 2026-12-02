@@ -73,6 +73,7 @@ export function registerPublicStoreRoutes(app: FastifyInstance): void {
     }
     return {
       store: {
+        id: row.store.id,
         name: row.store.name,
         slug: row.store.slug,
         description: row.store.description,

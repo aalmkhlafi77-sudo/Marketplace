@@ -22,6 +22,7 @@ import { useCustomization } from './contexts/CustomizationContext';
 import StorePage from './pages/StorePage';
 import Stores from './pages/Stores';
 import SellerDashboard from './pages/SellerDashboard';
+import Messaging from './pages/Messaging';
 
 export interface User {
   id: string;
@@ -54,7 +55,7 @@ export function useMe() {
   return { user, loading, authUnavailable, retrySessionCheck: () => setRetryCount((count) => count + 1), setUser };
 }
 
-function AdminPages() {
+function AdminPages({ user }: { user: User }) {
   const { pathname } = useLocation();
   if (pathname === '/admin/products') return <AdminProducts />;
   if (pathname === '/admin/categories') return <AdminCatalogResources key={pathname} kind="categories" />;
@@ -64,6 +65,7 @@ function AdminPages() {
   if (pathname === '/admin/vendors') return <AdminVendors />;
   if (pathname === '/admin/product-reviews') return <AdminProductReviews />;
   if (pathname === '/admin/customization') return <AdminCustomization />;
+  if (pathname === '/admin/messages') return <Messaging user={user} adminMode />;
   return <AdminHome />;
 }
 
@@ -90,7 +92,8 @@ export default function App() {
       <Route path="/register" element={<Register onLogin={setUser} />} />
       <Route path="/register/vendor" element={<VendorRegister onLogin={setUser} />} />
       <Route path="/seller" element={loading ? <section className="site-container page-content" role="status">جارٍ التحقق من حساب البائع…</section> : user?.role === 'vendor' ? <SellerDashboard user={user} onLogout={() => setUser(null)} /> : !user ? <Navigate to="/login?next=%2Fseller" replace /> : <section className="site-container page-content state-panel state-error"><h1>هذه المساحة للبائعين</h1><p>سجّل الدخول بحساب بائع لإدارة متجرك.</p><Link className="button" to="/account">العودة إلى حسابي</Link></section>} />
-      <Route path="/admin/*" element={<AdminGate user={user} loading={loading} authUnavailable={authUnavailable} onRetry={retrySessionCheck} onLogout={() => setUser(null)}><AdminPages /></AdminGate>} />
+      <Route path="/messages" element={loading ? <section className="site-container page-content" role="status">جارٍ التحقق من الحساب…</section> : !user ? <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`} replace /> : user.role === 'admin' ? <Navigate to="/admin/messages" replace /> : <Messaging user={user} />} />
+      <Route path="/admin/*" element={<AdminGate user={user} loading={loading} authUnavailable={authUnavailable} onRetry={retrySessionCheck} onLogout={() => setUser(null)}><AdminPages user={user!} /></AdminGate>} />
       <Route
         path="/account"
         element={loading

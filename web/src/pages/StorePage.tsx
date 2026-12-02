@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { api } from '../api';
 import ProductCard, { type ProductListItem } from '../components/ProductCard';
+import StartConversationButton from '../components/StartConversationButton';
 import { buildContactHref, type InquiryChannel } from '../lib/catalog';
 
 interface StoreDetail {
@@ -92,6 +93,8 @@ export default function StorePage() {
           })}</>
         ) : <span className="muted">لا توجد قنوات تواصل عامة منشورة.</span>}
       </p>
+
+      <div className="store-message-cta"><StartConversationButton storeId={store.id} className="button button-outline" /></div>
 
       <h2>منتجات المتجر</h2>
       {items.length === 0 ? (

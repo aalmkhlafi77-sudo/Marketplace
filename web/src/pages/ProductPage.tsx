@@ -11,6 +11,7 @@ import VariableConfigurator, {
   type ConfigVariant,
 } from '../components/VariableConfigurator';
 import ProductTabs from '../components/ProductTabs';
+import StartConversationButton from '../components/StartConversationButton';
 import RelatedProductsSection from '../components/RelatedProductsSection';
 import { categoryBrowseHref } from '../lib/navigation';
 import {
@@ -41,6 +42,7 @@ interface Detail {
     createdAt: string;
   };
   store: {
+    id: string;
     slug: string;
     name: string;
     status: string;
@@ -306,8 +308,9 @@ export default function ProductPage() {
             ) : (
               <p className="muted small">لا توجد قناة تواصل منشورة لهذا المتجر.</p>
             )}
+            <StartConversationButton storeId={store.id} productId={product.id} variantId={matchedVariant?.id} className="button button-outline product-message-action" disabled={needsSelection} label={needsSelection ? 'اختر خيارات المنتج أولاً' : 'مراسلة البائع'} />
             <p className="pdp-cta-note">
-              الاستفسار يفتح قناة التواصل المباشرة للمتجر — لا ينشئ طلباً ولا يخصم من المخزون.
+              الاستفسار يفتح قناة التواصل المباشرة للمتجر — لا ينشئ طلباً ولا يخصم من المخزون. المراسلة الداخلية محفوظة داخل المنصة.
             </p>
           </div>
 

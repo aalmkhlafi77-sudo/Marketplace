@@ -68,7 +68,7 @@ jobs:
       - run: npm test
       - name: Install Chromium for real-data browser acceptance
         run: npx playwright install --with-deps chromium
-      - name: Verify catalog flows in a real browser against MariaDB
+      - name: Verify catalog and M07 messaging journeys in a real browser against MariaDB
         run: npm run test:browser
       - name: Upload browser acceptance screenshots
         if: always()

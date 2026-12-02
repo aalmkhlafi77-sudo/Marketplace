@@ -163,6 +163,7 @@ describe('M07 internal messaging — MariaDB-backed authorization, durability an
     const attachment = upload.json().attachment;
     const attachmentRow = (await h.app.db.select().from(messageAttachments).where(eq(messageAttachments.id, attachment.id)))[0]!;
     expect(attachmentRow.displayName).toBe('خاص.png');
+    expect(attachmentRow.expiresAt).toBeNull();
     expect(path.resolve(privateRoot, attachmentRow.storageKey)).not.toContain(`${path.sep}uploads${path.sep}`);
     const download = await h.app.inject({ method: 'GET', url: attachment.downloadUrl, headers: { cookie: customerA.cookie } });
     expect(download.statusCode).toBe(200);
@@ -200,6 +201,9 @@ describe('M07 internal messaging — MariaDB-backed authorization, durability an
     expect(duplicateReport.json().report.id).toBe(report.json().report.id);
     const adminCanReadReported = await h.app.inject({ method: 'GET', url: `/api/admin/reports/${report.json().report.id}`, headers: { cookie: world.adminCookie } });
     expect(adminCanReadReported.statusCode).toBe(200);
+    const adminReportRead = await h.app.inject({ method: 'POST', url: `/api/admin/reports/${report.json().report.id}/read`, headers: { cookie: world.adminCookie } });
+    expect(adminReportRead.statusCode).toBe(200);
+    expect(adminReportRead.json().lastReadSequence).toBeGreaterThan(0);
     const adminCannotReadUnreported = await h.app.inject({ method: 'GET', url: `/api/messages/threads/${threadId}`, headers: { cookie: world.adminCookie } });
     expect(adminCannotReadUnreported.statusCode).toBe(404);
     const decision = await h.app.inject({ method: 'POST', url: `/api/admin/reports/${report.json().report.id}/decision`, headers: { cookie: world.adminCookie }, payload: { status: 'reviewed', note: 'تمت المراجعة وفق الصلاحية المحدودة.' } });

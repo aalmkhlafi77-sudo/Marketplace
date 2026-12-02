@@ -577,6 +577,10 @@ export default function SiteHeader({
                               </Link>
                             </>
                           )}
+                          <Link role="menuitem" className="account-dropdown-item is-accent" to={user.role === 'admin' ? '/admin/messages' : '/messages'} onClick={closeMenus}>
+                            <span>صندوق المراسلات</span>
+                            <small>المحادثات والإشعارات الداخلية</small>
+                          </Link>
                           <Link role="menuitem" className="account-dropdown-item" to="/account" onClick={closeMenus}>
                             <span>حسابي</span>
                           </Link>

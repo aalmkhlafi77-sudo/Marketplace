@@ -47,7 +47,6 @@ const reportSchema = z.object({ reason: z.string().trim().min(1).max(2000) });
 const reportDecisionSchema = z.object({ status: z.enum(['reviewed', 'dismissed']), note: z.string().trim().min(1).max(2000) });
 const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
 const ALLOWED_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp', 'application/pdf']);
-const UPLOAD_TTL_MS = 24 * 60 * 60_000;
 
 function sha256(value: string | Buffer): string { return createHash('sha256').update(value).digest('hex'); }
 function canonicalThreadKey(parts: string[]): string { return sha256(`marketplace-message-thread|${parts.map((part) => `${Buffer.byteLength(part)}:${part}`).join('|')}`); }
@@ -238,9 +237,9 @@ async function sendMessage(app: FastifyInstance, req: FastifyRequest, threadId: 
     const blockers = await tx.select({ id: messageBlocks.id }).from(messageBlocks).where(eq(messageBlocks.threadId, threadId)).limit(1);
     if (blockers[0]) throw conflict('THREAD_BLOCKED', 'messaging is paused because this conversation is blocked');
     const attachmentRows = input.attachmentIds.length
-      ? await tx.select().from(messageAttachments).where(and(eq(messageAttachments.threadId, threadId), eq(messageAttachments.uploaderUserId, access.user.id), isNull(messageAttachments.entryId), gt(messageAttachments.expiresAt, new Date()), inArray(messageAttachments.id, input.attachmentIds))).for('update')
+      ? await tx.select().from(messageAttachments).where(and(eq(messageAttachments.threadId, threadId), eq(messageAttachments.uploaderUserId, access.user.id), isNull(messageAttachments.entryId), inArray(messageAttachments.id, input.attachmentIds))).for('update')
       : [];
-    if (attachmentRows.length !== input.attachmentIds.length) throw badRequest('ATTACHMENT_NOT_AVAILABLE', 'one or more attachments are missing, expired, already sent, or not yours');
+    if (attachmentRows.length !== input.attachmentIds.length) throw badRequest('ATTACHMENT_NOT_AVAILABLE', 'one or more attachments are missing, already sent, or not yours');
     const sequenceNo = asSequence(thread.lastSequence + 1);
     const entryId = randomUUID();
     await tx.insert(messageEntries).values({ id: entryId, threadId, sequenceNo, senderUserId: access.user.id, idempotencyKey, requestHash, body: input.body.trim() });
@@ -290,7 +289,6 @@ async function uploadAttachment(app: FastifyInstance, req: FastifyRequest, threa
   await ensureActiveThread(app, access);
   await enforceMessageRateLimit(app.db, access.user.id, 'attachment');
   const privateRoot = await getPrivateChatRoot(process.env, app.config.webDist);
-  await opportunisticAttachmentCleanup(app, privateRoot);
   const part = await req.file({ limits: { fileSize: MAX_ATTACHMENT_BYTES, files: 1 } }).catch(() => null);
   if (!part) throw badRequest('NO_FILE', 'multipart field "file" is required');
   let bytes: Buffer;
@@ -305,21 +303,12 @@ async function uploadAttachment(app: FastifyInstance, req: FastifyRequest, threa
   try {
     const [row] = await insertAndFetch(app.db, messageAttachments, {
       threadId, uploaderUserId: access.user.id, storageKey, displayName: sanitizedDisplayName(part.filename),
-      mimeType: actualMime, byteSize: bytes.length, sha256: sha256(bytes), expiresAt: new Date(Date.now() + UPLOAD_TTL_MS),
+      mimeType: actualMime, byteSize: bytes.length, sha256: sha256(bytes), expiresAt: null,
     });
     return { attachment: publicAttachment(row!) };
   } catch (error) {
     await fs.rm(absolutePath, { force: true }).catch(() => undefined);
     throw error;
-  }
-}
-
-async function opportunisticAttachmentCleanup(app: FastifyInstance, privateRoot: string): Promise<void> {
-  const expired = await app.db.select().from(messageAttachments)
-    .where(and(isNull(messageAttachments.entryId), lt(messageAttachments.expiresAt, new Date()))).limit(20);
-  for (const row of expired) {
-    await app.db.delete(messageAttachments).where(and(eq(messageAttachments.id, row.id), isNull(messageAttachments.entryId)));
-    await fs.rm(resolvePrivateChatFile(privateRoot, row.storageKey), { force: true }).catch(() => undefined);
   }
 }
 
@@ -564,6 +553,15 @@ export function registerMessagingRoutes(app: FastifyInstance): void {
     return { report: { id, threadId: access.thread.id, reason: report.reason, status: report.status }, thread: await makeThreadSummary(app, access.thread, user.id), messages };
   });
 
+  app.post('/admin/reports/:id/read', async (req) => {
+    const { user } = requireRole(req, 'admin');
+    const { id } = req.params as { id: string };
+    const { access } = await loadReportedThreadAccess(app, req, id);
+    await ensureParticipant(app, access.thread.id, user.id, 'admin');
+    await writeAudit(app.db, { actorUserId: user.id, action: 'message.report.read', entity: 'message_report', entityId: id, details: { threadId: access.thread.id }, ip: auditIp(req) });
+    return { lastReadSequence: await readThread(app, access, access.thread.lastSequence) };
+  });
+
   app.post('/admin/reports/:id/decision', async (req) => {
     const { user } = requireRole(req, 'admin');
     const { id } = req.params as { id: string };
@@ -615,14 +613,4 @@ export function registerMessagingRoutes(app: FastifyInstance): void {
     return { lastReadSequence: await readThread(app, access, access.thread.lastSequence) };
   });
 
-  // Keep storage maintenance opportunistic and bounded; there is no resident worker.
-  app.addHook('onReady', async () => {
-    if (!process.env.CHAT_PRIVATE_ROOT) return;
-    try {
-      const root = await getPrivateChatRoot(process.env, app.config.webDist);
-      await opportunisticAttachmentCleanup(app, root);
-    } catch (error) {
-      app.log.warn({ error }, 'private chat storage is unavailable; attachments remain disabled');
-    }
-  });
 }

@@ -50,6 +50,13 @@
       "when": 1796244550020,
       "tag": "0006_city_management",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "5",
+      "when": 1796246108850,
+      "tag": "0007_vendor_product_editor",
+      "breakpoints": true
     }
   ]
 }

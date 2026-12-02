@@ -213,6 +213,8 @@ export const products = mysqlTable(
     slug: varchar('slug', { length: 191 }).notNull().unique(),
     description: text('description').notNull().default(''),
     editorialStatus: text('editorial_status').notNull().default('draft'),
+    shortDescription: text('short_description').notNull().default(''),
+    attributeSettings: json('attribute_settings').$type<Array<{ attributeId: string; showOnProduct: boolean; useInVariants: boolean }>>(),
     reviewNote: text('review_note'),
     reviewedBy: varchar('reviewed_by', { length: 36 }).references(() => users.id, { onDelete: 'set null' }),
     reviewedAt: datetime('reviewed_at', { mode: 'date', fsp: 3 }),
@@ -259,6 +261,7 @@ export const variants = mysqlTable(
     color: text('color'),
     size: text('size'),
     priceMinor: bigint('price_minor', { mode: 'number' }).notNull(),
+    compareAtPriceMinor: bigint('compare_at_price_minor', { mode: 'number' }),
     stockOnHand: int('stock_on_hand'),
     stockReserved: int('stock_reserved'),
     position: int('position').notNull().default(0),
@@ -269,6 +272,7 @@ export const variants = mysqlTable(
   (t) => ({
     skuUq: uniqueIndex('variants_product_sku_key').on(t.productId, t.sku),
     priceChk: check('variants_price_chk', sql`${t.priceMinor} between 0 and 9007199254740991`),
+    compareAtPriceChk: check('variants_compare_at_price_chk', sql`${t.compareAtPriceMinor} IS NULL OR (${t.compareAtPriceMinor} > ${t.priceMinor} AND ${t.compareAtPriceMinor} <= 9007199254740991)`),
     stockChk: check(
       'variants_stock_pair_chk',
       sql`(${t.stockOnHand} IS NULL AND ${t.stockReserved} IS NULL) OR (${t.stockOnHand} IS NOT NULL AND ${t.stockReserved} IS NOT NULL AND ${t.stockOnHand} >= 0 AND ${t.stockReserved} >= 0)`,

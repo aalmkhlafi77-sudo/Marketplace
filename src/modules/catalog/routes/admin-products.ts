@@ -1,3 +1,4 @@
+import { MAX_VARIANTS_PER_PRODUCT } from '../product-limits.js';
 import { assertCityAssignment } from '../../vendors/city-assignment.js';
 import { createHash, randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
@@ -39,15 +40,19 @@ export const variantSchema = z.object({
   color: z.string().trim().min(1).max(60).nullish(),
   size: z.string().trim().min(1).max(60).nullish(),
   priceMinor: z.number().int().min(0).max(9_000_000_000),
+  compareAtPriceMinor: z.number().int().min(1).max(9_000_000_000).nullish(),
   stockOnHand: z.number().int().min(0).max(1_000_000_000).nullish().optional(),
   attributeValues: z.array(variantAttributeValueSchema).max(20).default([]),
 });
 const attributeValueSchema = z.object({ attributeId: id, value: z.string().trim().min(1).max(500) });
+export const attributeSettingsSchema = z.array(z.object({ attributeId: id, showOnProduct: z.boolean(), useInVariants: z.boolean() })).max(50).nullable();
 const productFields = z.object({
   storeId: id,
   title: z.string().trim().min(2).max(160),
   slug: z.string().trim().min(3).max(60).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).optional(),
   description: z.string().max(5000).default(''),
+  shortDescription: z.string().max(1000).default(''),
+  attributeSettings: attributeSettingsSchema.default(null),
   categoryId: id.nullish(),
   brandId: id.nullish(),
   unitId: id.nullish(),
@@ -56,7 +61,7 @@ const productFields = z.object({
   showPrice: z.boolean().default(true),
   availabilityState: z.enum(['available', 'unavailable_hidden', 'coming_soon']).default('available'),
   editorialStatus: z.enum(['draft', 'published', 'archived']).default('draft'),
-  variants: z.array(variantSchema).min(1).max(20),
+  variants: z.array(variantSchema).min(1).max(MAX_VARIANTS_PER_PRODUCT),
   attributeValues: z.array(attributeValueSchema).max(50).default([]),
 });
 export const productInput = productFields.superRefine((value, ctx) => {
@@ -70,6 +75,7 @@ export const productInput = productFields.superRefine((value, ctx) => {
     ctx.addIssue({ code: 'custom', path: ['variants'], message: 'Variant SKUs must be unique per product.' });
   }
   value.variants.forEach((variant, index) => {
+    if (variant.compareAtPriceMinor != null && variant.compareAtPriceMinor <= variant.priceMinor) ctx.addIssue({ code: 'custom', path: ['variants', index, 'compareAtPriceMinor'], message: 'Regular price must exceed the sale price.' });
     const attributeIds = variant.attributeValues.map((entry) => entry.attributeId);
     if (new Set(attributeIds).size !== attributeIds.length) ctx.addIssue({ code: 'custom', path: ['variants', index, 'attributeValues'], message: 'A variant can have only one value per attribute.' });
   });
@@ -93,6 +99,8 @@ export const patchInput = z.object({
   title: z.string().trim().min(2).max(160).optional(),
   slug: z.string().trim().min(3).max(60).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).optional(),
   description: z.string().max(5000).optional(),
+  shortDescription: z.string().max(1000).optional(),
+  attributeSettings: attributeSettingsSchema.optional(),
   categoryId: id.nullish().optional(),
   brandId: id.nullish().optional(),
   unitId: id.nullish().optional(),
@@ -116,7 +124,7 @@ const listQuery = z.object({
 });
 
 const imageTypes: Record<string, string> = { 'image/png': '.png', 'image/jpeg': '.jpg', 'image/webp': '.webp' };
-async function saveProductImage(req: FastifyRequest) {
+export async function saveProductImage(req: FastifyRequest) {
   let part: Awaited<ReturnType<typeof req.file>>;
   try { part = await req.file({ limits: { fileSize: 5 * 1024 * 1024, files: 1 } }); }
   catch { throw badRequest('UPLOAD_FAILED', 'could not read image upload'); }
@@ -177,6 +185,24 @@ export async function validateVariantAttributes(app: FastifyInstance, variantsIn
   const rows = await app.db.select().from(catalogAttributes).where(inArray(catalogAttributes.id, attributeIds));
   if (rows.some((attribute) => !attribute.useInVariants)) throw badRequest('ATTRIBUTE_NOT_VARIANT', 'variant dimensions must be marked for variant use');
 }
+export async function validateProductAttributeSettings(app: FastifyInstance, input: z.infer<typeof productInput>) {
+  if (input.attributeSettings === null) return; // Legacy products keep platform defaults.
+  const settings = input.attributeSettings;
+  if (new Set(settings.map(item => item.attributeId)).size !== settings.length) throw badRequest('DUPLICATE_ATTRIBUTE_SETTING', 'attribute settings must be unique');
+  const rows = settings.length ? await app.db.select().from(catalogAttributes).where(inArray(catalogAttributes.id, settings.map(item => item.attributeId))) : [];
+  if (rows.length !== settings.length) throw badRequest('ATTRIBUTE_NOT_FOUND', 'unknown configured attribute');
+  for (const setting of settings) {
+    const attribute = rows.find(row => row.id === setting.attributeId)!;
+    if ((setting.useInVariants && !attribute.useInVariants) || (setting.showOnProduct && !attribute.showOnProduct)) throw badRequest('ATTRIBUTE_POLICY', 'product settings cannot exceed platform attribute permissions');
+    const selected = input.attributeValues.filter(item => item.attributeId === setting.attributeId);
+    if (attribute.valueType === 'boolean' && selected.length > 1) throw badRequest('INVALID_ATTRIBUTE_VALUE', 'boolean attributes accept one value');
+  }
+  for (const value of input.variants.flatMap(variant => variant.attributeValues)) {
+    const setting = settings.find(item => item.attributeId === value.attributeId);
+    if (!setting?.useInVariants || !input.attributeValues.some(item => item.attributeId === value.attributeId && item.value === value.value)) throw badRequest('VARIANT_ATTRIBUTE_SELECTION', 'variant values must belong to selected variant attributes');
+  }
+}
+
 export async function validateAttributeCategoryScope(app: FastifyInstance, categoryId: string | null | undefined, values: Array<{ attributeId: string; value: string }>) {
   const attributeIds = [...new Set(values.map((item) => item.attributeId))];
   if (!attributeIds.length) return;
@@ -196,6 +222,8 @@ export function productValues(input: z.infer<typeof productInput>, slug: string)
     title: input.title,
     slug,
     description: input.description,
+    shortDescription: input.shortDescription,
+    attributeSettings: input.attributeSettings,
     editorialStatus: input.editorialStatus,
     productType: input.productType,
     showPrice: input.showPrice,
@@ -275,6 +303,7 @@ export function registerAdminProductRoutes(app: FastifyInstance): void {
     await assertReferences(app, input);
     await validateAttributes(app, input.attributeValues);
     await validateVariantAttributes(app, input.variants);
+    await validateProductAttributeSettings(app, input);
     await validateAttributeCategoryScope(app, input.categoryId, [...input.attributeValues, ...input.variants.flatMap((variant) => variant.attributeValues)]);
     const store = (await app.db.select().from(stores).where(eq(stores.id, input.storeId)).limit(1))[0]!;
     if (input.editorialStatus === 'published') assertStoreCanPublish(store.status);
@@ -286,7 +315,7 @@ export function registerAdminProductRoutes(app: FastifyInstance): void {
         const [product] = await insertAndFetch(tx, products, productValues(input, slug));
         const variantRows = await insertAndFetch(tx, variants, input.variants.map((variant, position) => ({
           productId: product!.id, sku: variant.sku, color: variant.color ?? null, size: variant.size ?? null,
-          priceMinor: variant.priceMinor, stockOnHand: stocks[position] ?? null, stockReserved: stocks[position] === null ? null : 0, position,
+          priceMinor: variant.priceMinor, compareAtPriceMinor: variant.compareAtPriceMinor ?? null, stockOnHand: stocks[position] ?? null, stockReserved: stocks[position] === null ? null : 0, position,
         })));
         const variantValueRows = variantRows.flatMap((variant, index) => input.variants[index]!.attributeValues.map((item) => ({ variantId: variant.id, ...item })));
         if (variantValueRows.length) await tx.insert(variantAttributeValues).values(variantValueRows);
@@ -323,6 +352,7 @@ export function registerAdminProductRoutes(app: FastifyInstance): void {
     await assertReferences(app, merged);
     await validateAttributes(app, merged.attributeValues);
     await validateVariantAttributes(app, merged.variants);
+    await validateProductAttributeSettings(app, merged);
     await validateAttributeCategoryScope(app, merged.categoryId, [...merged.attributeValues, ...merged.variants.flatMap((variant) => variant.attributeValues)]);
     const currentVariantIds = new Set(currentVariants.map((variant) => variant.id));
     if (merged.variants.some((variant) => variant.id && !currentVariantIds.has(variant.id))) throw badRequest('INVALID_VARIANT_ID', 'variant id does not belong to this product');

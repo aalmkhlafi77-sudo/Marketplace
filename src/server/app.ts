@@ -1,3 +1,4 @@
+import { registerVendorProductActions } from '../modules/catalog/routes/vendor-product-actions.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
@@ -185,6 +186,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       registerAdminVendorRoutes(api);
       registerPublicStoreRoutes(api);
       registerVendorProductRoutes(api);
+      registerVendorProductActions(api);
       registerAdminCatalogRoutes(api);
       registerAdminMetadataRoutes(api);
       registerAdminProductRoutes(api);

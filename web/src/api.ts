@@ -54,7 +54,8 @@ export async function api<T>(
   idempotencyKey?: string,
 ): Promise<T> {
   const headers: Record<string, string> = {};
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  const multipart = typeof FormData !== 'undefined' && body instanceof FormData;
+  if (body !== undefined && !multipart) headers['Content-Type'] = 'application/json';
   if (idempotencyKey) headers['Idempotency-Key'] = idempotencyKey;
   let res: Response;
   try {
@@ -63,7 +64,7 @@ export async function api<T>(
       headers,
       credentials: 'same-origin',
       cache: method === 'GET' ? 'no-store' : 'default',
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : multipart ? body as FormData : JSON.stringify(body),
     });
   } catch {
     throw new RequestError(0, 'NETWORK_ERROR', userFacingRequestMessage(0, 'NETWORK_ERROR', '', false));

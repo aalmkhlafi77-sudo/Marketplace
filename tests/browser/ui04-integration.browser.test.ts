@@ -218,6 +218,8 @@ describe('UI04 actual API integration in an isolated fixture database',()=>{
     try{
       await page.goto(base+'/',{waitUntil:'networkidle'});
       const ticker=page.locator('.custom-announcement-ticker'),tickerTrack=page.locator('.custom-announcement-ticker-track');
+      // UI-05 puts the ticker under Chromium's initial (0,0) pointer; leave it before testing autoplay.
+      await page.mouse.move(1,200);await expect(tickerTrack).toHaveCSS('animation-play-state','running');
       const tickerStart=await tickerTrack.evaluate(el=>getComputedStyle(el).transform);await page.waitForTimeout(250);expect(await tickerTrack.evaluate(el=>getComputedStyle(el).transform)).not.toBe(tickerStart);
       await ticker.hover();expect(await tickerTrack.evaluate(el=>getComputedStyle(el).animationPlayState)).toBe('paused');
       const track=page.locator('.cinematic-cat-track');await page.locator('.cinematic-cat-viewport').scrollIntoViewIfNeeded();

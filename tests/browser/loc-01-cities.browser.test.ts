@@ -68,7 +68,7 @@ it('manages cities through real forms, preserves inactive assignments and render
   await expect(admin.getByRole('button', { name: 'تفعيل جدة', exact: true })).toBeVisible();
   await expect(admin.getByRole('button', { name: 'حذف جدة', exact: true })).toBeDisabled();
   await seller.reload({ waitUntil: 'networkidle' });
-  await seller.getByRole('button', { name: 'إدارة بيانات المتجر', exact: true }).click();
+  await seller.getByRole('link', { name: 'إدارة بيانات المتجر', exact: true }).click();
   const retained = seller.getByLabel('المدينة', { exact: true });
   await expect(retained).toHaveValue(cityId);
   await expect(retained.locator('option:checked')).toHaveText('جدة (غير نشطة — اختيار سابق)');

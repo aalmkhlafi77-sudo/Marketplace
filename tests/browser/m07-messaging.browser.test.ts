@@ -249,17 +249,17 @@ describe('M07 messaging real-account browser acceptance on MariaDB', () => {
     await expect(vendorPage.locator('.conversation-header')).toContainText('دعم');
     await vendorPage.getByLabel('اكتب رسالة').fill('أحتاج مساعدة في إدارة المتجر.');
     await vendorPage.getByRole('button', { name: 'إرسال الرسالة' }).click();
-    await expect(vendorPage.getByText('أحتاج مساعدة في إدارة المتجر.')).toBeVisible();
+    await expect(vendorPage.locator('.message-stream').getByText('أحتاج مساعدة في إدارة المتجر.')).toBeVisible();
     await login(adminPage, adminEmail, adminPassword, '/admin/messages');
     await expect(adminPage.getByRole('heading', { name: 'صندوق مراسلات المنصة' })).toBeVisible();
     const supportItem = adminPage.locator('.thread-list-item').filter({ hasText: 'دعم الإدارة' });
     await expect(supportItem).toBeVisible({ timeout: 15000 });
     await supportItem.click();
-    await expect(adminPage.getByText('أحتاج مساعدة في إدارة المتجر.')).toBeVisible();
+    await expect(adminPage.locator('.message-stream').getByText('أحتاج مساعدة في إدارة المتجر.')).toBeVisible();
     await expect(adminPage.getByText('مرحباً، هل المنتج متوفر؟')).toHaveCount(0);
     await adminPage.getByLabel('اكتب رسالة').fill('وصل طلب الدعم إلى فريق الإدارة.');
     await adminPage.getByRole('button', { name: 'إرسال الرسالة' }).click();
-    await expect(vendorPage.getByText('وصل طلب الدعم إلى فريق الإدارة.')).toBeVisible({ timeout: 12000 });
+    await expect(vendorPage.locator('.message-stream').getByText('وصل طلب الدعم إلى فريق الإدارة.')).toBeVisible({ timeout: 12000 });
 
     await customerPage.getByText('خيارات الأمان').click();
     await customerPage.getByLabel('إبلاغ عن المحادثة').fill('اختبار بلاغ من واجهة العميل');

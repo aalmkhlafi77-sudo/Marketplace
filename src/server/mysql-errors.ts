@@ -12,6 +12,20 @@ export function isUniqueViolation(err: unknown): boolean {
   return findError(err, (error) => error.code === 'ER_DUP_ENTRY' || error.errno === 1062);
 }
 
+/** MariaDB 11.6+ snapshot isolation rolls back the entire transaction on 1020. */
+export function isSnapshotConflict(err: unknown): boolean {
+  return findError(err, error => error.code === 'ER_CHECKREAD' || error.errno === 1020);
+}
+
+/** Only wrap a complete transaction with no external side effects. Never retry
+ * individual statements or permission/validation/constraint failures. */
+export async function withSnapshotRetry<T>(transaction: () => Promise<T>): Promise<T> {
+  for (let attempt = 0; ; attempt += 1) {
+    try { return await transaction(); }
+    catch (error) { if (attempt >= 2 || !isSnapshotConflict(error)) throw error; }
+  }
+}
+
 export function isForeignKeyViolation(err: unknown): boolean {
   return findError(err, (error) => error.code === 'ER_NO_REFERENCED_ROW_2' || error.code === 'ER_ROW_IS_REFERENCED_2' || error.errno === 1451 || error.errno === 1452);
 }

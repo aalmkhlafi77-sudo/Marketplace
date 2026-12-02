@@ -87,7 +87,7 @@ export default function SellerProductEditor({ onSaved }: { onSaved: () => void }
   function changeType(value: 'simple' | 'variable') {
     if (value === 'simple' && variants.length > 1) {
       if (!window.confirm('سيبقى المتغير الأول فقط. لن يُسمح بإزالة متغير مرتبط بطلبات أو منتج منشور؛ أرشفه أولاً عند الحاجة. هل تريد المتابعة؟')) return;
-      setVariants([variants[0]!]);
+      setVariants([{ ...variants[0]!, attributeValues: [], color: null, size: null }]);
     }
     if (value === 'simple') setAttributes(previous => Object.fromEntries(Object.entries(previous).map(([key, selection]) => [key, { ...selection, useInVariants: false }])));
     setForm(previous => ({ ...previous, productType: value }));

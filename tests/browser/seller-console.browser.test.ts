@@ -29,11 +29,11 @@ async function attachCookies(context: BrowserContext, cookie: string) {
 async function assertResponsive(target: Page, prefix: string) {
   for (const viewport of [{ width: 1920, height: 1080 }, { width: 1440, height: 900 }, { width: 1366, height: 768 }, { width: 1280, height: 720 }, { width: 768, height: 1024 }, { width: 390, height: 844 }, { width: 360, height: 800 }]) {
     await target.setViewportSize(viewport);
-    await target.evaluate(() => window.scrollTo(0, 0));
+    await target.evaluate(async () => { window.scrollTo(0, 0); await document.fonts.ready; await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))); });
     const widths = await target.evaluate(() => ({ html: document.documentElement.scrollWidth, body: document.body.scrollWidth }));
     expect(widths.html, `${prefix} document overflow at ${viewport.width}px`).toBeLessThanOrEqual(viewport.width);
     expect(widths.body, `${prefix} body overflow at ${viewport.width}px`).toBeLessThanOrEqual(viewport.width);
-    await target.screenshot({ path: path.join(screenshotRoot, `${prefix}-${viewport.width}.png`), fullPage: true });
+    await target.screenshot({ path: path.join(screenshotRoot, `${prefix}-${viewport.width}.png`), fullPage: true, animations: 'disabled', caret: 'hide' });
   }
   await target.setViewportSize({ width: 390, height: 844 });
 }
@@ -251,4 +251,94 @@ describe('real browser seller console acceptance backed by isolated MariaDB', ()
     await assertResponsive(page, 'marketplace-seller-storefront');
     expect(errors).toEqual([]);
   }, 240_000);
+  it('preserves media and draft identity through upload failure, retries and restart, and confirms destructive navigation', async () => {
+    await page.setViewportSize({width:1440,height:900});
+    await page.goto(baseUrl + '/seller/products?q=M04-VARIANT-BLUE', {waitUntil:'networkidle'});
+    await expect(page.locator('tbody tr')).toHaveCount(1);
+    await page.locator('tbody tr').getByRole('button',{name:'نسخ كمسودة',exact:true}).click();
+    await expect(page).toHaveURL(/\/seller\/products\/[^/]+\/edit/);
+    const id=new URL(page.url()).pathname.split('/')[3]!;
+    const before=await page.evaluate(async id=>(await (await fetch('/api/vendor/products/'+id)).json()),id);
+    expect(before.product.editorialStatus).toBe('draft');expect(before.images).toHaveLength(2);
+    await page.getByLabel('اسم المنتج',{exact:true}).fill('QA منتج اختبار الاستعادة');
+    page.once('dialog',dialog=>dialog.dismiss());
+    await page.getByRole('link',{name:'العودة للمنتجات',exact:true}).click();
+    await expect(page).toHaveURL(new RegExp('/seller/products/'+id+'/edit'));
+    await expect(page.getByLabel('اسم المنتج',{exact:true})).toHaveValue('QA منتج اختبار الاستعادة');
+    await page.getByRole('tab',{name:'السمات والمواصفات',exact:true}).click();
+    const material=page.getByRole('region',{name:'سمة الخامة',exact:true});
+    await material.getByRole('button',{name:'طي سمة الخامة',exact:true}).click();
+    await expect(material.getByRole('button',{name:'فتح سمة الخامة',exact:true})).toHaveAttribute('aria-expanded','false');
+    await material.getByRole('button',{name:'فتح سمة الخامة',exact:true}).click();
+    await material.getByRole('button',{name:'إلغاء التحديد',exact:true}).click();
+    await expect(material.getByLabel('القيم المختارة لسمة الخامة',{exact:true})).toHaveCount(0);
+    await material.getByRole('searchbox',{name:'البحث في قيم الخامة',exact:true}).fill('صوف');
+    await material.getByRole('button',{name:'صوف',exact:true}).click();
+    await expect(material.getByRole('button',{name:'إزالة صوف من الخامة',exact:true})).toBeVisible();
+    await material.getByRole('checkbox',{name:'يظهر في صفحة المنتج',exact:true}).uncheck();
+    await page.getByRole('tab',{name:'الأسعار',exact:true}).click();
+    await page.getByLabel('سعر التخفيض (اختياري)',{exact:true}).fill('9999');
+    await page.getByRole('button',{name:'حفظ كمسودة',exact:true}).click();
+    await expect(page.getByRole('alert')).toContainText('يجب أن يقل سعر التخفيض');
+    await page.getByLabel('سعر التخفيض (اختياري)',{exact:true}).fill('123.45');
+    await page.getByRole('tab',{name:'الصور والوسائط',exact:true}).click();
+    await page.getByLabel('استبدال الصورة 1',{exact:true}).setInputFiles({name:'replacement.png',mimeType:'image/png',buffer:pixels});
+    await page.getByRole('button',{name:'تقديم الصورة 2',exact:true}).click();
+    const failed='**/api/vendor/images/'+before.images[0].id;
+    await page.route(failed,route=>route.request().method()==='PUT'?route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:{code:'QA_UPLOAD_FAILURE',message:'فشل رفع متعمد لاختبار الاستعادة'}})}):route.continue());
+    await page.getByRole('button',{name:'حفظ كمسودة',exact:true}).click();
+    await expect(page.getByRole('alert')).toContainText('فشل رفع متعمد');
+    await expect(page.getByRole('status').filter({hasText:'حُفظت بيانات المنتج الأساسية'})).toBeVisible();
+    await expect(page).toHaveURL(new RegExp('/seller/products/'+id+'/edit'));
+    await page.unroute(failed);
+    await page.getByRole('button',{name:'حفظ كمسودة',exact:true}).click();
+    await expect(page.getByText('حُفظ المنتج كمسودة.',{exact:true})).toBeVisible();
+    const after=await page.evaluate(async id=>(await (await fetch('/api/vendor/products/'+id)).json()),id);
+    expect(after.product.id).toBe(id);expect(after.product.title).toBe('QA منتج اختبار الاستعادة');expect(after.images).toHaveLength(2);
+    expect(after.images.map((image:any)=>image.id)).toEqual([before.images[1].id,before.images[0].id]);
+    expect(after.images[1].path).not.toBe(before.images[0].path);
+    expect(after.variants.map((variant:any)=>variant.id)).toEqual(before.variants.map((variant:any)=>variant.id));
+    expect(after.variants[0]).toMatchObject({priceMinor:12345,compareAtPriceMinor:15000});
+    const materialSetting=after.product.attributeSettings.find((setting:any)=>setting.attributeId===after.attributeValues.find((value:any)=>value.value==='صوف').attributeId);
+    expect(materialSetting.showOnProduct).toBe(false);
+    // Restart the real API on the original port so the Vite proxy remains valid.
+    const originalTarget=(vite.config.server.proxy!['/api'] as {target:string}).target;
+    await h.restart();
+    await h.app.listen({host:'127.0.0.1',port:Number(new URL(originalTarget).port)});
+    await page.reload({waitUntil:'networkidle'});
+    await expect(page.getByLabel('اسم المنتج',{exact:true})).toHaveValue('QA منتج اختبار الاستعادة');
+    await page.getByRole('tab',{name:'الصور والوسائط',exact:true}).click();
+    await expect(page.locator('.vendor-media-card')).toHaveCount(2);
+    await assertResponsive(page,'marketplace-vendor-media');
+    await page.getByRole('tab',{name:'التصنيف',exact:true}).click();
+    const category=page.getByRole('radio',{name:'إلكترونيات',exact:true});await category.focus();await page.keyboard.press('Space');
+    await page.getByRole('tab',{name:'الصور والوسائط',exact:true}).focus();await page.keyboard.press('Enter');
+    const tab=page.getByRole('tab',{name:'الصور والوسائط',exact:true});await expect(tab).toHaveAttribute('aria-selected','true');
+    // Explicit conversion retains the first variant ID after confirmation.
+    await page.getByRole('tab',{name:'المعلومات الأساسية',exact:true}).click();
+    page.once('dialog',dialog=>dialog.accept());
+    await page.getByLabel('نوع المنتج',{exact:true}).selectOption('simple');
+    await page.getByRole('tab',{name:'الصور والوسائط',exact:true}).click();
+    for(const index of [1,2]) await page.getByLabel('متغير الصورة '+index,{exact:true}).selectOption('');
+    await page.getByRole('button',{name:'حفظ كمسودة',exact:true}).click();
+    await expect(page.getByText('حُفظ المنتج كمسودة.',{exact:true})).toBeVisible();
+    const converted=await page.evaluate(async id=>(await (await fetch('/api/vendor/products/'+id)).json()),id);
+    expect(converted.product.productType).toBe('simple');expect(converted.variants).toHaveLength(1);
+    expect(converted.variants[0].id).toBe(before.variants[0].id);
+    // Both wheel and keyboard move the table's own horizontal scroll, not document width.
+    await page.getByRole('link',{name:'العودة للمنتجات',exact:true}).click();
+    await page.getByRole('button',{name:'إعادة ضبط الفلاتر',exact:true}).click();
+    const table=page.getByRole('region',{name:'جدول المنتجات القابل للتمرير',exact:true});
+    await table.scrollIntoViewIfNeeded();await table.hover();
+    const left=await table.evaluate(element=>element.scrollLeft);await page.mouse.wheel(-900,0);
+    await expect.poll(()=>table.evaluate(element=>element.scrollLeft)).not.toBe(left);
+    await table.focus();await page.keyboard.press('Home');
+    await page.getByLabel('البحث بالاسم أو SKU',{exact:true}).fill('QA منتج اختبار الاستعادة');
+    const row=page.locator('tbody tr');await expect(row).toHaveCount(1);
+    await row.getByRole('button',{name:'أرشفة',exact:true}).click();await expect(row.locator('.status-archived')).toBeVisible();
+    await row.getByRole('button',{name:'إعادة إلى المسودات',exact:true}).click();await expect(row.locator('.status-draft')).toBeVisible();
+    page.once('dialog',dialog=>dialog.accept());await row.getByRole('button',{name:'حذف آمن',exact:true}).click();
+    await expect(page.getByText('لا توجد منتجات مطابقة للفلاتر.',{exact:true})).toBeVisible();
+  },180_000);
+
 });

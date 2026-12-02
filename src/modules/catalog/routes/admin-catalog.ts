@@ -1,3 +1,4 @@
+import { withSnapshotRetry } from '../../../server/mysql-errors.js';
 import type { FastifyInstance } from 'fastify';
 import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
@@ -380,7 +381,7 @@ export function registerAdminCatalogRoutes(app: FastifyInstance): void {
       }
     }
 
-    const result = await runAdjust();
+    const result = await withSnapshotRetry(() => runAdjust());
     reply.code(result.status);
     return result.body;
   });

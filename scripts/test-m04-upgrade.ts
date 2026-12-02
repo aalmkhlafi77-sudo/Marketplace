@@ -68,7 +68,14 @@ async function main() {
 }
 
 void main().catch((error: unknown) => {
-  const details = error instanceof Error ? error.stack ?? error.message : 'unknown error';
+  const chain: string[] = [];
+  let current: unknown = error;
+  for (let depth = 0; current && depth < 6; depth += 1) {
+    const item = current as { name?: string; message?: string; stack?: string; code?: string; errno?: number; sqlState?: string; sqlMessage?: string; cause?: unknown };
+    chain.push(`${item.name ?? 'Error'}${item.code ? ` code=${item.code}` : ''}${item.errno ? ` errno=${item.errno}` : ''}${item.sqlState ? ` sqlState=${item.sqlState}` : ''}: ${item.sqlMessage ?? item.message ?? 'unknown error'}`);
+    current = item.cause;
+  }
+  const details = chain.join(' <- ');
   const message = `[mariadb:m07-upgrade] ${currentStage}: ${details}`;
   console.error(message);
   if (process.env.GITHUB_ACTIONS === 'true') {

@@ -1,14 +1,13 @@
 import type { FastifyInstance } from 'fastify';
 import { desc, eq } from 'drizzle-orm';
 import { z } from 'zod';
-import { cities, stores, users } from '../../../db/schema.mysql.js';
+import { stores, users } from '../../../db/schema.mysql.js';
 import { badRequest, conflict, notFound } from '../../../shared/errors.js';
 import { parse } from '../../../shared/validate.js';
 import { auditIp, writeAudit } from '../../../server/audit.js';
 import { requireRole } from '../../../server/auth.js';
 import { canTransition, type StoreAction } from '../store-state.js';
-import { isUniqueViolation } from '../../../server/mysql-errors.js';
-import { insertAndFetch, updateAndFetch } from '../../../server/mysql-queries.js';
+import { updateAndFetch } from '../../../server/mysql-queries.js';
 
 const reviewSchema = z.object({
   action: z.enum(['approve', 'reject']),
@@ -17,16 +16,6 @@ const reviewSchema = z.object({
 
 const reasonSchema = z.object({
   reason: z.string().min(3).max(1000),
-});
-
-const citySchema = z.object({
-  name: z.string().min(1).max(100),
-  slug: z
-    .string()
-    .min(2)
-    .max(60)
-    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'slug must be latin lowercase'),
-  position: z.number().int().min(0).max(10_000).default(0),
 });
 
 function serialize(row: typeof stores.$inferSelect) {
@@ -136,32 +125,4 @@ export function registerAdminStoreRoutes(app: FastifyInstance): void {
     };
   });
 
-  // Cities — admin-managed list powering local discovery filters.
-  app.get('/admin/cities', async (req) => {
-    requireRole(req, 'admin');
-    const rows = await app.db.select().from(cities);
-    return { cities: rows };
-  });
-
-  app.post('/admin/cities', async (req, reply) => {
-    requireRole(req, 'admin');
-    const input = parse(citySchema, req.body);
-    try {
-      const [row] = await insertAndFetch(app.db, cities, { name: input.name, slug: input.slug, position: input.position });
-      await writeAudit(app.db, {
-        action: 'city.created',
-        entity: 'city',
-        entityId: row!.id,
-        details: { slug: input.slug },
-        ip: auditIp(req),
-      });
-      reply.code(201);
-      return { city: row };
-    } catch (err) {
-      if (isUniqueViolation(err)) {
-        throw conflict('SLUG_TAKEN', 'city slug already exists');
-      }
-      throw err;
-    }
-  });
 }

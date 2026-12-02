@@ -1,3 +1,4 @@
+import { assertCityAssignment } from '../city-assignment.js';
 import type { FastifyInstance } from 'fastify';
 import { and, asc, count, eq, or } from 'drizzle-orm';
 import { z } from 'zod';
@@ -99,12 +100,9 @@ export function registerAdminVendorRoutes(app: FastifyInstance): void {
     const auth = requireRole(req, 'admin');
     const input = parse(createSchema, req.body);
     const email = input.email.toLowerCase();
-    if (input.cityId) {
-      const [city] = await app.db.select({ id: cities.id }).from(cities).where(eq(cities.id, input.cityId)).limit(1);
-      if (!city) throw badRequest('CITY_NOT_FOUND', 'unknown city');
-    }
     try {
       const vendor = await app.db.transaction(async (tx) => {
+        await assertCityAssignment(tx, input.cityId);
         const [user] = await insertAndFetch(tx, users, {
           email, passwordHash: hashPassword(input.password), role: 'vendor', displayName: input.displayName,
         });
@@ -142,12 +140,11 @@ export function registerAdminVendorRoutes(app: FastifyInstance): void {
       .where(and(eq(users.id, id), eq(users.role, 'vendor'))).limit(1);
     const existing = current[0];
     if (!existing) throw notFound('VENDOR_NOT_FOUND', 'vendor not found');
-    if (patch.cityId) {
-      const [city] = await app.db.select({ id: cities.id }).from(cities).where(eq(cities.id, patch.cityId)).limit(1);
-      if (!city) throw badRequest('CITY_NOT_FOUND', 'unknown city');
-    }
     try {
       const updated = await app.db.transaction(async (tx) => {
+        const [lockedStore] = await tx.select({ cityId: stores.cityId }).from(stores).where(eq(stores.id, existing.store.id)).for('update');
+        if (!lockedStore) throw notFound('STORE_NOT_FOUND', 'unknown store');
+        await assertCityAssignment(tx, patch.cityId, lockedStore.cityId);
         const email = patch.email?.toLowerCase() ?? existing.user.email;
         const [user] = await updateAndFetch(tx, users, {
           email,

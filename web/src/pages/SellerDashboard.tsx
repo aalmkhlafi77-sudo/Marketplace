@@ -1,3 +1,4 @@
+import CityPicker from '../components/CityPicker';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { api } from '../api';
@@ -241,7 +242,7 @@ export default function SellerDashboard({ user, onLogout }: { user: User; onLogo
       {storeFormOpen && <section className="seller-panel"><div className="seller-section-head"><div><span className="eyebrow">واجهة المتجر</span><h2>بيانات المتجر وقنوات التواصل</h2></div></div><form className="seller-form" onSubmit={(event) => void saveStore(event)}>
         <label>اسم المتجر<input required minLength={2} maxLength={120} value={storeForm.name} onChange={(event) => setStoreForm({ ...storeForm, name: event.target.value })} /></label>
         <label>وصف المتجر<textarea maxLength={2000} rows={4} value={storeForm.description} onChange={(event) => setStoreForm({ ...storeForm, description: event.target.value })} /></label>
-        <label>المدينة<select value={storeForm.cityId} onChange={(event) => setStoreForm({ ...storeForm, cityId: event.target.value })}><option value="">دون مدينة</option>{cities.map((city) => <option key={city.id} value={city.id}>{city.name}</option>)}</select></label>
+        <CityPicker label="المدينة" value={storeForm.cityId} onChange={(value) => setStoreForm({ ...storeForm, cityId: value })} />
         <label>واتساب<input type="tel" dir="ltr" value={storeForm.whatsapp} onChange={(event) => setStoreForm({ ...storeForm, whatsapp: event.target.value })} placeholder="+966..." /></label>
         <label>الهاتف<input type="tel" dir="ltr" value={storeForm.phone} onChange={(event) => setStoreForm({ ...storeForm, phone: event.target.value })} /></label>
         <label>البريد<input type="email" dir="ltr" value={storeForm.email} onChange={(event) => setStoreForm({ ...storeForm, email: event.target.value })} /></label>
@@ -259,7 +260,7 @@ export default function SellerDashboard({ user, onLogout }: { user: User; onLogo
           <label>التصنيف<select value={productForm.categoryId} onChange={(event) => setProductForm({ ...productForm, categoryId: event.target.value })}><option value="">دون تصنيف</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
           <label>العلامة التجارية<select value={productForm.brandId} onChange={(event) => setProductForm({ ...productForm, brandId: event.target.value })}><option value="">دون علامة</option>{brands.map((brand) => <option key={brand.id} value={brand.id}>{brand.name}</option>)}</select></label>
           <label>وحدة القياس<select value={productForm.unitId} onChange={(event) => setProductForm({ ...productForm, unitId: event.target.value })}><option value="">دون وحدة</option>{units.map((unit) => <option key={unit.id} value={unit.id}>{unit.name} ({unit.symbol})</option>)}</select></label>
-          <label>مدينة المنتج (اختياري)<select value={productForm.cityId} onChange={(event) => setProductForm({ ...productForm, cityId: event.target.value })}><option value="">مدينة المتجر</option>{cities.map((city) => <option key={city.id} value={city.id}>{city.name}</option>)}</select></label>
+          <CityPicker label="مدينة المنتج (اختياري)" value={productForm.cityId} onChange={(value) => setProductForm({ ...productForm, cityId: value })} emptyLabel="مدينة المتجر" />
           <label>حالة التوفر<select value={productForm.availabilityState} onChange={(event) => setProductForm({ ...productForm, availabilityState: event.target.value })}><option value="available">متاح</option>{dashboard.operatingProfile?.availabilityMode === 'catalog' && <><option value="coming_soon">قريباً</option><option value="unavailable_hidden">غير متاح — مخفي</option></>}</select></label>
           <label className="seller-checkbox"><input type="checkbox" checked={productForm.showPrice} onChange={(event) => setProductForm({ ...productForm, showPrice: event.target.checked })} />إظهار السعر</label>
           <label className="seller-wide">وصف المنتج<textarea rows={4} maxLength={5000} value={productForm.description} onChange={(event) => setProductForm({ ...productForm, description: event.target.value })} /></label>

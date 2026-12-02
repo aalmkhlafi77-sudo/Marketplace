@@ -11,6 +11,7 @@ import AdminHome from './pages/AdminHome';
 import AdminProducts from './pages/AdminProducts';
 import AdminCatalogResources from './pages/AdminCatalogResources';
 import AdminVendors from './pages/AdminVendors';
+import AdminCities from './pages/AdminCities';
 import AdminCustomization from './pages/AdminCustomization';
 import AdminProductReviews from './pages/AdminProductReviews';
 import Login from './pages/Login';
@@ -62,6 +63,7 @@ function AdminPages({ user }: { user: User }) {
   if (pathname === '/admin/brands') return <AdminCatalogResources key={pathname} kind="brands" />;
   if (pathname === '/admin/attributes') return <AdminCatalogResources key={pathname} kind="attributes" />;
   if (pathname === '/admin/units') return <AdminCatalogResources key={pathname} kind="units" />;
+  if (pathname === '/admin/cities') return <AdminCities />;
   if (pathname === '/admin/vendors') return <AdminVendors />;
   if (pathname === '/admin/product-reviews') return <AdminProductReviews />;
   if (pathname === '/admin/customization') return <AdminCustomization />;

@@ -368,6 +368,10 @@ export const cities = mysqlTable(
     id: varchar('id', { length: 36 }).primaryKey().$defaultFn(() => randomUUID()),
     slug: varchar('slug', { length: 191 }).notNull().unique(),
     name: text('name').notNull(),
+    normalizedName: varchar('normalized_name', { length: 191 })
+      .generatedAlwaysAs(sql`lower(trim(regexp_replace(\`name\`, '[[:space:]]+', ' ')))`, { mode: 'stored' })
+      .unique(),
+    isActive: boolean('is_active').notNull().default(true),
     position: int('position').notNull().default(0),
     createdAt: datetime('created_at', { mode: 'date', fsp: 3 })
       .notNull()

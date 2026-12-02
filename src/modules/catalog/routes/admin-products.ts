@@ -1,3 +1,4 @@
+import { assertCityAssignment } from '../../vendors/city-assignment.js';
 import { createHash, randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -281,6 +282,7 @@ export function registerAdminProductRoutes(app: FastifyInstance): void {
     const slug = input.slug ?? `product-${randomUUID().slice(0, 8)}`;
     try {
       const created = await app.db.transaction(async (tx) => {
+        await assertCityAssignment(tx, input.cityId);
         const [product] = await insertAndFetch(tx, products, productValues(input, slug));
         const variantRows = await insertAndFetch(tx, variants, input.variants.map((variant, position) => ({
           productId: product!.id, sku: variant.sku, color: variant.color ?? null, size: variant.size ?? null,
@@ -339,6 +341,9 @@ export function registerAdminProductRoutes(app: FastifyInstance): void {
     }
     try {
       const updated = await app.db.transaction(async (tx) => {
+        const [lockedProduct] = await tx.select({ cityId: products.cityId }).from(products).where(eq(products.id, productId)).for('update');
+        if (!lockedProduct) throw notFound('PRODUCT_NOT_FOUND', 'unknown product');
+        await assertCityAssignment(tx, merged.cityId, lockedProduct.cityId);
         const [product] = await updateAndFetch(tx, products, productValues(merged, merged.slug ?? current.slug), eq(products.id, productId));
         let variantRows = currentVariants;
         if (patch.variants) {

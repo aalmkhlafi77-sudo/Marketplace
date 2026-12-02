@@ -11,6 +11,7 @@ const CATALOG_AREAS = [
   { label: 'وحدات القياس', path: '/admin/units', icon: 'units' },
 ];
 const OPERATIONS_AREAS = [
+  { label: 'المدن والمواقع', path: '/admin/cities', icon: 'stores' },
   { label: 'البائعون والمتاجر', path: '/admin/vendors', icon: 'stores' },
   { label: 'تخصيص الواجهة', path: '/admin/customization', icon: 'palette' },
   { label: 'مراجعة المنتجات', path: '/admin/product-reviews', icon: 'review' },

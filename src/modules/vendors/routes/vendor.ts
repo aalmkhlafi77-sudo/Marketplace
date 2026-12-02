@@ -1,3 +1,4 @@
+import { assertCityAssignment } from '../city-assignment.js';
 import type { FastifyInstance } from 'fastify';
 import { and, count, eq, gte } from 'drizzle-orm';
 import { z } from 'zod';
@@ -92,19 +93,9 @@ export function registerVendorRoutes(app: FastifyInstance): void {
     const input = parse(registerSchema, req.body);
     const email = input.email.trim().toLowerCase();
 
-    if (input.cityId) {
-      const cityRows = await app.db
-        .select({ id: cities.id })
-        .from(cities)
-        .where(eq(cities.id, input.cityId))
-        .limit(1);
-      if (cityRows.length === 0) {
-        throw badRequest('CITY_NOT_FOUND', 'unknown city');
-      }
-    }
-
     try {
       const result = await app.db.transaction(async (tx) => {
+        await assertCityAssignment(tx, input.cityId);
         const [user] = await insertAndFetch(tx, users, {
           email,
           passwordHash: hashPassword(input.password),
@@ -206,17 +197,11 @@ export function registerVendorRoutes(app: FastifyInstance): void {
       throw conflict('STORE_DISABLED', 'disabled stores cannot be edited');
     }
     const input = parse(patchSchema, req.body);
-    if (input.cityId !== undefined && input.cityId !== null) {
-      const cityRows = await app.db
-        .select({ id: cities.id })
-        .from(cities)
-        .where(eq(cities.id, input.cityId))
-        .limit(1);
-      if (cityRows.length === 0) {
-        throw badRequest('CITY_NOT_FOUND', 'unknown city');
-      }
-    }
-    const [updated] = await updateAndFetch(app.db, stores, {
+    const updated = await app.db.transaction(async (tx) => {
+      const [lockedStore] = await tx.select({ cityId: stores.cityId }).from(stores).where(eq(stores.id, store.id)).for('update');
+      if (!lockedStore) throw notFound('STORE_NOT_FOUND', 'unknown store');
+      await assertCityAssignment(tx, input.cityId, lockedStore.cityId);
+      const [row] = await updateAndFetch(tx, stores, {
         ...(input.name !== undefined ? { name: input.name.trim() } : {}),
         ...(input.description !== undefined
           ? { description: input.description }
@@ -227,6 +212,8 @@ export function registerVendorRoutes(app: FastifyInstance): void {
           : {}),
         updatedAt: new Date(),
       }, eq(stores.id, store.id));
+      return row;
+    });
     await writeAudit(app.db, {
       actorUserId: auth.user.id,
       action: 'store.updated',

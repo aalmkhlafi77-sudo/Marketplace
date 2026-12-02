@@ -114,6 +114,13 @@ export function registerPublicCatalogRoutes(app: FastifyInstance): void {
     return { category: { id: row.id, name: row.name, slug: row.slug } };
   });
 
+  app.get('/cities/by-id/:id', async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const [city] = await app.db.select({ id: cities.id, name: cities.name, slug: cities.slug, isActive: cities.isActive }).from(cities).where(eq(cities.id, id)).limit(1);
+    if (!city) { reply.code(404); return { error: { code: 'CITY_NOT_FOUND', message: 'not found' } }; }
+    return { city };
+  });
+
   // City lookup reused by browse filters (id ↔ slug).
   app.get('/cities/by-slug/:slug', async (req, reply) => {
     const { slug } = req.params as { slug: string };

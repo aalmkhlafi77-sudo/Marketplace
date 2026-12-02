@@ -1,3 +1,4 @@
+import { assertCityAssignment } from '../../vendors/city-assignment.js';
 import { createHash, randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -206,6 +207,7 @@ export function registerVendorProductRoutes(app: FastifyInstance): void {
 
     try {
       const result = await app.db.transaction(async (tx) => {
+        await assertCityAssignment(tx, input.cityId);
         const [product] = await insertAndFetch(tx, products, productValues(input, slug));
         if (!product) throw badRequest('CREATE_FAILED', 'product insert failed');
         const variantRows = await insertAndFetch(tx, variants, input.variants.map((v, i) => ({
@@ -308,6 +310,9 @@ export function registerVendorProductRoutes(app: FastifyInstance): void {
     }
     const updated = await app.db.transaction(async (tx) => {
       const needsReview = product.editorialStatus !== 'draft' && product.editorialStatus !== 'archived';
+      const [lockedProduct] = await tx.select({ cityId: products.cityId }).from(products).where(eq(products.id, product.id)).for('update');
+      if (!lockedProduct) throw notFound('PRODUCT_NOT_FOUND', 'unknown product');
+      await assertCityAssignment(tx, input.cityId, lockedProduct.cityId);
       await tx.update(products).set({
         ...(input.title !== undefined ? { title: input.title.trim() } : {}),
         ...(input.description !== undefined ? { description: input.description } : {}),

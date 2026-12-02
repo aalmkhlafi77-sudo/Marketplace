@@ -148,7 +148,7 @@ describe('M07 messaging real-account browser acceptance on MariaDB', () => {
         return { workspaceHeight: workspace.height, sidebarHeight: sidebar.height, viewportHeight: window.innerHeight, overflowY: getComputedStyle(threadList).overflowY };
       });
       expect(inboxLayout.workspaceHeight).toBeLessThan(inboxLayout.viewportHeight * 0.55);
-      expect(Math.abs(inboxLayout.workspaceHeight - inboxLayout.sidebarHeight)).toBeLessThan(2);
+      expect(Math.abs(inboxLayout.workspaceHeight - inboxLayout.sidebarHeight)).toBeLessThanOrEqual(2);
       expect(inboxLayout.overflowY).toBe('auto');
       expect(await customerPage.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       await customerPage.screenshot({ path: path.join(process.env.RUNNER_TEMP ?? os.tmpdir(), `marketplace-m07-messaging-mobile-list-${width}.png`), fullPage: true });

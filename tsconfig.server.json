@@ -13,6 +13,7 @@
     "src/**/*.ts",
     "scripts/migrate-mysql.ts",
     "scripts/check-mysql-schema.ts",
+    "scripts/preflight-city-management.ts",
     "scripts/smoke-built-server.ts"
   ],
   "exclude": ["node_modules", "dist", "tests", "web"]

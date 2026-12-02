@@ -1,3 +1,4 @@
+import { registerVendorProductActions } from '../modules/catalog/routes/vendor-product-actions.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
@@ -12,6 +13,7 @@ import { registerSetupRoutes } from '../modules/core/routes/setup.js';
 import { registerVendorRoutes } from '../modules/vendors/routes/vendor.js';
 import { registerVendorMediaRoutes } from '../modules/vendors/routes/vendor-media.js';
 import { registerInquiryRoutes } from '../modules/vendors/routes/inquiries.js';
+import { registerAdminCityRoutes } from '../modules/vendors/routes/admin-cities.js';
 import { registerAdminStoreRoutes } from '../modules/vendors/routes/admin-stores.js';
 import { registerAdminVendorRoutes } from '../modules/vendors/routes/admin-vendors.js';
 import { registerPublicStoreRoutes } from '../modules/vendors/routes/public-stores.js';
@@ -180,9 +182,11 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       registerVendorMediaRoutes(api);
       registerInquiryRoutes(api);
       registerAdminStoreRoutes(api);
+      registerAdminCityRoutes(api);
       registerAdminVendorRoutes(api);
       registerPublicStoreRoutes(api);
       registerVendorProductRoutes(api);
+      registerVendorProductActions(api);
       registerAdminCatalogRoutes(api);
       registerAdminMetadataRoutes(api);
       registerAdminProductRoutes(api);

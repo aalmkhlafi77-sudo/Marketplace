@@ -32,7 +32,10 @@ function waitForExit(): Promise<void> {
 
 try {
   let ready = false;
-  for (let attempt = 0; attempt < 12; attempt += 1) {
+  // Bound cold Windows startup below CI's 30-second process limit. The DB,
+  // SPA and persistent-media acceptance assertions remain unchanged.
+  const startupDeadline = Date.now() + 20_000;
+  while (Date.now() < startupDeadline) {
     if (child.exitCode !== null || child.signalCode !== null) break;
     try {
       const response = await fetch(`${origin}/health`, { signal: AbortSignal.timeout(800) });

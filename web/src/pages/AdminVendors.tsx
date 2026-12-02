@@ -1,3 +1,4 @@
+import CityPicker from '../components/CityPicker';
 import { useEffect, useState, type FormEvent } from 'react';
 import { api } from '../api';
 import { formatNumber } from '../lib/catalog';
@@ -109,7 +110,7 @@ export default function AdminVendors() {
           {editingId && <label>حالة حساب البائع<select value={form.status} onChange={(event) => set('status', event.target.value as VendorForm['status'])}><option value="active">نشط</option><option value="disabled">معطّل</option></select></label>}
           <label>اسم المتجر<input required minLength={2} maxLength={120} value={form.storeName} onChange={(event) => set('storeName', event.target.value)} /></label>
           <label>الرابط اللاتيني للمتجر<input required minLength={3} maxLength={60} dir="ltr" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" value={form.storeSlug} onChange={(event) => set('storeSlug', event.target.value)} placeholder="مثال: al-nour-store" /></label>
-          <label>المدينة<select value={form.cityId} onChange={(event) => set('cityId', event.target.value)}><option value="">دون مدينة</option>{cities.map((city) => <option key={city.id} value={city.id}>{city.name}</option>)}</select></label>
+          <CityPicker label="المدينة" value={form.cityId} onChange={(value) => set('cityId', value)} />
           <label>الهاتف<input type="tel" dir="ltr" maxLength={200} value={form.phone} onChange={(event) => set('phone', event.target.value)} /></label>
           <label>واتساب<input type="tel" dir="ltr" maxLength={200} value={form.whatsapp} onChange={(event) => set('whatsapp', event.target.value)} /></label>
           <label className="admin-vendor-description">وصف المتجر<textarea rows={3} maxLength={2000} value={form.description} onChange={(event) => set('description', event.target.value)} /></label>

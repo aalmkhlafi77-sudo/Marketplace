@@ -398,6 +398,7 @@ export function registerBrowseRoutes(app: FastifyInstance): void {
       .where(eq(productAttributeValues.productId, row.product.id))
       .orderBy(asc(catalogAttributes.name));
 
+    const attributeSettings = new Map((row.product.attributeSettings ?? []).map(item => [item.attributeId, item]));
     const quantity = profile?.availabilityMode === 'quantity';
     const groupedAttributes = new Map<string, { attribute: typeof attributeRows[number]['attribute']; values: string[] }>();
     for (const item of attributeRows) {
@@ -411,6 +412,7 @@ export function registerBrowseRoutes(app: FastifyInstance): void {
         slug: row.product.slug,
         title: row.product.title,
         description: row.product.description,
+        shortDescription: row.product.shortDescription,
         availabilityState: row.product.availabilityState,
         editorialStatus: row.product.editorialStatus,
         productType: row.product.productType,
@@ -420,7 +422,7 @@ export function registerBrowseRoutes(app: FastifyInstance): void {
         category: row.categoryName
           ? { name: row.categoryName, slug: row.categorySlug, icon: row.categoryIcon, imagePath: row.categoryImagePath }
           : null,
-        attributes: [...groupedAttributes.values()].filter(({ attribute }) => attribute.showOnProduct || attribute.useInVariants).map(({ attribute, values }) => ({ name: attribute.name, slug: attribute.slug, valueType: attribute.valueType, values, displayType: attribute.displayType, showOnProduct: attribute.showOnProduct, useInFilters: attribute.useInFilters, useInVariants: attribute.useInVariants, swatchSize: attribute.swatchSize, optionMetadata: attribute.optionMetadata })),
+        attributes: [...groupedAttributes.values()].map(group => ({ ...group, attribute: { ...group.attribute, showOnProduct: group.attribute.showOnProduct && (attributeSettings.get(group.attribute.id)?.showOnProduct ?? true), useInVariants: group.attribute.useInVariants && (attributeSettings.get(group.attribute.id)?.useInVariants ?? true) } })).filter(({ attribute }) => attribute.showOnProduct || attribute.useInVariants).map(({ attribute, values }) => ({ name: attribute.name, slug: attribute.slug, valueType: attribute.valueType, values, displayType: attribute.displayType, showOnProduct: attribute.showOnProduct, useInFilters: attribute.useInFilters, useInVariants: attribute.useInVariants, swatchSize: attribute.swatchSize, optionMetadata: attribute.optionMetadata })),
         city: cityInfo,
         currency: profile?.currency ?? null,
         createdAt: row.product.createdAt.toISOString(),
@@ -438,6 +440,7 @@ export function registerBrowseRoutes(app: FastifyInstance): void {
         color: v.color,
         size: v.size,
         priceMinor: row.product.showPrice ? v.priceMinor : null,
+        compareAtPriceMinor: row.product.showPrice ? v.compareAtPriceMinor : null,
         inStock: quantity
           ? v.stockOnHand !== null &&
             v.stockReserved !== null &&

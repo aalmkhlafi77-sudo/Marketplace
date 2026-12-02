@@ -29,6 +29,7 @@ interface Detail {
     slug: string;
     title: string;
     description: string | null;
+    shortDescription?: string;
     availabilityState: string;
     editorialStatus: string;
     productType: 'simple' | 'variable';
@@ -227,6 +228,7 @@ export default function ProductPage() {
           </div>
 
           <h1 className="pdp-title">{product.title}</h1>
+          {product.shortDescription && <p className="pdp-short-description">{product.shortDescription}</p>}
 
           {/* Price & SKU Commercial Bar */}
           <div className="pdp-price-bar" aria-live="polite">
@@ -235,6 +237,7 @@ export default function ProductPage() {
                 <span className="pdp-price-request">السعر عند الاستفسار</span>
               ) : matchedVariant && matchedVariant.priceMinor !== null ? (
                 <strong className="pdp-price-value">
+                  {matchedVariant.compareAtPriceMinor != null && <del className="pdp-original-price"><bdi dir="auto">{formatMinor(matchedVariant.compareAtPriceMinor, product.currency)}</bdi></del>}
                   <bdi dir="auto">{formatMinor(matchedVariant.priceMinor, product.currency)}</bdi>
                 </strong>
               ) : minPrice !== null ? (

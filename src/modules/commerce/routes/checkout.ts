@@ -1,3 +1,4 @@
+import { withSnapshotRetry } from '../../../server/mysql-errors.js';
 import type { FastifyInstance } from 'fastify';
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
@@ -501,7 +502,7 @@ export function registerCheckoutRoutes(app: FastifyInstance): void {
       }
     }
 
-    const result = await create();
+    const result = await withSnapshotRetry(() => create());
     reply.code(result.replayed ? 200 : 201);
     return result;
   });

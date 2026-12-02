@@ -92,6 +92,7 @@ export function registerPublicStoreRoutes(app: FastifyInstance): void {
     const rows = await app.db
       .select()
       .from(cities)
+      .where(eq(cities.isActive, true))
       .orderBy(asc(cities.position), asc(cities.name));
     return {
       cities: rows.map((c) => ({ id: c.id, slug: c.slug, name: c.name })),

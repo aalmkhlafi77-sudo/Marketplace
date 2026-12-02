@@ -19,6 +19,7 @@ export interface ConfigVariant {
   color: string | null;
   size: string | null;
   priceMinor: number | null;
+  compareAtPriceMinor?: number | null;
   inStock: boolean | null;
   attributeValues: Array<{
     attributeId: string;

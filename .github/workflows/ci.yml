@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mariadb: ['10.5', '10.11']
+        mariadb: ['10.5', '10.11', '11.8']
     env:
       MYSQL_DATABASE_URL: mysql://marketplace:marketplace@127.0.0.1:3306/marketplace_test
       UPLOAD_ROOT: /tmp/marketplace-uploads

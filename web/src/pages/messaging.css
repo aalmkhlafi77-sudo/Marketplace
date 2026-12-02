@@ -17,3 +17,82 @@
   .message-workspace.is-mobile-conversation-visible .conversation-header:has(.conversation-title) .conversation-title p{line-height:1.6;overflow-wrap:anywhere}
   .message-workspace.is-mobile-conversation-visible .conversation-header:has(.conversation-title)>.conversation-actions{grid-column:1/-1;grid-row:2;justify-content:flex-start}
 }
+
+/* M07: definite grid/flex heights keep the history scrollable and controls inside the panel. */
+.messaging-page .message-workspace {
+  height: var(--message-workspace-height, calc(100dvh - 260px));
+  min-height: 0;
+  max-height: none;
+  grid-template-rows: minmax(0, 1fr);
+  overflow: hidden;
+}
+.messaging-page .message-workspace .message-conversation {
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+.messaging-page .message-conversation > :not(.message-history) { flex-shrink: 0; }
+.messaging-page .message-history { position: relative; flex: 1 1 0; min-height: 0; min-width: 0; }
+.messaging-page .message-stream {
+  display: block;
+  height: 100%;
+  min-height: 0;
+  max-height: none;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  overflow-anchor: none;
+  scroll-behavior: auto;
+  scrollbar-gutter: stable;
+}
+.message-stream-content { display: flex; flex-direction: column; gap: 13px; min-height: 100%; }
+.message-stream-content > .message-bubble { flex-shrink: 0; min-width: 0; }
+.messaging-page .message-sidebar { min-height: 0; max-height: none; overflow: hidden; }
+.messaging-page .message-sidebar > :not(.thread-list) { flex-shrink: 0; }
+.messaging-page .thread-list { flex: 1 1 0; min-height: 0; max-height: none; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+.messaging-page .report-queue { flex-shrink: 1; min-height: 0; max-height: 40%; overflow-y: auto; }
+.messaging-page :is(.message-stream, .thread-list, .report-queue) { scrollbar-width: auto; scrollbar-color: #72917d #edf2ec; }
+.messaging-page :is(.message-stream, .thread-list, .report-queue)::-webkit-scrollbar { width: 10px; }
+.messaging-page :is(.message-stream, .thread-list, .report-queue)::-webkit-scrollbar-track { background: #edf2ec; }
+.messaging-page :is(.message-stream, .thread-list, .report-queue)::-webkit-scrollbar-thumb { background: #72917d; border: 2px solid #edf2ec; border-radius: 8px; }
+.messaging-page .message-stream:focus-visible { outline: 2px solid #72917d; outline-offset: -3px; }
+.messaging-page .message-jump-latest {
+  position: absolute; inset-inline-end: 18px; bottom: 12px; z-index: 1;
+  border: 1px solid #c9d9cb; border-radius: 99px; padding: 8px 14px;
+  background: var(--msg-paper); color: var(--msg-ink); font: inherit; font-size: .8rem;
+  box-shadow: 0 4px 18px rgba(19,47,39,.14); cursor: pointer;
+}
+.messaging-page .message-composer { min-width: 0; }
+.messaging-page .message-composer textarea { height: 56px; min-height: 44px; max-height: 88px; }
+.messaging-page .attachment-preview-row { max-height: 70px; overflow-y: auto; }
+.messaging-page .attachment-preview-row:empty { display: none; }
+.messaging-page .conversation-safety { max-height: 25%; overflow-y: auto; }
+.messaging-page .report-decision textarea { max-height: 88px; }
+.messaging-page .message-file-link { min-width: 0; max-width: 100%; }
+.messaging-page .message-file-link strong { overflow-wrap: anywhere; }
+.messaging-page .message-welcome { min-height: 0; }
+@media (max-width: 800px) {
+  .messaging-page .message-workspace.is-mobile-list-visible { height: auto; max-height: var(--message-workspace-height, 600px); }
+  .messaging-page .message-workspace.is-mobile-list-visible .message-sidebar { max-height: var(--message-workspace-height, 600px); }
+  .messaging-page .message-workspace.is-mobile-list-visible .thread-list { flex: 0 1 auto; max-height: min(58dvh, calc(var(--message-workspace-height, 600px) - 110px)); }
+  .messaging-page .conversation-header { padding: 10px 12px; }
+  .messaging-page .message-policy-note { padding: 5px 12px; font-size: .68rem; }
+  .messaging-page .message-composer { margin: 0 8px 8px; padding: 8px; gap: 6px; }
+  .messaging-page .composer-controls { align-items: center; gap: 6px; }
+  .messaging-page .composer-controls small { display: none; }
+  .messaging-page .composer-controls .button { min-height: 40px; }
+  .messaging-page .conversation-safety { padding: 0 12px 6px; }
+}
+/* VisualViewport shrinks for a software keyboard even when CSS viewport units do not. */
+.messaging-page.is-compact-viewport { padding-top: 8px; }
+.messaging-page.is-compact-viewport .messaging-heading { flex-direction: row; align-items: center; gap: 8px; margin-bottom: 8px; }
+.messaging-page.is-compact-viewport .messaging-heading h1 { font-size: 1.2rem; margin: 0; }
+.messaging-page.is-compact-viewport .messaging-heading :is(.eyebrow, p) { display: none; }
+.messaging-page.is-compact-viewport .messaging-heading-actions { width: auto; gap: 4px; }
+.messaging-page.is-compact-viewport .messaging-heading-actions .button { padding: 7px 9px; font-size: .75rem; }
+.messaging-page.is-compact-viewport .conversation-header { padding: 6px 10px; gap: 4px 8px; }
+.messaging-page.is-compact-viewport .conversation-header :is(.eyebrow, p) { display: none; }
+.messaging-page.is-compact-viewport .conversation-header h2 { font-size: .95rem; }
+.messaging-page.is-compact-viewport .message-policy-note { display: none; }
+.messaging-page.is-compact-viewport .message-composer textarea { height: 44px; min-height: 40px; max-height: 54px; }

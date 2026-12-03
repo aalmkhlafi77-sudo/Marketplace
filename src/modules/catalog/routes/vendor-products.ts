@@ -32,6 +32,11 @@ import {
   type AvailabilityState,
 } from '../product-rules.js';
 import { assertReferences, attributeSettingsSchema, variantSchema, productInput, productValues, validateProductAttributeSettings, validateAttributes, validateAttributeCategoryScope, validateVariantAttributes } from './admin-products.js';
+import {
+  assertCanCreateProductTx,
+  assertCanMutateCatalog,
+  syncStoreQuotaFlagsTx,
+} from '../../subscriptions/lifecycle.js';
 
 
 const vendorImageQuery = z.object({ variantId: z.string().uuid().optional() });
@@ -226,6 +231,7 @@ export function registerVendorProductRoutes(app: FastifyInstance): void {
 
     try {
       const result = await app.db.transaction(async (tx) => {
+        await assertCanCreateProductTx(tx, store.id);
         await assertCityAssignment(tx, input.cityId);
         const [product] = await insertAndFetch(tx, products, productValues(input, slug));
         if (!product) throw badRequest('CREATE_FAILED', 'product insert failed');
@@ -330,6 +336,7 @@ export function registerVendorProductRoutes(app: FastifyInstance): void {
     if (!profile) throw conflict('PROFILE_NOT_FOUNDED', 'founding profile missing');
     try {
       const updated = await app.db.transaction(async (tx) => {
+        await assertCanMutateCatalog(tx, store.id, 'edit', { lockStore: true });
         const [current] = await tx.select().from(products).where(and(eq(products.id, id), eq(products.storeId, store.id))).for('update');
         if (!current) throw notFound('PRODUCT_NOT_FOUND', 'product not found');
         const beforeVariants = await tx.select().from(variants).where(eq(variants.productId, id)).orderBy(asc(variants.position)).for('update');
@@ -390,39 +397,79 @@ export function registerVendorProductRoutes(app: FastifyInstance): void {
     const auth = requireRole(req, 'vendor');
     const store = await loadOwnStore(app, auth.user.id);
     const { id } = req.params as { id: string };
-    const product = await loadOwnProduct(app, store.id, id);
     assertStoreCanPublish(store.status);
-    if (product.editorialStatus === 'published') throw conflict('ALREADY_PUBLISHED', 'product is already published');
-    if (product.editorialStatus === 'pending_review') throw conflict('ALREADY_PENDING_REVIEW', 'product is already awaiting review');
-    const [updated] = await updateAndFetch(app.db, products, { editorialStatus: 'pending_review', reviewNote: null, reviewedBy: null, reviewedAt: null, updatedAt: new Date() }, eq(products.id, product.id));
-    await writeAudit(app.db, {
-      actorUserId: auth.user.id,
-      action: 'product.submitted_for_review',
-      entity: 'product',
-      entityId: product.id,
-      details: { storeStatus: store.status },
-      ip: auditIp(req),
+    const updated = await app.db.transaction(async (tx) => {
+      await assertCanMutateCatalog(tx, store.id, 'publish', { lockStore: true });
+      const [product] = await tx
+        .select()
+        .from(products)
+        .where(and(eq(products.id, id), eq(products.storeId, store.id)))
+        .for('update')
+        .limit(1);
+      if (!product) throw notFound('PRODUCT_NOT_FOUND', 'product not found');
+      if (product.editorialStatus === 'published') throw conflict('ALREADY_PUBLISHED', 'product is already published');
+      if (product.editorialStatus === 'pending_review') throw conflict('ALREADY_PENDING_REVIEW', 'product is already awaiting review');
+      const [next] = await updateAndFetch(
+        tx,
+        products,
+        { editorialStatus: 'pending_review', reviewNote: null, reviewedBy: null, reviewedAt: null, updatedAt: new Date() },
+        eq(products.id, product.id),
+      );
+      await writeAudit(tx, {
+        actorUserId: auth.user.id,
+        action: 'product.submitted_for_review',
+        entity: 'product',
+        entityId: product.id,
+        details: { storeStatus: store.status },
+        ip: auditIp(req),
+      });
+      return next!;
     });
-    return { product: serializeProduct(updated!) };
+    return { product: serializeProduct(updated) };
   });
 
   app.post('/vendor/products/:id/archive', async (req) => {
     const auth = requireRole(req, 'vendor');
     const store = await loadOwnStore(app, auth.user.id);
     const { id } = req.params as { id: string };
-    const product = await loadOwnProduct(app, store.id, id);
-    if (product.editorialStatus === 'archived') {
-      throw conflict('ALREADY_ARCHIVED', 'product is already archived');
-    }
-    const [updated] = await updateAndFetch(app.db, products, { editorialStatus: 'archived', updatedAt: new Date() }, eq(products.id, product.id));
-    await writeAudit(app.db, {
-      actorUserId: auth.user.id,
-      action: 'product.archived',
-      entity: 'product',
-      entityId: product.id,
-      ip: auditIp(req),
+    const result = await app.db.transaction(async (tx) => {
+      await assertCanMutateCatalog(tx, store.id, 'archive', { lockStore: true });
+      const [product] = await tx
+        .select()
+        .from(products)
+        .where(and(eq(products.id, id), eq(products.storeId, store.id)))
+        .for('update')
+        .limit(1);
+      if (!product) throw notFound('PRODUCT_NOT_FOUND', 'product not found');
+      if (product.editorialStatus === 'archived') {
+        throw conflict('ALREADY_ARCHIVED', 'product is already archived');
+      }
+      const [updated] = await updateAndFetch(
+        tx,
+        products,
+        { editorialStatus: 'archived', updatedAt: new Date() },
+        eq(products.id, product.id),
+      );
+      const quotaSync = await syncStoreQuotaFlagsTx(tx, store.id, auth.user.id);
+      await writeAudit(tx, {
+        actorUserId: auth.user.id,
+        action: 'product.archived',
+        entity: 'product',
+        entityId: product.id,
+        details: { overLimitCleared: quotaSync.cleared, excessProductsCount: quotaSync.excessProductsCount },
+        ip: auditIp(req),
+      });
+      return {
+        product: updated!,
+        overLimitCleared: quotaSync.cleared,
+        excessProductsCount: quotaSync.excessProductsCount,
+      };
     });
-    return { product: serializeProduct(updated!) };
+    return {
+      product: serializeProduct(result.product),
+      overLimitCleared: result.overLimitCleared,
+      excessProductsCount: result.excessProductsCount,
+    };
   });
 
   app.post('/vendor/products/:id/variants', async (req, reply) => {
@@ -433,6 +480,7 @@ export function registerVendorProductRoutes(app: FastifyInstance): void {
     if (store.status === 'disabled') {
       throw conflict('STORE_DISABLED', 'disabled stores cannot edit variants');
     }
+    await assertCanMutateCatalog(app.db, store.id, 'edit');
     const profile = await getProfile(app.db);
     if (!profile) throw conflict('PROFILE_NOT_FOUNDED', 'founding profile missing');
     const input = parse(variantInput, req.body);
@@ -470,6 +518,7 @@ export function registerVendorProductRoutes(app: FastifyInstance): void {
   app.patch('/vendor/variants/:id', async (req) => {
     const auth = requireRole(req, 'vendor');
     const store = await loadOwnStore(app, auth.user.id);
+    await assertCanMutateCatalog(app.db, store.id, 'edit');
     const { id } = req.params as { id: string };
     const rows = await app.db
       .select({ variant: variants, product: products })
@@ -521,6 +570,7 @@ export function registerVendorProductRoutes(app: FastifyInstance): void {
   app.delete('/vendor/variants/:id', async (req, reply) => {
     const auth = requireRole(req, 'vendor');
     const store = await loadOwnStore(app, auth.user.id);
+    await assertCanMutateCatalog(app.db, store.id, 'edit');
     const { id } = req.params as { id: string };
     const rows = await app.db
       .select({ variant: variants, product: products })
@@ -558,6 +608,7 @@ export function registerVendorProductRoutes(app: FastifyInstance): void {
     if (store.status === 'disabled') {
       throw conflict('STORE_DISABLED', 'disabled stores cannot upload media');
     }
+    await assertCanMutateCatalog(app.db, store.id, 'edit');
     const query = parse(vendorImageQuery, req.query);
     if (query.variantId) {
       const [variant] = await app.db.select({ id: variants.id }).from(variants)
@@ -647,6 +698,7 @@ export function registerVendorProductRoutes(app: FastifyInstance): void {
   app.delete('/vendor/images/:id', async (req, reply) => {
     const auth = requireRole(req, 'vendor');
     const store = await loadOwnStore(app, auth.user.id);
+    await assertCanMutateCatalog(app.db, store.id, 'edit');
     const { id } = req.params as { id: string };
     const rows = await app.db
       .select({ image: productImages, product: products })

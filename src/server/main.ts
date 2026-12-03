@@ -1,6 +1,7 @@
 import { buildApp } from './app.js';
 import { loadConfig } from './config.js';
-import { createDb, createPool } from './db.js';
+import { createDb, createPool, withNamedLock } from './db.js';
+import { startSubscriptionScheduler } from '../modules/subscriptions/scheduler.js';
 
 async function startServer(): Promise<void> {
   const config = loadConfig();
@@ -15,9 +16,16 @@ async function startServer(): Promise<void> {
     await app.listen({ port: config.port, host: '0.0.0.0' });
     console.log(`[main] listening on http://0.0.0.0:${config.port}`);
 
+    const subscriptionScheduler = startSubscriptionScheduler({
+      db,
+      acquireLock: (name, timeoutSeconds, run) => withNamedLock(pool, name, timeoutSeconds, run),
+      logger: app.log,
+    });
+
     const shutdown = async (signal: string) => {
       console.log(`[main] ${signal} — shutting down`);
       try {
+        await subscriptionScheduler.stop();
         await app.close();
         await pool.end();
       } catch (error) {

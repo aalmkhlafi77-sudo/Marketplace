@@ -1,13 +1,14 @@
 import type { FastifyInstance } from 'fastify';
 import { desc, eq } from 'drizzle-orm';
 import { z } from 'zod';
-import { stores, users } from '../../../db/schema.mysql.js';
+import { stores, vendorDocuments } from '../../../db/schema.mysql.js';
 import { badRequest, conflict, notFound } from '../../../shared/errors.js';
 import { parse } from '../../../shared/validate.js';
 import { auditIp, writeAudit } from '../../../server/audit.js';
 import { requireRole } from '../../../server/auth.js';
 import { canTransition, type StoreAction } from '../store-state.js';
 import { updateAndFetch } from '../../../server/mysql-queries.js';
+import { getRegistrationSettings } from '../../subscriptions/settings.js';
 
 const reviewSchema = z.object({
   action: z.enum(['approve', 'reject']),
@@ -61,6 +62,26 @@ async function transition(
   }
   if (rule.noteRequired && !extra.note) {
     throw badRequest('NOTE_REQUIRED', 'a review note is required for rejection');
+  }
+  if (action === 'review_approve') {
+    const regSettings = await getRegistrationSettings(app.db);
+    if (regSettings.requireDocumentsBeforeStoreApproval) {
+      const docs = await app.db
+        .select({ docType: vendorDocuments.docType, status: vendorDocuments.status })
+        .from(vendorDocuments)
+        .where(eq(vendorDocuments.storeId, store.id));
+      const approvedTypes = new Set(docs.filter((d) => d.status === 'approved').map((d) => d.docType));
+      if (
+        (regSettings.fieldsConfig.commercialRegDoc === 'required' && !approvedTypes.has('commercial_reg')) ||
+        (regSettings.fieldsConfig.identityDoc === 'required' && !approvedTypes.has('identity')) ||
+        approvedTypes.size === 0
+      ) {
+        throw conflict(
+          'DOCUMENTS_REQUIRED',
+          'يتطلب تفعيل المتجر اعتماد وثائق التوثيق المطلوبة أولاً.',
+        );
+      }
+    }
   }
   const [updated] = await updateAndFetch(app.db, stores, {
       status: rule.to,

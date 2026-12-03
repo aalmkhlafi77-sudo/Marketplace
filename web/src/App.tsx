@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router';
 import { AdminGate } from './components/AdminShell';
 import SiteFooter from './components/SiteFooter';
@@ -14,8 +14,10 @@ import AdminVendors from './pages/AdminVendors';
 import AdminCities from './pages/AdminCities';
 import AdminCustomization from './pages/AdminCustomization';
 import AdminProductReviews from './pages/AdminProductReviews';
+import AdminSubscriptions from './pages/AdminSubscriptions';
 import Login from './pages/Login';
 import ProductPage from './pages/ProductPage';
+import PublicPlans from './pages/PublicPlans';
 import Register from './pages/Register';
 import VendorRegister from './pages/VendorRegister';
 import Setup from './pages/Setup';
@@ -32,28 +34,55 @@ export interface User {
   displayName: string;
 }
 
+let inFlightMeRequest: Promise<{ user: User }> | null = null;
+
+function fetchCurrentMe(): Promise<{ user: User }> {
+  if (!inFlightMeRequest) {
+    const request = api<{ user: User }>('GET', '/api/auth/me').finally(() => {
+      if (inFlightMeRequest === request) inFlightMeRequest = null;
+    });
+    inFlightMeRequest = request;
+  }
+  return inFlightMeRequest;
+}
+
 export function useMe() {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setResolvedUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [authUnavailable, setAuthUnavailable] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
+  const sessionVersion = useRef(0);
+  const setUser = useCallback((next: User | null) => {
+    sessionVersion.current += 1;
+    inFlightMeRequest = null;
+    setResolvedUser(next);
+    setAuthUnavailable(false);
+    setLoading(false);
+  }, []);
   useEffect(() => {
     let alive = true;
+    const version = sessionVersion.current;
+    const current = () => alive && sessionVersion.current === version;
     setLoading(true);
     setAuthUnavailable(false);
-    api<{ user: User }>('GET', '/api/auth/me')
-      .then((r) => alive && setUser(r.user))
+    fetchCurrentMe()
+      .then((r) => current() && setResolvedUser(r.user))
       .catch((error: unknown) => {
-        if (!alive) return;
+        if (!current()) return;
         if (error instanceof RequestError && error.status === 401) {
-          setUser(null);
+          setResolvedUser(null);
           if (error.sessionStatus && error.sessionStatus !== 'cookie_missing') window.dispatchEvent(new CustomEvent('marketplace:session-expired'));
         } else setAuthUnavailable(true);
       })
-      .finally(() => alive && setLoading(false));
+      .finally(() => current() && setLoading(false));
     return () => { alive = false; };
   }, [retryCount]);
-  return { user, loading, authUnavailable, retrySessionCheck: () => setRetryCount((count) => count + 1), setUser };
+  const retrySessionCheck = () => {
+    sessionVersion.current += 1;
+    inFlightMeRequest = null;
+    setRetryCount((count) => count + 1);
+  };
+  return { user, loading, authUnavailable, retrySessionCheck, setUser };
 }
 
 function AdminPages({ user }: { user: User }) {
@@ -65,6 +94,7 @@ function AdminPages({ user }: { user: User }) {
   if (pathname === '/admin/units') return <AdminCatalogResources key={pathname} kind="units" />;
   if (pathname === '/admin/cities') return <AdminCities />;
   if (pathname === '/admin/vendors') return <AdminVendors />;
+  if (pathname === '/admin/subscriptions') return <AdminSubscriptions />;
   if (pathname === '/admin/product-reviews') return <AdminProductReviews />;
   if (pathname === '/admin/customization') return <AdminCustomization />;
   if (pathname === '/admin/messages') return <Messaging user={user} adminMode />;
@@ -89,6 +119,7 @@ export default function App() {
       <Route path="/products/:slug" element={<ProductPage />} />
       <Route path="/stores" element={<Stores />} />
       <Route path="/stores/:slug" element={<StorePage />} />
+      <Route path="/plans" element={<PublicPlans />} />
       <Route path="/setup" element={<Setup />} />
       <Route path="/login" element={<Login onLogin={setUser} />} />
       <Route path="/register" element={<Register onLogin={setUser} />} />

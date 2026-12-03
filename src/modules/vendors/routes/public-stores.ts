@@ -1,11 +1,15 @@
 import type { FastifyInstance } from 'fastify';
-import { and, asc, count, desc, eq, inArray } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, notInArray } from 'drizzle-orm';
 import { z } from 'zod';
 import { cities, stores } from '../../../db/schema.mysql.js';
 import { notFound } from '../../../shared/errors.js';
 import { storeVisiblePublicly } from '../store-state.js';
 import { parse } from '../../../shared/validate.js';
 import { containsLike } from '../../../server/mysql-search.js';
+import {
+  getPubliclyBlockedStoreIds,
+  isStoreBlockedBySubscription,
+} from '../../subscriptions/lifecycle.js';
 
 const publicStoreListSchema = z.object({
   q: z.string().trim().min(1).max(120).optional(),
@@ -18,7 +22,11 @@ const publicStoreListSchema = z.object({
 export function registerPublicStoreRoutes(app: FastifyInstance): void {
   app.get('/stores', async (req) => {
     const query = parse(publicStoreListSchema, req.query);
+    const blockedStoreIds = await getPubliclyBlockedStoreIds(app.db);
     const conditions = [inArray(stores.status, ['approved', 'selling_enabled', 'on_hold'])];
+    if (blockedStoreIds.size > 0) {
+      conditions.push(notInArray(stores.id, [...blockedStoreIds]));
+    }
     if (query.q) {
       conditions.push(containsLike(stores.name, query.q));
     }
@@ -68,7 +76,11 @@ export function registerPublicStoreRoutes(app: FastifyInstance): void {
       .where(eq(stores.slug, slug))
       .limit(1);
     const row = rows[0];
-    if (!row || !storeVisiblePublicly(row.store.status)) {
+    if (
+      !row ||
+      !storeVisiblePublicly(row.store.status) ||
+      (await isStoreBlockedBySubscription(app.db, row.store.id))
+    ) {
       throw notFound('STORE_NOT_FOUND', 'store not found');
     }
     return {

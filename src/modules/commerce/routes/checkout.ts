@@ -26,6 +26,7 @@ import { applyBps, assertMinorInt, largestRemainder } from '../../../shared/mone
 import { getProfile } from '../../core/profile-read.js';
 import { postJournal } from '../../finance/ledger.js';
 import { enqueueOutbox } from '../../finance/outbox.js';
+import { isStoreBlockedBySubscription } from '../../subscriptions/lifecycle.js';
 
 const MAX = BigInt(Number.MAX_SAFE_INTEGER);
 /** Reservation TTL — expired holds are released by expireReservations(). */
@@ -138,6 +139,9 @@ async function resolveQuote(
     // disabled are blocked even though on_hold stays publicly visible).
     if (row.store.status !== 'selling_enabled') {
       throw badRequest('STORE_NOT_SELLING', 'store is not enabled for sales');
+    }
+    if (await isStoreBlockedBySubscription(db, row.store.id)) {
+      throw badRequest('STORE_SUBSCRIPTION_INACTIVE', 'store subscription is not active');
     }
     if (row.product.availabilityState !== 'available') {
       throw badRequest('NOT_AVAILABLE', 'product is not available for purchase');

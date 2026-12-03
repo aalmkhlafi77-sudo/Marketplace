@@ -57,6 +57,13 @@
       "when": 1796246108850,
       "tag": "0007_vendor_product_editor",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "5",
+      "when": 1796295583909,
+      "tag": "0008_m08_subscriptions",
+      "breakpoints": true
     }
   ]
 }

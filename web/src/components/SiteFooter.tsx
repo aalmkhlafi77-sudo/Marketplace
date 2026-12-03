@@ -88,6 +88,7 @@ export default function SiteFooter() {
           <h2>السوق</h2>
           <Link to="/products">كل المنتجات</Link>
           <Link to="/stores">المتاجر</Link>
+          <Link to="/plans">باقات البائعين</Link>
           <Link to="/register">إنشاء حساب عميل</Link>
           <Link to="/register/vendor">التسجيل كتاجر</Link>
         </nav>

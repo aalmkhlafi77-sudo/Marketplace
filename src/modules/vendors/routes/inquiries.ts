@@ -6,6 +6,7 @@ import { badRequest, notFound } from '../../../shared/errors.js';
 import { parse } from '../../../shared/validate.js';
 import { requireRole } from '../../../server/auth.js';
 import { insertAndFetch } from '../../../server/mysql-queries.js';
+import { isStoreBlockedBySubscription } from '../../subscriptions/lifecycle.js';
 
 const startedSchema = z.object({
   productId: z.string().uuid(),
@@ -23,7 +24,8 @@ export function registerInquiryRoutes(app: FastifyInstance): void {
       .innerJoin(stores, eq(products.storeId, stores.id)).where(eq(products.id, input.productId)).limit(1);
     const row = rows[0];
     if (!row || row.product.editorialStatus !== 'published' || row.product.availabilityState === 'unavailable_hidden'
-      || !PUBLIC_STORE_STATES.includes(row.store.status as typeof PUBLIC_STORE_STATES[number])) {
+      || !PUBLIC_STORE_STATES.includes(row.store.status as typeof PUBLIC_STORE_STATES[number])
+      || await isStoreBlockedBySubscription(app.db, row.store.id)) {
       throw notFound('PRODUCT_NOT_FOUND', 'product not found');
     }
     if (!row.store.contactChannels.some((channel) => channel.type === input.channelType)) {

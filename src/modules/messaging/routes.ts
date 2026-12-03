@@ -18,6 +18,7 @@ import { isUniqueViolation } from '../../server/mysql-errors.js';
 import { loadOwnStore, loadReportedThreadAccess, loadThreadAccess, ensureParticipant, type ThreadAccess } from './access.js';
 import { enforceMessageRateLimit } from './rate-limit.js';
 import { getPrivateChatRoot, newPrivateStorageKey, resolvePrivateChatFile } from './private-storage.js';
+import { isStoreBlockedBySubscription } from '../subscriptions/lifecycle.js';
 
 const UUID = z.string().uuid();
 const threadCreateSchema = z.discriminatedUnion('kind', [
@@ -76,6 +77,9 @@ async function ensureActiveThread(app: FastifyInstance, access: ThreadAccess) {
   if (!storeStatus) throw notFound('THREAD_NOT_FOUND', 'thread not found');
   if (access.thread.status !== 'open') throw conflict('THREAD_CLOSED', 'this conversation is closed');
   if (access.thread.kind === 'customer_vendor' && storeStatus === 'disabled') throw conflict('STORE_DISABLED', 'messaging is unavailable while this store is disabled');
+  if (access.thread.kind === 'customer_vendor' && await isStoreBlockedBySubscription(app.db, access.thread.storeId)) {
+    throw conflict('STORE_SUBSCRIPTION_INACTIVE', 'messaging is unavailable while this store subscription is inactive');
+  }
 }
 
 async function listParticipants(app: FastifyInstance, threadId: string) {
@@ -118,7 +122,7 @@ async function createCustomerVendorThread(app: FastifyInstance, req: FastifyRequ
   const { user } = requireRole(req, 'customer');
   const storeRows = await app.db.select().from(stores).where(eq(stores.id, input.storeId)).limit(1);
   const store = storeRows[0];
-  if (!store || store.status === 'disabled' || store.status === 'registered' || store.status === 'pending_review') {
+  if (!store || store.status === 'disabled' || store.status === 'registered' || store.status === 'pending_review' || await isStoreBlockedBySubscription(app.db, store.id)) {
     throw notFound('STORE_NOT_FOUND', 'store not found');
   }
   let product: typeof products.$inferSelect | undefined;

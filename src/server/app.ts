@@ -6,7 +6,7 @@ import { sql } from 'drizzle-orm';
 import cookie from '@fastify/cookie';
 import multipart from '@fastify/multipart';
 import fastifyStatic from '@fastify/static';
-import type { Pool } from './db.js';
+import { withNamedLock, type Db, type Pool } from './db.js';
 import { registerAuthRoutes } from '../modules/core/routes/auth.js';
 import { registerProfileRoutes } from '../modules/core/routes/profile.js';
 import { registerSetupRoutes } from '../modules/core/routes/setup.js';
@@ -28,10 +28,12 @@ import { registerLedgerRoutes } from '../modules/finance/routes/admin-ledger.js'
 import { registerCheckoutRoutes } from '../modules/commerce/routes/checkout.js';
 import { registerCustomizationRoutes } from '../modules/customization/routes.js';
 import { registerMessagingRoutes } from '../modules/messaging/routes.js';
+import { registerSubscriptionPublicRoutes } from '../modules/subscriptions/routes/public.js';
+import { registerVendorSubscriptionRoutes } from '../modules/subscriptions/routes/vendor.js';
+import { registerAdminSubscriptionRoutes } from '../modules/subscriptions/routes/admin.js';
 import { AppError } from '../shared/errors.js';
 import type { AppConfig } from './config.js';
 import { resolveSession, SESSION_COOKIE } from './auth.js';
-import type { Db } from './db.js';
 import { getUploadRoot } from './uploads.js';
 
 declare module 'fastify' {
@@ -39,6 +41,7 @@ declare module 'fastify' {
     config: AppConfig;
     db: Db;
     pool: Pool;
+    acquireNamedLock?: <T>(name: string, timeoutSeconds: number, run: () => Promise<T>) => Promise<T>;
   }
 }
 
@@ -60,6 +63,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   app.decorate('config', config);
   app.decorate('db', db);
   app.decorate('pool', pool);
+  app.decorate('acquireNamedLock', async <T>(name: string, timeoutSeconds: number, run: () => Promise<T>) => {
+    return withNamedLock(pool, name, timeoutSeconds, run);
+  });
   app.get('/health', async () => {
     await db.execute(sql`SELECT 1`);
     return { status: 'ok', database: 'ok' };
@@ -167,7 +173,12 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       });
       return;
     }
-    req.log.error(err);
+    const route = req.routeOptions.url ?? '';
+    if (/subscription|vendor-documents|vendor\/documents|vendors\/documents|commercial-profile|register-vendor/.test(route)) {
+      req.log.error({ route, errorCode: fastifyErr.code ?? 'INTERNAL' }, 'sensitive route failed');
+    } else {
+      req.log.error(err);
+    }
     reply.code(500).send({
       error: { code: 'INTERNAL', message: 'internal server error' },
     });
@@ -197,6 +208,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       registerCheckoutRoutes(api);
       registerCustomizationRoutes(api);
       registerMessagingRoutes(api);
+      registerSubscriptionPublicRoutes(api);
+      registerVendorSubscriptionRoutes(api);
+      registerAdminSubscriptionRoutes(api);
     },
     { prefix: '/api' },
   );

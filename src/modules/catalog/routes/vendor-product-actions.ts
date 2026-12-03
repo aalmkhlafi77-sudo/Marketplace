@@ -15,6 +15,12 @@ import { MAX_IMAGES_PER_PRODUCT, MAX_IMAGE_BYTES, MAX_VARIANTS_PER_PRODUCT } fro
 import { getProfile } from '../../core/profile-read.js';
 import { saveProductImage } from './admin-products.js';
 import { assertCityAssignment } from '../../vendors/city-assignment.js';
+import {
+  assertCanCreateProductTx,
+  assertCanMutateCatalog,
+  evaluateStoreEntitlement,
+  syncStoreOverLimitAfterDeletionTx,
+} from '../../subscriptions/lifecycle.js';
 
 async function ownProduct(app: FastifyInstance, req: FastifyRequest, id: string) {
   const auth = requireRole(req, 'vendor');
@@ -51,15 +57,43 @@ export function registerVendorProductActions(app: FastifyInstance) {
       app.db.select().from(measurementUnits).orderBy(asc(measurementUnits.name)), getProfile(app.db),
     ]);
     if (!profile) throw conflict('PROFILE_NOT_FOUNDED', 'founding profile missing');
+    const entitlement = await evaluateStoreEntitlement(app.db, store.id, {
+      syncExpired: true,
+      actorUserId: auth.user.id,
+    });
     return { categories: categoryRows, attributes: attributeRows.map(attribute => ({ ...attribute, categoryIds: mappings.filter(item => item.attributeId === attribute.id).map(item => item.categoryId) })), brands: brandRows, units,
       currency: profile.currency, availabilityMode: profile.availabilityMode, storeStatus: store.status,
-      limits: { variants: MAX_VARIANTS_PER_PRODUCT, images: MAX_IMAGES_PER_PRODUCT, imageBytes: MAX_IMAGE_BYTES } };
+      limits: { variants: MAX_VARIANTS_PER_PRODUCT, images: MAX_IMAGES_PER_PRODUCT, imageBytes: MAX_IMAGE_BYTES },
+      subscription: {
+        effectiveStatus: entitlement.effectiveStatus,
+        rawStatus: entitlement.rawStatus,
+        subscriptionModuleActive: entitlement.subscriptionModuleActive,
+        requireActiveSubscription: entitlement.requireActiveSubscription,
+        hasSubscription: entitlement.hasSubscription,
+        isExpiringSoon: entitlement.isExpiringSoon,
+        isExpired: entitlement.isExpired,
+        isSuspended: entitlement.isSuspended,
+        isOverLimitBlocked: entitlement.isOverLimitBlocked,
+        daysRemaining: entitlement.daysRemaining,
+        quota: entitlement.quota,
+        maxProducts: entitlement.maxProducts,
+        remainingProducts: entitlement.remainingProducts,
+        excessProductsCount: entitlement.excessProductsCount,
+        canBePublic: entitlement.canBePublic,
+        canMutateCatalog: entitlement.canMutateCatalog,
+        canCreateProducts: entitlement.canCreateProducts,
+        canDeleteProducts: entitlement.canDeleteProducts,
+        blockCode: entitlement.blockCode,
+        blockReason: entitlement.blockReason,
+      },
+    };
   });
 
   app.post('/vendor/products/:id/reactivate', async (req) => {
     const { id } = req.params as { id: string };
     const { auth, store } = await ownProduct(app, req, id);
     return app.db.transaction(async (tx) => {
+      await assertCanCreateProductTx(tx, store.id);
       const [product] = await tx.select().from(products).where(and(eq(products.id, id), eq(products.storeId, store.id))).for('update');
       if (!product) throw notFound('PRODUCT_NOT_FOUND', 'product not found');
       if (product.editorialStatus !== 'archived') throw conflict('INVALID_TRANSITION', 'only archived products can return to draft');
@@ -75,6 +109,7 @@ export function registerVendorProductActions(app: FastifyInstance) {
     const copied: string[] = [];
     try {
       const result = await app.db.transaction(async (tx) => {
+        await assertCanCreateProductTx(tx, store.id);
         const [source] = await tx.select().from(products).where(and(eq(products.id, id), eq(products.storeId, store.id))).for('update');
         if (!source) throw notFound('PRODUCT_NOT_FOUND', 'product not found');
         await assertCityAssignment(tx, source.cityId);
@@ -116,7 +151,9 @@ export function registerVendorProductActions(app: FastifyInstance) {
   app.delete('/vendor/products/:id', async (req) => {
     const { id } = req.params as { id: string };
     const { auth, store } = await ownProduct(app, req, id);
-    const removedPaths = await app.db.transaction(async (tx) => {
+    const deletedOutcome = await app.db.transaction(async (tx) => {
+      // Preserve canonical lock hierarchy (`stores` -> `vendor_subscriptions` -> `products` -> `variants`)
+      await tx.select({ id: stores.id }).from(stores).where(eq(stores.id, store.id)).for('update').limit(1);
       const [product] = await tx.select().from(products).where(and(eq(products.id, id), eq(products.storeId, store.id))).for('update');
       if (!product) throw notFound('PRODUCT_NOT_FOUND', 'product not found');
       if (!['draft', 'rejected', 'archived'].includes(product.editorialStatus)) throw conflict('PRODUCT_DELETE_LOCKED', 'only drafts, rejected or archived products can be deleted');
@@ -129,10 +166,26 @@ export function registerVendorProductActions(app: FastifyInstance) {
       }
       const images = await tx.select().from(productImages).where(eq(productImages.productId, id));
       await tx.delete(products).where(eq(products.id, id));
-      await writeAudit(tx, { actorUserId: auth.user.id, action: 'product.deleted', entity: 'product', entityId: id, ip: auditIp(req) });
-      return images.map(image => image.path);
+      const quotaSync = await syncStoreOverLimitAfterDeletionTx(tx, store.id, auth.user.id);
+      await writeAudit(tx, {
+        actorUserId: auth.user.id,
+        action: 'product.deleted',
+        entity: 'product',
+        entityId: id,
+        details: {
+          overLimitCleared: quotaSync.cleared,
+          excessProductsCount: quotaSync.excessProductsCount,
+        },
+        ip: auditIp(req),
+      });
+      return {
+        paths: images.map(image => image.path),
+      };
     });
-    return { deleted: true, mediaCleanupPending: await cleanup(app, removedPaths) > 0 };
+    return {
+      deleted: true,
+      mediaCleanupPending: await cleanup(app, deletedOutcome.paths) > 0,
+    };
   });
 
   app.patch('/vendor/products/:id/media', async (req) => {
@@ -140,6 +193,7 @@ export function registerVendorProductActions(app: FastifyInstance) {
     const { auth, store } = await ownProduct(app, req, id);
     const input = parse(mediaSchema, req.body);
     return app.db.transaction(async (tx) => {
+      await assertCanMutateCatalog(tx, store.id, 'edit', { lockStore: true });
       const [product] = await tx.select().from(products).where(and(eq(products.id, id), eq(products.storeId, store.id))).for('update');
       if (!product) throw notFound('PRODUCT_NOT_FOUND', 'product not found');
       const images = await tx.select().from(productImages).where(eq(productImages.productId, id)).for('update');
@@ -164,9 +218,11 @@ export function registerVendorProductActions(app: FastifyInstance) {
     const [row] = await app.db.select({ image: productImages, product: products }).from(productImages).innerJoin(products, eq(productImages.productId, products.id)).innerJoin(stores, eq(products.storeId, stores.id)).where(and(eq(productImages.id, id), eq(stores.ownerUserId, auth.user.id)));
     if (!row) throw notFound('IMAGE_NOT_FOUND', 'image not found');
     await ownProduct(app, req, row.product.id);
+    await assertCanMutateCatalog(app.db, row.product.storeId, 'edit');
     const uploaded = await saveProductImage(req);
     try {
       const result = await app.db.transaction(async (tx) => {
+        await assertCanMutateCatalog(tx, row.product.storeId, 'edit', { lockStore: true });
         const [product] = await tx.select().from(products).where(eq(products.id, row.product.id)).for('update');
         if (!product || product.storeId !== row.product.storeId) throw notFound('PRODUCT_NOT_FOUND', 'product no longer exists');
         const [existing] = await tx.select().from(productImages).where(eq(productImages.id, id)).for('update');

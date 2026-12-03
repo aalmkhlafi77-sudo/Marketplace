@@ -969,3 +969,371 @@ export const orderItems = mysqlTable(
     variantIdx: index('order_items_variant_idx').on(t.variantId),
   }),
 );
+
+/* ── M08 — Vendor Subscriptions, Plans, Onboarding Settings, Private Docs & Alerts ── */
+
+export type RegistrationFieldMode = 'required' | 'optional' | 'not_required';
+
+export interface RegistrationFieldsConfig {
+  commercialRegNumber: RegistrationFieldMode;
+  taxNumber: RegistrationFieldMode;
+  nationalIdOrResidence: RegistrationFieldMode;
+  businessAddress: RegistrationFieldMode;
+  bankIban: RegistrationFieldMode;
+  commercialRegDoc: RegistrationFieldMode;
+  identityDoc: RegistrationFieldMode;
+  city: RegistrationFieldMode;
+  description: RegistrationFieldMode;
+  contactChannel: RegistrationFieldMode;
+}
+
+export interface SubscriptionNotificationTemplate {
+  title: string;
+  body: string;
+}
+
+export interface SubscriptionNotificationChannels {
+  inApp: boolean;
+  emailReady: boolean;
+  whatsappReady: boolean;
+  smsReady: boolean;
+}
+
+/** Admin-managed subscription plans (free & paid, distinct from trial periods). */
+export const subscriptionPlans = mysqlTable(
+  'subscription_plans',
+  {
+    id: varchar('id', { length: 36 }).primaryKey().$defaultFn(() => randomUUID()),
+    slug: varchar('slug', { length: 191 }).notNull().unique(),
+    name: text('name').notNull(),
+    shortDescription: text('short_description').notNull().default(''),
+    description: text('description').notNull().default(''),
+    icon: varchar('icon', { length: 64 }).notNull().default(''),
+    accentColor: varchar('accent_color', { length: 24 }).notNull().default(''),
+    planKind: varchar('plan_kind', { length: 16 }).notNull().default('paid'),
+    priceMinor: bigint('price_minor', { mode: 'number' }).notNull().default(0),
+    currency: varchar('currency', { length: 8 }).notNull().default('SAR'),
+    durationValue: int('duration_value').notNull(),
+    durationUnit: varchar('duration_unit', { length: 16 }).notNull().default('months'),
+    trialDays: int('trial_days').notNull().default(0),
+    maxProducts: int('max_products').notNull().default(10),
+    featuresJson: json('features_json').$type<string[]>().notNull().$defaultFn(() => []),
+    termsText: text('terms_text').notNull().default(''),
+    sortOrder: int('sort_order').notNull().default(0),
+    isActive: boolean('is_active').notNull().default(true),
+    allowNewSignups: boolean('allow_new_signups').notNull().default(true),
+    isPublic: boolean('is_public').notNull().default(true),
+    isFeatured: boolean('is_featured').notNull().default(false),
+    isArchived: boolean('is_archived').notNull().default(false),
+    createdAt: datetime('created_at', { mode: 'date', fsp: 3 }).notNull().default(sql`CURRENT_TIMESTAMP(3)`),
+    updatedAt: datetime('updated_at', { mode: 'date', fsp: 3 }).notNull().default(sql`CURRENT_TIMESTAMP(3)`),
+  },
+  (t) => ({
+    kindChk: check('sub_plans_kind_chk', sql`${t.planKind} in ('free', 'paid')`),
+    unitChk: check('sub_plans_unit_chk', sql`${t.durationUnit} in ('days', 'months', 'years')`),
+    durationChk: check('sub_plans_duration_chk', sql`${t.durationValue} > 0`),
+    trialChk: check('sub_plans_trial_chk', sql`${t.trialDays} >= 0`),
+    maxProductsChk: check('sub_plans_max_products_chk', sql`${t.maxProducts} >= 0`),
+    priceChk: check(
+      'sub_plans_price_chk',
+      sql`${t.priceMinor} between 0 and 9007199254740991 AND (${t.planKind} <> 'free' OR ${t.priceMinor} = 0)`,
+    ),
+    sortIdx: index('sub_plans_sort_idx').on(t.isArchived, t.isActive, t.sortOrder),
+  }),
+);
+
+/** Authoritative current subscription per store (historical snapshots stay in history/requests). */
+export const vendorSubscriptions = mysqlTable(
+  'vendor_subscriptions',
+  {
+    id: varchar('id', { length: 36 }).primaryKey().$defaultFn(() => randomUUID()),
+    storeId: varchar('store_id', { length: 36 }).notNull(),
+    planId: varchar('plan_id', { length: 36 }).notNull(),
+    status: varchar('status', { length: 24 }).notNull(),
+    planNameSnapshot: text('plan_name_snapshot').notNull(),
+    planKindSnapshot: varchar('plan_kind_snapshot', { length: 16 }).notNull(),
+    priceMinorSnapshot: bigint('price_minor_snapshot', { mode: 'number' }).notNull(),
+    currencySnapshot: varchar('currency_snapshot', { length: 8 }).notNull(),
+    durationValueSnapshot: int('duration_value_snapshot').notNull(),
+    durationUnitSnapshot: varchar('duration_unit_snapshot', { length: 16 }).notNull(),
+    maxProductsSnapshot: int('max_products_snapshot').notNull(),
+    featuresSnapshotJson: json('features_snapshot_json').$type<string[]>().notNull().$defaultFn(() => []),
+    termsSnapshot: text('terms_snapshot').notNull().default(''),
+    startsAt: datetime('starts_at', { mode: 'date', fsp: 3 }).notNull(),
+    expiresAt: datetime('expires_at', { mode: 'date', fsp: 3 }).notNull(),
+    isFreePlan: boolean('is_free_plan').notNull().default(false),
+    isTrial: boolean('is_trial').notNull().default(false),
+    trialConsumedAt: datetime('trial_consumed_at', { mode: 'date', fsp: 3 }),
+    freePlanActivatedCount: int('free_plan_activated_count').notNull().default(0),
+    isOverLimitBlocked: boolean('is_over_limit_blocked').notNull().default(false),
+    excessProductsCount: int('excess_products_count').notNull().default(0),
+    manualPaymentStatus: varchar('manual_payment_status', { length: 24 }).notNull().default('not_required'),
+    manualPaymentRef: varchar('manual_payment_ref', { length: 191 }),
+    paidAmountMinor: bigint('paid_amount_minor', { mode: 'number' }),
+    adminNote: text('admin_note'),
+    suspensionReason: text('suspension_reason'),
+    suspendedAt: datetime('suspended_at', { mode: 'date', fsp: 3 }),
+    lastRequestId: varchar('last_request_id', { length: 36 }),
+    createdAt: datetime('created_at', { mode: 'date', fsp: 3 }).notNull().default(sql`CURRENT_TIMESTAMP(3)`),
+    updatedAt: datetime('updated_at', { mode: 'date', fsp: 3 }).notNull().default(sql`CURRENT_TIMESTAMP(3)`),
+  },
+  (t) => ({
+    storeFk: foreignKey({ name: 'v_subs_store_fk', columns: [t.storeId], foreignColumns: [stores.id] }).onDelete('cascade'),
+    planFk: foreignKey({ name: 'v_subs_plan_fk', columns: [t.planId], foreignColumns: [subscriptionPlans.id] }).onDelete('restrict'),
+    storeUq: uniqueIndex('vendor_subs_store_uq').on(t.storeId),
+    planIdx: index('vendor_subs_plan_idx').on(t.planId),
+    statusExpiresIdx: index('vendor_subs_status_exp_idx').on(t.status, t.expiresAt),
+    statusChk: check('vendor_subs_status_chk', sql`${t.status} in ('active', 'trial_active', 'expired', 'suspended')`),
+    kindChk: check('vendor_subs_kind_chk', sql`${t.planKindSnapshot} in ('free', 'paid')`),
+    unitChk: check('vendor_subs_unit_chk', sql`${t.durationUnitSnapshot} in ('days', 'months', 'years')`),
+    maxChk: check('vendor_subs_max_chk', sql`${t.maxProductsSnapshot} >= 0 AND ${t.excessProductsCount} >= 0`),
+    payStatusChk: check(
+      'vendor_subs_pay_status_chk',
+      sql`${t.manualPaymentStatus} in ('not_required', 'unpaid', 'pending', 'paid', 'failed', 'refunded')`,
+    ),
+  }),
+);
+
+/** Subscription requests workflow (new, free, trial, renewal, upgrade, downgrade, reactivation). */
+export const subscriptionRequests = mysqlTable(
+  'subscription_requests',
+  {
+    id: varchar('id', { length: 36 }).primaryKey().$defaultFn(() => randomUUID()),
+    refNumber: varchar('ref_number', { length: 40 }).notNull(),
+    storeId: varchar('store_id', { length: 36 }).notNull(),
+    requestedByUserId: varchar('requested_by_user_id', { length: 36 }).notNull(),
+    currentSubscriptionId: varchar('current_subscription_id', { length: 36 }),
+    currentPlanId: varchar('current_plan_id', { length: 36 }),
+    targetPlanId: varchar('target_plan_id', { length: 36 }).notNull(),
+    requestType: varchar('request_type', { length: 24 }).notNull(),
+    requestStatus: varchar('request_status', { length: 24 }).notNull().default('pending_review'),
+    paymentStatus: varchar('payment_status', { length: 24 }).notNull().default('unpaid'),
+    amountMinor: bigint('amount_minor', { mode: 'number' }).notNull().default(0),
+    currency: varchar('currency', { length: 8 }).notNull().default('SAR'),
+    paymentReference: varchar('payment_reference', { length: 191 }),
+    durationValueSnapshot: int('duration_value_snapshot').notNull(),
+    durationUnitSnapshot: varchar('duration_unit_snapshot', { length: 16 }).notNull(),
+    maxProductsSnapshot: int('max_products_snapshot').notNull(),
+    planNameSnapshot: text('plan_name_snapshot').notNull(),
+    planKindSnapshot: varchar('plan_kind_snapshot', { length: 16 }).notNull().default('paid'),
+    featuresSnapshotJson: json('features_snapshot_json').$type<string[]>().notNull().$defaultFn(() => []),
+    termsSnapshot: text('terms_snapshot').notNull().default(''),
+    trialDaysSnapshot: int('trial_days_snapshot').notNull().default(0),
+    vendorNotes: text('vendor_notes'),
+    rejectionReason: text('rejection_reason'),
+    decisionNote: text('decision_note'),
+    decidedByUserId: varchar('decided_by_user_id', { length: 36 }),
+    decidedAt: datetime('decided_at', { mode: 'date', fsp: 3 }),
+    effectiveStartsAt: datetime('effective_starts_at', { mode: 'date', fsp: 3 }),
+    effectiveExpiresAt: datetime('effective_expires_at', { mode: 'date', fsp: 3 }),
+    pendingGuard: int('pending_guard').generatedAlwaysAs(
+      sql`CASE WHEN request_status = 'pending_review' THEN 1 ELSE NULL END`,
+      { mode: 'stored' },
+    ),
+    createdAt: datetime('created_at', { mode: 'date', fsp: 3 }).notNull().default(sql`CURRENT_TIMESTAMP(3)`),
+    updatedAt: datetime('updated_at', { mode: 'date', fsp: 3 }).notNull().default(sql`CURRENT_TIMESTAMP(3)`),
+  },
+  (t) => ({
+    storeFk: foreignKey({ name: 'sub_req_store_fk', columns: [t.storeId], foreignColumns: [stores.id] }).onDelete('cascade'),
+    reqByFk: foreignKey({ name: 'sub_req_by_fk', columns: [t.requestedByUserId], foreignColumns: [users.id] }).onDelete('restrict'),
+    curSubFk: foreignKey({ name: 'sub_req_cur_sub_fk', columns: [t.currentSubscriptionId], foreignColumns: [vendorSubscriptions.id] }).onDelete('set null'),
+    curPlanFk: foreignKey({ name: 'sub_req_cur_plan_fk', columns: [t.currentPlanId], foreignColumns: [subscriptionPlans.id] }).onDelete('set null'),
+    tgtPlanFk: foreignKey({ name: 'sub_req_tgt_plan_fk', columns: [t.targetPlanId], foreignColumns: [subscriptionPlans.id] }).onDelete('restrict'),
+    decByFk: foreignKey({ name: 'sub_req_dec_by_fk', columns: [t.decidedByUserId], foreignColumns: [users.id] }).onDelete('set null'),
+    refUq: uniqueIndex('sub_req_ref_uq').on(t.refNumber),
+    pendingUq: uniqueIndex('sub_req_store_pending_uq').on(t.storeId, t.pendingGuard),
+    storeDateIdx: index('sub_req_store_date_idx').on(t.storeId, t.createdAt),
+    statusDateIdx: index('sub_req_status_date_idx').on(t.requestStatus, t.createdAt),
+    typeChk: check('sub_req_type_chk', sql`${t.requestType} in ('new', 'free', 'trial', 'renewal', 'upgrade', 'downgrade', 'reactivation')`),
+    statusChk: check('sub_req_status_chk', sql`${t.requestStatus} in ('pending_review', 'approved', 'rejected', 'cancelled', 'completed')`),
+    payChk: check('sub_req_pay_chk', sql`${t.paymentStatus} in ('not_required', 'unpaid', 'pending', 'paid', 'failed', 'refunded')`),
+    kindChk: check('sub_req_kind_chk', sql`${t.planKindSnapshot} in ('free', 'paid')`),
+    amountChk: check('sub_req_amount_chk', sql`${t.amountMinor} between 0 and 9007199254740991`),
+  }),
+);
+
+/** Append-only subscription lifecycle & admin decision history. */
+export const subscriptionHistory = mysqlTable(
+  'subscription_history',
+  {
+    id: varchar('id', { length: 36 }).primaryKey().$defaultFn(() => randomUUID()),
+    subscriptionId: varchar('subscription_id', { length: 36 }),
+    requestId: varchar('request_id', { length: 36 }),
+    storeId: varchar('store_id', { length: 36 }).notNull(),
+    actorUserId: varchar('actor_user_id', { length: 36 }),
+    eventType: varchar('event_type', { length: 48 }).notNull(),
+    previousStatus: varchar('previous_status', { length: 24 }),
+    newStatus: varchar('new_status', { length: 24 }),
+    previousPlanId: varchar('previous_plan_id', { length: 36 }),
+    newPlanId: varchar('new_plan_id', { length: 36 }),
+    detailsJson: json('details_json').$type<Record<string, unknown> | null>(),
+    createdAt: datetime('created_at', { mode: 'date', fsp: 3 }).notNull().default(sql`CURRENT_TIMESTAMP(3)`),
+  },
+  (t) => ({
+    subFk: foreignKey({ name: 'sub_hist_sub_fk', columns: [t.subscriptionId], foreignColumns: [vendorSubscriptions.id] }).onDelete('set null'),
+    reqFk: foreignKey({ name: 'sub_hist_req_fk', columns: [t.requestId], foreignColumns: [subscriptionRequests.id] }).onDelete('set null'),
+    storeFk: foreignKey({ name: 'sub_hist_store_fk', columns: [t.storeId], foreignColumns: [stores.id] }).onDelete('cascade'),
+    actorFk: foreignKey({ name: 'sub_hist_actor_fk', columns: [t.actorUserId], foreignColumns: [users.id] }).onDelete('set null'),
+    storeDateIdx: index('sub_history_store_date_idx').on(t.storeId, t.createdAt),
+    subDateIdx: index('sub_history_sub_date_idx').on(t.subscriptionId, t.createdAt),
+  }),
+);
+
+/** Singleton configuration for vendor registration requirements & subscription gating. */
+export const vendorRegistrationSettings = mysqlTable(
+  'vendor_registration_settings',
+  {
+    id: int('id').primaryKey().default(1),
+    fieldsConfigJson: json('fields_config_json').$type<RegistrationFieldsConfig>().notNull(),
+    requireActiveSubscription: boolean('require_active_subscription').notNull().default(false),
+    allowPublicPlanSelectionOnRegister: boolean('allow_public_plan_selection_on_register').notNull().default(true),
+    requireDocumentsBeforeStoreApproval: boolean('require_documents_before_store_approval').notNull().default(false),
+    maxDocumentSizeBytes: int('max_document_size_bytes').notNull().default(5242880),
+    updatedByUserId: varchar('updated_by_user_id', { length: 36 }),
+    updatedAt: datetime('updated_at', { mode: 'date', fsp: 3 }).notNull().default(sql`CURRENT_TIMESTAMP(3)`),
+  },
+  (t) => ({
+    updByFk: foreignKey({ name: 'v_reg_set_upd_fk', columns: [t.updatedByUserId], foreignColumns: [users.id] }).onDelete('set null'),
+    singletonChk: check('vendor_reg_settings_singleton', sql`${t.id} = 1`),
+    sizeChk: check('vendor_reg_settings_size_chk', sql`${t.maxDocumentSizeBytes} between 102400 and 5242880`),
+  }),
+);
+
+/** Optional commercial/legal profile fields per store (kept separate from public stores table). */
+export const vendorCommercialProfiles = mysqlTable(
+  'vendor_commercial_profiles',
+  {
+    storeId: varchar('store_id', { length: 36 }).primaryKey(),
+    commercialRegNumber: varchar('commercial_reg_number', { length: 120 }),
+    taxNumber: varchar('tax_number', { length: 120 }),
+    nationalIdOrResidence: varchar('national_id_or_residence', { length: 120 }),
+    businessAddress: text('business_address'),
+    bankIban: varchar('bank_iban', { length: 80 }),
+    extraFieldsJson: json('extra_fields_json').$type<Record<string, string>>().notNull().$defaultFn(() => ({})),
+    createdAt: datetime('created_at', { mode: 'date', fsp: 3 }).notNull().default(sql`CURRENT_TIMESTAMP(3)`),
+    updatedAt: datetime('updated_at', { mode: 'date', fsp: 3 }).notNull().default(sql`CURRENT_TIMESTAMP(3)`),
+  },
+  (t) => ({
+    storeFk: foreignKey({ name: 'v_comm_store_fk', columns: [t.storeId], foreignColumns: [stores.id] }).onDelete('cascade'),
+  }),
+);
+
+/** Private vendor verification documents (stored outside public uploads/ and web/dist/). */
+export const vendorDocuments = mysqlTable(
+  'vendor_documents',
+  {
+    id: varchar('id', { length: 36 }).primaryKey().$defaultFn(() => randomUUID()),
+    storeId: varchar('store_id', { length: 36 }).notNull(),
+    docType: varchar('doc_type', { length: 48 }).notNull(),
+    label: varchar('label', { length: 180 }).notNull(),
+    storageKey: varchar('storage_key', { length: 80 }).notNull(),
+    originalName: varchar('original_name', { length: 180 }).notNull(),
+    mimeType: varchar('mime_type', { length: 32 }).notNull(),
+    byteSize: int('byte_size').notNull(),
+    sha256: varchar('sha256', { length: 64 }).notNull(),
+    status: varchar('status', { length: 24 }).notNull().default('pending'),
+    rejectionReason: text('rejection_reason'),
+    reviewedByUserId: varchar('reviewed_by_user_id', { length: 36 }),
+    reviewedAt: datetime('reviewed_at', { mode: 'date', fsp: 3 }),
+    uploadedByUserId: varchar('uploaded_by_user_id', { length: 36 }).notNull(),
+    createdAt: datetime('created_at', { mode: 'date', fsp: 3 }).notNull().default(sql`CURRENT_TIMESTAMP(3)`),
+    updatedAt: datetime('updated_at', { mode: 'date', fsp: 3 }).notNull().default(sql`CURRENT_TIMESTAMP(3)`),
+  },
+  (t) => ({
+    storeFk: foreignKey({ name: 'v_docs_store_fk', columns: [t.storeId], foreignColumns: [stores.id] }).onDelete('cascade'),
+    revByFk: foreignKey({ name: 'v_docs_rev_fk', columns: [t.reviewedByUserId], foreignColumns: [users.id] }).onDelete('set null'),
+    uplByFk: foreignKey({ name: 'v_docs_upl_fk', columns: [t.uploadedByUserId], foreignColumns: [users.id] }).onDelete('restrict'),
+    storageUq: uniqueIndex('vendor_docs_storage_uq').on(t.storageKey),
+    storeTypeIdx: index('vendor_docs_store_type_idx').on(t.storeId, t.docType, t.createdAt),
+    statusIdx: index('vendor_docs_status_idx').on(t.status, t.createdAt),
+    statusChk: check('vendor_docs_status_chk', sql`${t.status} in ('pending', 'approved', 'rejected')`),
+    docTypeChk: check('vendor_docs_type_chk', sql`${t.docType} in ('commercial_reg', 'identity', 'tax_certificate', 'freelance_doc', 'other')`),
+    sizeChk: check('vendor_docs_size_chk', sql`${t.byteSize} between 1 and 5242880`),
+    mimeChk: check('vendor_docs_mime_chk', sql`${t.mimeType} in ('image/jpeg', 'image/png', 'image/webp', 'application/pdf')`),
+  }),
+);
+
+/** Singleton settings for subscription expiry warnings & lifecycle notifications. */
+export const subscriptionNotificationSettings = mysqlTable(
+  'subscription_notification_settings',
+  {
+    id: int('id').primaryKey().default(1),
+    enabled: boolean('enabled').notNull().default(true),
+    daysBeforeExpiryJson: json('days_before_expiry_json').$type<number[]>().notNull(),
+    repeatCooldownHours: int('repeat_cooldown_hours').notNull().default(24),
+    templatesJson: json('templates_json').$type<Record<string, SubscriptionNotificationTemplate>>().notNull(),
+    channelsConfigJson: json('channels_config_json').$type<SubscriptionNotificationChannels>().notNull(),
+    updatedByUserId: varchar('updated_by_user_id', { length: 36 }),
+    updatedAt: datetime('updated_at', { mode: 'date', fsp: 3 }).notNull().default(sql`CURRENT_TIMESTAMP(3)`),
+  },
+  (t) => ({
+    updByFk: foreignKey({ name: 'sub_nset_upd_fk', columns: [t.updatedByUserId], foreignColumns: [users.id] }).onDelete('set null'),
+    singletonChk: check('sub_notif_settings_singleton', sql`${t.id} = 1`),
+    cooldownChk: check('sub_notif_cooldown_chk', sql`${t.repeatCooldownHours} between 1 and 720`),
+  }),
+);
+
+/** Deduplicated subscription notification dispatch log linked to existing message threads/entries. */
+export const subscriptionNotificationLogs = mysqlTable(
+  'subscription_notification_logs',
+  {
+    id: varchar('id', { length: 36 }).primaryKey().$defaultFn(() => randomUUID()),
+    subscriptionId: varchar('subscription_id', { length: 36 }),
+    storeId: varchar('store_id', { length: 36 }).notNull(),
+    vendorUserId: varchar('vendor_user_id', { length: 36 }).notNull(),
+    eventType: varchar('event_type', { length: 48 }).notNull(),
+    dedupeKey: varchar('dedupe_key', { length: 128 }).notNull(),
+    channel: varchar('channel', { length: 24 }).notNull().default('in_app'),
+    status: varchar('status', { length: 24 }).notNull().default('sent'),
+    title: varchar('title', { length: 255 }).notNull(),
+    body: text('body').notNull(),
+    threadId: varchar('thread_id', { length: 36 }),
+    messageEntryId: varchar('message_entry_id', { length: 36 }),
+    sentAt: datetime('sent_at', { mode: 'date', fsp: 3 }).notNull().default(sql`CURRENT_TIMESTAMP(3)`),
+  },
+  (t) => ({
+    subFk: foreignKey({ name: 'sub_nlog_sub_fk', columns: [t.subscriptionId], foreignColumns: [vendorSubscriptions.id] }).onDelete('set null'),
+    storeFk: foreignKey({ name: 'sub_nlog_store_fk', columns: [t.storeId], foreignColumns: [stores.id] }).onDelete('cascade'),
+    userFk: foreignKey({ name: 'sub_nlog_user_fk', columns: [t.vendorUserId], foreignColumns: [users.id] }).onDelete('cascade'),
+    threadFk: foreignKey({ name: 'sub_nlog_thread_fk', columns: [t.threadId], foreignColumns: [messageThreads.id] }).onDelete('set null'),
+    entryFk: foreignKey({ name: 'sub_nlog_entry_fk', columns: [t.messageEntryId], foreignColumns: [messageEntries.id] }).onDelete('set null'),
+    dedupeUq: uniqueIndex('sub_notif_logs_dedupe_uq').on(t.dedupeKey),
+    storeDateIdx: index('sub_notif_logs_store_date_idx').on(t.storeId, t.sentAt),
+    channelChk: check('sub_notif_logs_channel_chk', sql`${t.channel} in ('in_app', 'email', 'whatsapp', 'sms')`),
+    statusChk: check('sub_notif_logs_status_chk', sql`${t.status} in ('sent', 'skipped', 'queued_external', 'failed')`),
+  }),
+);
+
+/** Persistent financial ledger for manual subscription payments, partial payments, and refunds. */
+export const subscriptionPayments = mysqlTable(
+  'subscription_payments',
+  {
+    id: varchar('id', { length: 36 }).primaryKey().$defaultFn(() => randomUUID()),
+    subscriptionId: varchar('subscription_id', { length: 36 }),
+    requestId: varchar('request_id', { length: 36 }),
+    storeId: varchar('store_id', { length: 36 }).notNull(),
+    planId: varchar('plan_id', { length: 36 }),
+    planNameSnapshot: text('plan_name_snapshot').notNull(),
+    paymentStatus: varchar('payment_status', { length: 24 }).notNull(),
+    amountMinor: bigint('amount_minor', { mode: 'number' }).notNull().default(0),
+    currency: varchar('currency', { length: 8 }).notNull().default('SAR'),
+    paymentRef: varchar('payment_ref', { length: 191 }),
+    paidAt: datetime('paid_at', { mode: 'date', fsp: 3 }),
+    recordedByUserId: varchar('recorded_by_user_id', { length: 36 }),
+    idempotencyKey: varchar('idempotency_key', { length: 128 }).notNull(),
+    note: text('note'),
+    createdAt: datetime('created_at', { mode: 'date', fsp: 3 }).notNull().default(sql`CURRENT_TIMESTAMP(3)`),
+  },
+  (t) => ({
+    subFk: foreignKey({ name: 'sub_pay_sub_fk', columns: [t.subscriptionId], foreignColumns: [vendorSubscriptions.id] }).onDelete('set null'),
+    reqFk: foreignKey({ name: 'sub_pay_req_fk', columns: [t.requestId], foreignColumns: [subscriptionRequests.id] }).onDelete('set null'),
+    storeFk: foreignKey({ name: 'sub_pay_store_fk', columns: [t.storeId], foreignColumns: [stores.id] }).onDelete('cascade'),
+    planFk: foreignKey({ name: 'sub_pay_plan_fk', columns: [t.planId], foreignColumns: [subscriptionPlans.id] }).onDelete('set null'),
+    actorFk: foreignKey({ name: 'sub_pay_actor_fk', columns: [t.recordedByUserId], foreignColumns: [users.id] }).onDelete('set null'),
+    idemUq: uniqueIndex('sub_pay_idem_uq').on(t.idempotencyKey),
+    storeDateIdx: index('sub_pay_store_date_idx').on(t.storeId, t.createdAt),
+    statusDateIdx: index('sub_pay_status_date_idx').on(t.paymentStatus, t.createdAt),
+    statusChk: check('sub_pay_status_chk', sql`${t.paymentStatus} in ('not_required', 'unpaid', 'pending', 'paid', 'failed', 'refunded')`),
+    amountChk: check('sub_pay_amount_chk', sql`${t.amountMinor} between 0 and 9007199254740991`),
+  }),
+);

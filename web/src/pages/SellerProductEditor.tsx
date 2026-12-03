@@ -187,11 +187,24 @@ export default function SellerProductEditor({ onSaved }: { onSaved: () => void }
   function formSubmit(event: FormEvent) { event.preventDefault(); void save(false); }
   if (loading) return <p role="status">جارٍ تحميل محرر المنتج…</p>;
   if (!options) return <section className="vendor-panel"><p role="alert" className="error">{error || 'تعذر تحميل خيارات المنتج.'}</p><Link to={back}>العودة للمنتجات</Link></section>;
-  const locked = options.storeStatus === 'disabled';
+  const sub = options.subscription;
+  const subscriptionBlocked = Boolean(
+    sub && (!record ? !sub.canCreateProducts : !sub.canMutateCatalog),
+  );
+  const locked = options.storeStatus === 'disabled' || subscriptionBlocked;
   const first = variants[0] ?? blankVariant();
   return <section className="vendor-page vendor-product-editor"><header className="vendor-page-heading"><div><span className="eyebrow">محرر المنتج</span><h1>{record ? 'تعديل المنتج' : 'إضافة منتج جديد'}</h1><p>{record ? `${record.title} · ${PRODUCT_STATUS_LABELS[record.editorialStatus]}` : 'أضف منتجاً حقيقياً واحفظه كمسودة قبل المراجعة.'}</p></div><div className="vendor-button-row"><Link to={back}>العودة للمنتجات</Link>{record && <Link to={`/seller/products/${record.id}/preview?returnTo=${encodeURIComponent(back)}`}>معاينة المحفوظ</Link>}</div></header>
     {error && <p role="alert" className="error">{error}</p>}{notice && <p role="status" className="vendor-notice">{notice}</p>}{record?.reviewNote && <p className="vendor-notice">ملاحظة الإدارة: {record.reviewNote}</p>}
-    {locked && <p role="alert">المتجر معطّل؛ يمكنك مراجعة البيانات دون تعديلها.</p>}
+    {options.storeStatus === 'disabled' && <p role="alert">المتجر معطّل؛ يمكنك مراجعة البيانات دون تعديلها.</p>}
+    {subscriptionBlocked && sub?.blockReason && (
+      <div className="m08-alert is-danger" role="alert">
+        <strong>{sub.blockReason}</strong>
+        <span>
+          يمكنك استعراض بيانات المنتج فقط. لمتابعة التعديل أو الإضافة، انتقل إلى{' '}
+          <Link to="/seller/subscription">الاشتراك والتوثيق</Link>.
+        </span>
+      </div>
+    )}
     <form onSubmit={formSubmit} noValidate className="seller-product-form"><div className="vendor-editor-tabs" role="tablist" aria-label="أقسام محرر المنتج">{tabs.map(([value, label], index) => <button key={value} type="button" role="tab" id={`product-tab-${value}`} aria-controls={`product-panel-${value}`} aria-selected={tab === value} tabIndex={tab === value ? 0 : -1} onClick={() => setTab(value)} onKeyDown={(event) => { if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { event.preventDefault(); const next = tabs[(index + (event.key === 'ArrowLeft' ? 1 : -1) + tabs.length) % tabs.length]![0]; setTab(next); document.getElementById(`product-tab-${next}`)?.focus(); } }}>{label}</button>)}</div>
       <fieldset disabled={busy || locked} className="vendor-editor-fields"><legend className="sr-only">حقول المنتج</legend>
         <section className="vendor-panel" role="tabpanel" hidden={tab !== 'basic'} id="product-panel-basic" aria-labelledby="product-tab-basic"><h2>المعلومات الأساسية</h2><div className="vendor-form-grid">
@@ -235,7 +248,7 @@ export default function SellerProductEditor({ onSaved }: { onSaved: () => void }
           </tr>)}</tbody></table></div>
         </section>
       </fieldset>
-      <footer className="vendor-editor-savebar"><div><strong>{busy ? progress || 'جارٍ الحفظ…' : guard.current.dirty ? 'تغييرات غير محفوظة' : record ? PRODUCT_STATUS_LABELS[record.editorialStatus] : 'مسودة جديدة'}</strong><span role="status" aria-live="polite">{busy ? 'انتظر تأكيد الحفظ من الخادم.' : 'الحفظ لا ينشر المنتج تلقائياً.'}</span></div><div className="vendor-button-row"><button className="button" type="submit" disabled={busy || locked}>{busy ? 'جارٍ الحفظ…' : record?.editorialStatus === 'archived' ? 'حفظ التعديلات' : 'حفظ كمسودة'}</button><button type="button" className="button button-outline" disabled={busy || locked || record?.editorialStatus === 'archived' || !['approved', 'selling_enabled'].includes(options.storeStatus)} onClick={() => void save(true)}>حفظ وإرسال للمراجعة</button></div></footer>
+      <footer className="vendor-editor-savebar"><div><strong>{busy ? progress || 'جارٍ الحفظ…' : guard.current.dirty ? 'تغييرات غير محفوظة' : record ? PRODUCT_STATUS_LABELS[record.editorialStatus] : 'مسودة جديدة'}</strong><span role="status" aria-live="polite">{busy ? 'انتظر تأكيد الحفظ من الخادم.' : 'الحفظ لا ينشر المنتج تلقائياً.'}</span></div><div className="vendor-button-row"><button className="button" type="submit" disabled={busy || locked}>{busy ? 'جارٍ الحفظ…' : record?.editorialStatus === 'archived' ? 'حفظ التعديلات' : 'حفظ كمسودة'}</button><button type="button" className="button button-outline" disabled={busy || locked || Boolean(sub?.isOverLimitBlocked) || record?.editorialStatus === 'archived' || !['approved', 'selling_enabled'].includes(options.storeStatus)} onClick={() => void save(true)}>حفظ وإرسال للمراجعة</button></div></footer>
     </form>
   </section>;
 }

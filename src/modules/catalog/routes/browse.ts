@@ -9,6 +9,7 @@ import {
   inArray,
   lte,
   not,
+  notInArray,
   or,
   gte,
   sql,
@@ -33,6 +34,7 @@ import { parse } from '../../../shared/validate.js';
 import { getProfile } from '../../core/profile-read.js';
 import { storeVisiblePublicly } from '../../vendors/store-state.js';
 import { containsLike } from '../../../server/mysql-search.js';
+import { getPubliclyBlockedStoreIds, isStoreBlockedBySubscription } from '../../subscriptions/lifecycle.js';
 
 const listQuerySchema = z.object({
   q: z.string().min(1).max(120).optional(),
@@ -65,6 +67,10 @@ function baseConditions() {
 
 async function buildFilters(app: FastifyInstance, query: ListQuery) {
   const conds = baseConditions();
+  const blockedStoreIds = await getPubliclyBlockedStoreIds(app.db);
+  if (blockedStoreIds.size > 0) {
+    conds.push(notInArray(products.storeId, [...blockedStoreIds]));
+  }
 
   if (query.q) {
     conds.push(or(
@@ -370,11 +376,13 @@ export function registerBrowseRoutes(app: FastifyInstance): void {
         }
       }
     }
+    const subscriptionBlocked = row ? await isStoreBlockedBySubscription(app.db, row.store.id) : false;
     const eligible =
       row &&
       row.product.editorialStatus === 'published' &&
       storeVisiblePublicly(row.store.status) &&
-      row.product.availabilityState !== 'unavailable_hidden';
+      row.product.availabilityState !== 'unavailable_hidden' &&
+      !subscriptionBlocked;
     if (!row || !eligible) {
       reply.code(404);
       return { error: { code: 'PRODUCT_NOT_FOUND', message: 'product not found' } };

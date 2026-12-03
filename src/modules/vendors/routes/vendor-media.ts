@@ -11,6 +11,7 @@ import { auditIp, writeAudit } from '../../../server/audit.js';
 import { requireRole } from '../../../server/auth.js';
 import { resolveUploadPath, uploadKey } from '../../../server/uploads.js';
 import { updateAndFetch } from '../../../server/mysql-queries.js';
+import { assertCanMutateCatalog } from '../../subscriptions/lifecycle.js';
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const ALLOWED_TYPES: Record<string, string> = {
@@ -38,6 +39,7 @@ export function registerVendorMediaRoutes(app: FastifyInstance): void {
     const auth = requireRole(req, 'vendor');
     const store = await loadOwnStore(app, auth.user.id);
     if (store.status === 'disabled') throw conflict('STORE_DISABLED', 'disabled stores cannot change media');
+    await assertCanMutateCatalog(app.db, store.id, 'store_edit');
     const { kind } = parse(mediaQuery, req.query);
 
     let part: Awaited<ReturnType<typeof req.file>>;

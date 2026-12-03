@@ -5,7 +5,7 @@
 ## المتطلبات
 
 - Node.js 22.x وnpm.
-- خادم MySQL أو MariaDB متوافق ومخصص للتطوير؛ CI يشغل مجموعة التوافق الكاملة على MariaDB 10.5 و10.11.
+- خادم MySQL أو MariaDB متوافق ومخصص للتطوير؛ CI يشغل مجموعة التوافق الكاملة على MariaDB 10.5 و10.11 و11.8.
 - قاعدة بيانات اختبار منفصلة تماماً عن التطوير والبيانات الحقيقية. الاختبارات تمسح جداولها.
 
 ## التشغيل المحلي
@@ -29,7 +29,9 @@ npm run dev
 - `npm run typecheck`، `npm run build`، `npm start` — فحص TypeScript، بناء الواجهة وخادم JavaScript، وتشغيل `server.js` في جذر المستودع.
 - `npm install` و`npm ci` يشغّلان `postinstall` للبناء مرة بعد تثبيت الاعتماديات، حتى في `NODE_ENV=production`؛ يلزم وجود `dist/src/server/main.js` و`web/dist/index.html`. لا تنفّذ خطوة postinstall أي migrations. بناء الخادم لا يتكرر عند كل تشغيل.
 
-GitHub Actions يشغل مصفوفة MariaDB 10.5 و10.11، ويتأكد أن install lifecycle لا يلمس قاعدة فارغة، ثم يطبق migrations صراحةً ويعيدها في كل إصدار ويشغل الاختبارات الكاملة والبناء. كما يحاكي `NODE_ENV=production npm install` من artifacts نظيفة ثم يختبر `node server.js` و`/health` و`/api/brands` وSPA والوسائط من `UPLOAD_ROOT`.
+GitHub Actions يشغل مصفوفة MariaDB 10.5 و10.11 و11.8، ويتأكد أن install lifecycle لا يلمس قاعدة فارغة، ثم يطبق migrations صراحةً ويعيدها في كل إصدار ويشغل الاختبارات الكاملة والبناء. كما يحاكي `NODE_ENV=production npm install` من artifacts نظيفة ثم يختبر `node server.js` و`/health` و`/api/brands` وSPA والوسائط من `UPLOAD_ROOT`.
+
+توثق [حزمة تكامل M08](docs/implementation/m08-integration/09-FINAL-INTEGRATION-REPORT.md) الاشتراكات ووثائق التحقق وسجل التحصيل اليدوي. عند تقييم نشر M08، راجع [خطة الترحيل والتراجع](docs/implementation/m08-integration/07-HOSTINGER-DEPLOYMENT-PLAN.md) و[السياسات المعلقة](docs/implementation/m08-integration/08-PENDING-BUSINESS-POLICIES.md) قبل تطبيق 0008 على بيئة حقيقية.
 
 ## إعداد الإنتاج (قالب؛ لا يحتوي أسراراً)
 

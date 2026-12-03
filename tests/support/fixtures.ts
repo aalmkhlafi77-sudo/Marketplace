@@ -45,7 +45,10 @@ export async function foundProfile(
       ...overrides,
     },
   });
-  expect(profile.statusCode).toBe(201);
+  expect(
+    profile.statusCode,
+    `POST /api/admin/founding-profile failed (${profile.statusCode}): ${profile.body}`,
+  ).toBe(201);
   return adminCookie;
 }
 

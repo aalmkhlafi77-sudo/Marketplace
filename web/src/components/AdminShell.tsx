@@ -13,6 +13,7 @@ const CATALOG_AREAS = [
 const OPERATIONS_AREAS = [
   { label: 'المدن والمواقع', path: '/admin/cities', icon: 'stores' },
   { label: 'البائعون والمتاجر', path: '/admin/vendors', icon: 'stores' },
+  { label: 'الباقات والاشتراكات', path: '/admin/subscriptions', icon: 'subscriptions' },
   { label: 'تخصيص الواجهة', path: '/admin/customization', icon: 'palette' },
   { label: 'مراجعة المنتجات', path: '/admin/product-reviews', icon: 'review' },
   { label: 'مراسلات الدعم والبلاغات', path: '/admin/messages', icon: 'inbox' },
@@ -21,7 +22,7 @@ const FUTURE_AREAS = [
   { label: 'الإعدادات', icon: 'settings' },
 ];
 
-type AdminIconName = 'overview' | 'products' | 'categories' | 'brand' | 'attributes' | 'units' | 'stores' | 'review' | 'palette' | 'inbox' | 'settings';
+type AdminIconName = 'overview' | 'products' | 'categories' | 'brand' | 'attributes' | 'units' | 'stores' | 'subscriptions' | 'review' | 'palette' | 'inbox' | 'settings';
 const ADMIN_ICON_PATHS: Record<AdminIconName, string> = {
   overview: 'M3 10.5 12 3l9 7.5M5.5 9v11h13V9M9 20v-6h6v6',
   products: 'M4 7.5 12 3l8 4.5v9L12 21l-8-4.5zM4 7.5l8 4.5m8-4.5-8 4.5m0 0V21m-4-10.5v4m8-4v4',
@@ -30,6 +31,7 @@ const ADMIN_ICON_PATHS: Record<AdminIconName, string> = {
   attributes: 'M5 4h14v16H5zM8 8h8M8 12h8M8 16h5',
   units: 'M4 19V5m0 14h16M8 16v-3m4 3V8m4 8v-5m4 5V6',
   stores: 'M3 10 5 4h14l2 6M4 10v10h16V10M3 10h18M9 20v-6h6v6',
+  subscriptions: 'M3 7h18v12H3zM3 11h18M7 15h4M15 15h2',
   palette: 'M12 3a9 9 0 1 0 0 18c2 0 2-3 1-4h3a5 5 0 0 0 5-5A9 9 0 0 0 12 3ZM7 9h.01M11 6h.01M16 7h.01M18 11h.01',
   review: 'M5 3h14v18H5zM8 8h8M8 12h5m-5 4 2 2 5-5',
   inbox: 'M4 4h16v16H4zM4 13h4l2 3h4l2-3h4M8 8h8',

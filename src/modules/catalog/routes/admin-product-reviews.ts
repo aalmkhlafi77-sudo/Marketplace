@@ -9,6 +9,7 @@ import { requireRole } from '../../../server/auth.js';
 import { updateAndFetch } from '../../../server/mysql-queries.js';
 import { containsLike } from '../../../server/mysql-search.js';
 import { assertStoreCanPublish } from '../product-rules.js';
+import { evaluateStoreEntitlement } from '../../subscriptions/lifecycle.js';
 
 const querySchema = z.object({ q: z.string().trim().min(1).max(120).optional(), status: z.enum(['pending_review', 'rejected']).default('pending_review'), limit: z.coerce.number().int().min(1).max(100).default(50) });
 const decisionSchema = z.object({ action: z.enum(['approve', 'reject']), note: z.string().trim().min(3).max(1000).optional() }).superRefine((value, ctx) => {
@@ -53,7 +54,13 @@ export function registerAdminProductReviewRoutes(app: FastifyInstance): void {
     if (product.editorialStatus !== 'pending_review') throw conflict('PRODUCT_NOT_PENDING_REVIEW', 'only products awaiting review can be decided');
     const store = (await app.db.select().from(stores).where(eq(stores.id, product.storeId)).limit(1))[0];
     if (!store) throw notFound('STORE_NOT_FOUND', 'product store not found');
-    if (input.action === 'approve') assertStoreCanPublish(store.status);
+    if (input.action === 'approve') {
+      assertStoreCanPublish(store.status);
+      const ent = await evaluateStoreEntitlement(app.db, store.id, { syncExpired: true, actorUserId: auth.user.id });
+      if (!ent.canBePublic) {
+        throw conflict(ent.blockCode ?? 'STORE_SUBSCRIPTION_INELIGIBLE', ent.blockReason ?? 'اشتراك المتجر غير صالح لنشر المنتجات');
+      }
+    }
     const nextStatus = input.action === 'approve' ? 'published' : 'rejected';
     const [updated] = await updateAndFetch(app.db, products, {
       editorialStatus: nextStatus,

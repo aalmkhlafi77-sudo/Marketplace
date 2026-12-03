@@ -2,7 +2,7 @@ import { assertCityAssignment } from '../city-assignment.js';
 import type { FastifyInstance } from 'fastify';
 import { and, count, eq, gte } from 'drizzle-orm';
 import { z } from 'zod';
-import { cities, inquiryEvents, products, stores, users } from '../../../db/schema.mysql.js';
+import { cities, inquiryEvents, products, stores, users, vendorCommercialProfiles } from '../../../db/schema.mysql.js';
 import { badRequest, conflict, notFound } from '../../../shared/errors.js';
 import { parse } from '../../../shared/validate.js';
 import { auditIp, writeAudit } from '../../../server/audit.js';
@@ -16,6 +16,13 @@ import { errorChainText, isUniqueViolation } from '../../../server/mysql-errors.
 import { contactChannelsSchema } from '../contact-channels.js';
 import { insertAndFetch, updateAndFetch } from '../../../server/mysql-queries.js';
 import { getProfile } from '../../core/profile-read.js';
+import {
+  assertCanMutateCatalog,
+  evaluateStoreEntitlement,
+} from '../../subscriptions/lifecycle.js';
+import { createSubscriptionRequestTx } from '../../subscriptions/requests.js';
+import { serializeRequest } from '../../subscriptions/serializers.js';
+import { getRegistrationSettings } from '../../subscriptions/settings.js';
 
 const channelsSchema = contactChannelsSchema;
 
@@ -39,6 +46,13 @@ const registerSchema = z.object({
   cityId: z.string().uuid().optional(),
   description: z.string().max(2000).default(''),
   contactChannels: channelsSchema.default([]),
+  commercialRegNumber: z.string().trim().max(120).optional(),
+  taxNumber: z.string().trim().max(120).optional(),
+  nationalIdOrResidence: z.string().trim().max(120).optional(),
+  businessAddress: z.string().trim().max(1000).optional(),
+  bankIban: z.string().trim().max(80).optional(),
+  selectedPlanId: z.string().uuid().optional(),
+  selectedRequestType: z.enum(['new', 'free', 'trial']).optional(),
 });
 
 const patchSchema = z.object({
@@ -92,6 +106,33 @@ export function registerVendorRoutes(app: FastifyInstance): void {
   app.post('/auth/register-vendor', async (req, reply) => {
     const input = parse(registerSchema, req.body);
     const email = input.email.trim().toLowerCase();
+    const regSettings = await getRegistrationSettings(app.db);
+    const fc = regSettings.fieldsConfig;
+
+    if (fc.city === 'required' && !input.cityId) {
+      throw badRequest('FIELD_REQUIRED', 'المدينة مطلوبة حسب إعدادات التسجيل.');
+    }
+    if (fc.description === 'required' && !input.description.trim()) {
+      throw badRequest('FIELD_REQUIRED', 'وصف المتجر مطلوب حسب إعدادات التسجيل.');
+    }
+    if (fc.contactChannel === 'required' && input.contactChannels.length === 0) {
+      throw badRequest('FIELD_REQUIRED', 'قناة تواصل واحدة على الأقل مطلوبة.');
+    }
+    if (fc.commercialRegNumber === 'required' && !input.commercialRegNumber?.trim()) {
+      throw badRequest('FIELD_REQUIRED', 'رقم السجل التجاري مطلوب.');
+    }
+    if (fc.taxNumber === 'required' && !input.taxNumber?.trim()) {
+      throw badRequest('FIELD_REQUIRED', 'الرقم الضريبي مطلوب.');
+    }
+    if (fc.nationalIdOrResidence === 'required' && !input.nationalIdOrResidence?.trim()) {
+      throw badRequest('FIELD_REQUIRED', 'رقم الهوية أو الإقامة مطلوب.');
+    }
+    if (fc.businessAddress === 'required' && !input.businessAddress?.trim()) {
+      throw badRequest('FIELD_REQUIRED', 'عنوان النشاط التجاري مطلوب.');
+    }
+    if (fc.bankIban === 'required' && !input.bankIban?.trim()) {
+      throw badRequest('FIELD_REQUIRED', 'رقم الآيبان البنكي مطلوب.');
+    }
 
     try {
       const result = await app.db.transaction(async (tx) => {
@@ -113,7 +154,41 @@ export function registerVendorRoutes(app: FastifyInstance): void {
           status: 'registered',
         });
         if (!store) throw badRequest('REGISTER_FAILED', 'store insert failed');
-        return { user, store };
+
+        if (
+          input.commercialRegNumber ||
+          input.taxNumber ||
+          input.nationalIdOrResidence ||
+          input.businessAddress ||
+          input.bankIban
+        ) {
+          const now = new Date();
+          await tx.insert(vendorCommercialProfiles).values({
+            storeId: store.id,
+            commercialRegNumber: input.commercialRegNumber?.trim() || null,
+            taxNumber: input.taxNumber?.trim() || null,
+            nationalIdOrResidence: input.nationalIdOrResidence?.trim() || null,
+            businessAddress: input.businessAddress?.trim() || null,
+            bankIban: input.bankIban?.trim() || null,
+            extraFieldsJson: {},
+            createdAt: now,
+            updatedAt: now,
+          });
+        }
+
+        let subscriptionRequest: ReturnType<typeof serializeRequest> | null = null;
+        if (input.selectedPlanId) {
+          const reqRow = await createSubscriptionRequestTx(tx, {
+            storeId: store.id,
+            requestedByUserId: user.id,
+            targetPlanId: input.selectedPlanId,
+            requestType: input.selectedRequestType ?? 'new',
+            vendorNotes: 'طلب باقة مبدئي أثناء تسجيل المتجر',
+          });
+          subscriptionRequest = serializeRequest(reqRow);
+        }
+
+        return { user, store, subscriptionRequest };
       });
       await writeAudit(app.db, {
         actorUserId: result.user.id,
@@ -139,6 +214,7 @@ export function registerVendorRoutes(app: FastifyInstance): void {
           displayName: input.displayName,
         },
         store: serializeStore(result.store),
+        ...(result.subscriptionRequest ? { subscriptionRequest: result.subscriptionRequest } : {}),
       };
     } catch (err) {
       if (isUniqueViolation(err)) {
@@ -172,6 +248,38 @@ export function registerVendorRoutes(app: FastifyInstance): void {
       .where(and(eq(inquiryEvents.storeId, store.id), gte(inquiryEvents.createdAt, new Date(Date.now() - 30 * 24 * 60 * 60 * 1000))));
     const byStatus = Object.fromEntries(productStates.map((row) => [row.status, row.total]));
     const profile = await getProfile(app.db);
+    const entitlement = await evaluateStoreEntitlement(app.db, store.id, {
+      syncExpired: true,
+      actorUserId: auth.user.id,
+    });
+    const subscriptionSummary = !entitlement.subscriptionModuleActive
+      ? { available: false, status: null }
+      : {
+          available: true,
+          status: entitlement.effectiveStatus,
+          rawStatus: entitlement.rawStatus,
+          hasSubscription: entitlement.hasSubscription,
+          requireActiveSubscription: entitlement.requireActiveSubscription,
+          planId: entitlement.subscription?.planId ?? null,
+          planName: entitlement.subscription?.planNameSnapshot ?? null,
+          isFreePlan: entitlement.subscription?.isFreePlan ?? false,
+          isTrial: entitlement.subscription?.isTrial ?? false,
+          maxProducts: entitlement.maxProducts,
+          usedProducts: entitlement.quota.countedProducts,
+          remainingProducts: entitlement.remainingProducts,
+          excessProductsCount: entitlement.excessProductsCount,
+          daysRemaining: entitlement.daysRemaining,
+          expiresAt: entitlement.subscription?.expiresAt
+            ? new Date(entitlement.subscription.expiresAt).toISOString()
+            : null,
+          isExpiringSoon: entitlement.isExpiringSoon,
+          isOverLimitBlocked: entitlement.isOverLimitBlocked,
+          canCreateProducts: entitlement.canCreateProducts,
+          canMutateCatalog: entitlement.canMutateCatalog,
+          canBePublic: entitlement.canBePublic,
+          blockCode: entitlement.blockCode,
+          blockReason: entitlement.blockReason,
+        };
     return {
       store: serializeStore(store),
       operatingProfile: profile ? { availabilityMode: profile.availabilityMode, currency: profile.currency } : null,
@@ -186,7 +294,7 @@ export function registerVendorRoutes(app: FastifyInstance): void {
         contactStartsRecorded: inquiryCounts[0]?.total ?? 0,
         contactStartsLast30Days: recentInquiryCounts[0]?.total ?? 0,
       },
-      subscription: { available: false, status: null },
+      subscription: subscriptionSummary,
     };
   });
 
@@ -196,6 +304,7 @@ export function registerVendorRoutes(app: FastifyInstance): void {
     if (store.status === 'disabled') {
       throw conflict('STORE_DISABLED', 'disabled stores cannot be edited');
     }
+    await assertCanMutateCatalog(app.db, store.id, 'store_edit');
     const input = parse(patchSchema, req.body);
     const updated = await app.db.transaction(async (tx) => {
       const [lockedStore] = await tx.select({ cityId: stores.cityId }).from(stores).where(eq(stores.id, store.id)).for('update');
@@ -228,6 +337,7 @@ export function registerVendorRoutes(app: FastifyInstance): void {
   app.post('/vendor/store/submit', async (req) => {
     const auth = requireRole(req, 'vendor');
     const store = await loadOwnStore(app, auth.user.id);
+    await assertCanMutateCatalog(app.db, store.id, 'store_edit');
     const rule = canTransition('submit', store.status);
     if (!rule) {
       throw conflict(

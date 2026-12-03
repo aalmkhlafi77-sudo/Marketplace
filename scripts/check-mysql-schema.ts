@@ -29,23 +29,42 @@ async function main() {
       `SELECT table_name, engine, table_collation FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE' AND table_name <> '__drizzle_migrations'`,
     );
     const tableRows = tableResult as RowDataPacket[] as Array<{ table_name: string; engine: string | null; table_collation: string | null }>;
-    if (tableRows.length !== 38) throw new Error(`expected 38 application tables including customization, catalog attributes, inquiry events, and M07 messaging, found ${tableRows.length}`);
+    if (tableRows.length !== 48) throw new Error(`expected 48 application tables including customization, catalog attributes, inquiry events, M07 messaging, and M08 subscriptions/payments/documents, found ${tableRows.length}`);
     const nonInnoDb = tableRows.filter((row) => row.engine?.toLowerCase() !== 'innodb');
     if (nonInnoDb.length) throw new Error(`non-InnoDB tables: ${nonInnoDb.map((row) => row.table_name).join(', ')}`);
     if (tableRows.some((row) => !row.table_collation?.toLowerCase().startsWith('utf8mb4_'))) {
       throw new Error('one or more application tables do not use an utf8mb4 collation');
+    }
+    const requiredM08Tables = [
+      'subscription_plans',
+      'vendor_subscriptions',
+      'subscription_requests',
+      'subscription_history',
+      'subscription_payments',
+      'vendor_registration_settings',
+      'vendor_commercial_profiles',
+      'vendor_documents',
+      'subscription_notification_settings',
+      'subscription_notification_logs',
+    ];
+    for (const tableName of requiredM08Tables) {
+      const found = tableRows.find((r) => r.table_name === tableName);
+      if (!found) throw new Error(`missing M08 table ${tableName}`);
+      if (found.table_collation?.toLowerCase() !== 'utf8mb4_unicode_ci') {
+        throw new Error(`M08 table ${tableName} must use utf8mb4_unicode_ci; got ${found.table_collation}`);
+      }
     }
 
     const [fkResult] = await pool.query(
       'SELECT COUNT(*) AS n FROM information_schema.referential_constraints WHERE constraint_schema = DATABASE()',
     );
     const fkCount = Number((fkResult as RowDataPacket[])[0]?.n ?? 0);
-    if (fkCount < 20) throw new Error(`expected foreign keys; found ${fkCount}`);
+    if (fkCount !== 87) throw new Error(`expected 87 foreign keys; found ${fkCount}`);
     const [checkResult] = await pool.query(
       'SELECT COUNT(*) AS n FROM information_schema.check_constraints WHERE constraint_schema = DATABASE()',
     );
     const checkCount = Number((checkResult as RowDataPacket[])[0]?.n ?? 0);
-    if (checkCount < 20) throw new Error(`expected enforced CHECK constraints; found ${checkCount}`);
+    if (checkCount !== 99) throw new Error(`expected 99 CHECK constraints; found ${checkCount}`);
 
     const categoryId = randomUUID();
     const categorySlug = `db-smoke-${categoryId.slice(0, 8)}`;

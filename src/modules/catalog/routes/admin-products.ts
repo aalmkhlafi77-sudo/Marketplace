@@ -25,12 +25,13 @@ import { badRequest, conflict, notFound } from '../../../shared/errors.js';
 import { parse } from '../../../shared/validate.js';
 import { auditIp, writeAudit } from '../../../server/audit.js';
 import { requireRole } from '../../../server/auth.js';
-import { isUniqueViolation } from '../../../server/mysql-errors.js';
+import { isUniqueViolation, withSnapshotRetry } from '../../../server/mysql-errors.js';
 import { deleteAndFetch, insertAndFetch, updateAndFetch } from '../../../server/mysql-queries.js';
 import { resolveUploadPath, uploadKey } from '../../../server/uploads.js';
 import { getProfile } from '../../core/profile-read.js';
 import { containsLike } from '../../../server/mysql-search.js';
 import { assertAvailabilityState, assertStoreCanPublish, assertVariantStock, type AvailabilityState } from '../product-rules.js';
+import { assertCanCreateProductTx, syncStoreQuotaFlagsTx } from '../../subscriptions/lifecycle.js';
 
 const id = z.string().uuid();
 const variantAttributeValueSchema = z.object({ attributeId: id, value: z.string().trim().min(1).max(500) });
@@ -311,6 +312,9 @@ export function registerAdminProductRoutes(app: FastifyInstance): void {
     const slug = input.slug ?? `product-${randomUUID().slice(0, 8)}`;
     try {
       const created = await app.db.transaction(async (tx) => {
+        if (input.editorialStatus !== 'archived') {
+          await assertCanCreateProductTx(tx, input.storeId);
+        }
         await assertCityAssignment(tx, input.cityId);
         const [product] = await insertAndFetch(tx, products, productValues(input, slug));
         const variantRows = await insertAndFetch(tx, variants, input.variants.map((variant, position) => ({
@@ -370,9 +374,21 @@ export function registerAdminProductRoutes(app: FastifyInstance): void {
       }
     }
     try {
-      const updated = await app.db.transaction(async (tx) => {
-        const [lockedProduct] = await tx.select({ cityId: products.cityId }).from(products).where(eq(products.id, productId)).for('update');
+      const updated = await withSnapshotRetry(() => app.db.transaction(async (tx) => {
+        const storeIds = [...new Set([current.storeId, merged.storeId])].sort();
+        for (const storeId of storeIds) {
+          await tx.select({ id: stores.id }).from(stores).where(eq(stores.id, storeId)).for('update');
+        }
+        const [lockedProduct] = await tx.select({ cityId: products.cityId, storeId: products.storeId, editorialStatus: products.editorialStatus })
+          .from(products).where(eq(products.id, productId)).for('update');
         if (!lockedProduct) throw notFound('PRODUCT_NOT_FOUND', 'unknown product');
+        if (lockedProduct.storeId !== current.storeId || lockedProduct.editorialStatus !== current.editorialStatus) {
+          throw conflict('PRODUCT_CHANGED', 'تغيّر المنتج أثناء التعديل. حدّث الصفحة وحاول مجدداً.');
+        }
+        const storeChanged = lockedProduct.storeId !== merged.storeId;
+        const wasCounted = lockedProduct.editorialStatus !== 'archived';
+        const willCount = merged.editorialStatus !== 'archived';
+        if (willCount && (storeChanged || !wasCounted)) await assertCanCreateProductTx(tx, merged.storeId);
         await assertCityAssignment(tx, merged.cityId, lockedProduct.cityId);
         const [product] = await updateAndFetch(tx, products, productValues(merged, merged.slug ?? current.slug), eq(products.id, productId));
         let variantRows = currentVariants;
@@ -401,8 +417,9 @@ export function registerAdminProductRoutes(app: FastifyInstance): void {
           await tx.delete(productAttributeValues).where(eq(productAttributeValues.productId, productId));
           if (merged.attributeValues.length) await tx.insert(productAttributeValues).values(merged.attributeValues.map((value) => ({ productId, ...value })));
         }
+        if (wasCounted && (storeChanged || !willCount)) await syncStoreQuotaFlagsTx(tx, lockedProduct.storeId, auth.user.id);
         return { product: product!, variants: variantRows };
-      });
+      }));
       await writeAudit(app.db, { actorUserId: auth.user.id, action: 'admin.product.updated', entity: 'product', entityId: productId, details: { fields: Object.keys(patch) }, ip: auditIp(req) });
       return updated;
     } catch (err) { uniqueError(err); }

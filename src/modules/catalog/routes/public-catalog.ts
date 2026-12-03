@@ -1,12 +1,17 @@
 import type { FastifyInstance } from 'fastify';
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, notInArray, sql } from 'drizzle-orm';
 import { brands, catalogAttributes, categories, categoryAttributes, cities, measurementUnits, productAttributeValues, products, stores, variants, variantAttributeValues } from '../../../db/schema.mysql.js';
+import { getPubliclyBlockedStoreIds } from '../../subscriptions/lifecycle.js';
 
 /** Public catalog read models used by browse UI (full search lands in P2d). */
 export function registerPublicCatalogRoutes(app: FastifyInstance): void {
   app.get('/facets', async (req) => {
     const { category } = req.query as { category?: string };
     const conditions = [eq(products.editorialStatus, 'published'), sql`${products.availabilityState} <> 'unavailable_hidden'`, inArray(stores.status, ['approved', 'selling_enabled', 'on_hold'])];
+    const blockedStoreIds = await getPubliclyBlockedStoreIds(app.db);
+    if (blockedStoreIds.size > 0) {
+      conditions.push(notInArray(stores.id, [...blockedStoreIds]));
+    }
     let attributeScopeIds: string[] = [];
     if (category) {
       const selected = await app.db.select({ id: categories.id }).from(categories).where(eq(categories.slug, category)).limit(1);

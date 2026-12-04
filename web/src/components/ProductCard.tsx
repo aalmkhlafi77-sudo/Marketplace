@@ -1,10 +1,13 @@
-import { useState } from 'react';
+import { useState, type MouseEvent } from 'react';
 import { Link } from 'react-router';
 import InquiryAction from './InquiryAction';
+import { StarRatingBadge } from './StarRating';
+import { useWishlist } from '../contexts/WishlistContext';
 import { formatMinor, type InquiryChannel, type InquiryContext } from '../lib/catalog';
 import { namedColorSwatch } from '../lib/color-swatch';
 
 export interface ProductListItem {
+  id?: string;
   slug: string;
   title: string;
   availabilityState: string;
@@ -12,8 +15,10 @@ export interface ProductListItem {
   priceMin: number | null;
   priceMax: number | null;
   currency: string | null;
+  ratingAvg?: number | null;
+  ratingCount?: number;
   brand: { name: string; slug: string; logoPath: string | null } | null;
-  store: { slug: string; name: string; status: string };
+  store: { slug?: string; name?: string; status: string };
   cityName: string | null;
   imagePath: string | null;
   colorOptions: Array<{ value: string; colorHex: string | null }>;
@@ -44,6 +49,23 @@ export function PriceRange({ item }: { item: ProductListItem }) {
 
 export default function ProductCard({ item }: { item: ProductListItem }) {
   const [selectedColor, setSelectedColor] = useState('');
+  const [wishBusy, setWishBusy] = useState(false);
+  const { has, toggle } = useWishlist();
+  const wishKey = item.id ?? item.slug;
+  const isSaved = has(wishKey) || has(item.slug);
+
+  async function onToggleWishlist(event: MouseEvent<HTMLButtonElement>) {
+    event.preventDefault();
+    event.stopPropagation();
+    if (wishBusy) return;
+    setWishBusy(true);
+    try {
+      await toggle(wishKey);
+    } finally {
+      setWishBusy(false);
+    }
+  }
+
   const selectedColorImage = selectedColor
     ? item.images.find((image) => image.colorValue === selectedColor)?.path
     : undefined;
@@ -62,33 +84,51 @@ export default function ProductCard({ item }: { item: ProductListItem }) {
 
   return (
     <article className="card product-card ui-studio-storefront">
-      <Link className={`product-card-media${secondaryImage ? ' has-secondary' : ''}`} to={`/products/${item.slug}`} aria-label={`عرض ${item.title}`}>
-        {primaryImage ? (
-          <>
-            <img className="product-media-primary" src={`/${primaryImage}`} alt={item.title} loading="lazy" />
-            {secondaryImage && (
-              <img className="product-media-secondary" src={`/${secondaryImage}`} alt="" aria-hidden="true" loading="lazy" />
-            )}
-          </>
-        ) : (
-          <span className="img-placeholder" aria-hidden="true"><span>M</span><small>لا توجد صورة</small></span>
-        )}
-        {availability.showCorner && (
-          <span className={`product-status-flag tone-${availability.tone}`}>{availability.label}</span>
-        )}
-      </Link>
+      <div className="product-card-media-wrap">
+        <Link className={`product-card-media${secondaryImage ? ' has-secondary' : ''}`} to={`/products/${item.slug}`} aria-label={`عرض ${item.title}`}>
+          {primaryImage ? (
+            <>
+              <img className="product-media-primary" src={`/${primaryImage}`} alt={item.title} loading="lazy" />
+              {secondaryImage && (
+                <img className="product-media-secondary" src={`/${secondaryImage}`} alt="" aria-hidden="true" loading="lazy" />
+              )}
+            </>
+          ) : (
+            <span className="img-placeholder" aria-hidden="true"><span>M</span><small>لا توجد صورة</small></span>
+          )}
+          {availability.showCorner && (
+            <span className={`product-status-flag tone-${availability.tone}`}>{availability.label}</span>
+          )}
+        </Link>
+        <button
+          type="button"
+          className={`wishlist-heart-btn${isSaved ? ' is-saved' : ''}`}
+          aria-pressed={isSaved}
+          aria-label={isSaved ? `إزالة ${item.title} من المفضلة` : `إضافة ${item.title} إلى المفضلة`}
+          disabled={wishBusy}
+          onClick={(e) => void onToggleWishlist(e)}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M12 20.6c-.3 0-.6-.1-.8-.3C6.2 15.9 3.5 13 3.5 9.2A4.7 4.7 0 0 1 8.2 4.5c1.5 0 2.9.7 3.8 1.9.9-1.2 2.3-1.9 3.8-1.9a4.7 4.7 0 0 1 4.7 4.7c0 3.8-2.7 6.7-7.7 11.1-.2.2-.5.3-.8.3z" />
+          </svg>
+        </button>
+      </div>
 
       <div className="card-body product-card-body">
         <h3 className="product-card-title">
           <Link to={`/products/${item.slug}`}>{item.title}</Link>
         </h3>
 
-        <Link className="product-store-line" to={`/stores/${item.store.slug}`}>
-          <span className="product-store-name">{item.store.name}</span>
-          {item.cityName && <span className="product-city-sep" aria-hidden="true">·</span>}
-          {item.cityName && <span className="product-city-inline">{item.cityName}</span>}
-          {item.store.status === 'on_hold' && <span className="product-store-hold">معلّق</span>}
-        </Link>
+        <div className="product-card-submeta">
+          <div className="product-store-line">
+            {item.store.slug ? <Link className="product-store-name" to={`/stores/${item.store.slug}`}>{item.store.name ?? 'متجر معتمد'}</Link>
+              : <span className="product-store-name">{item.store.name ?? 'متجر معتمد'}</span>}
+            {item.cityName && <span className="product-city-sep" aria-hidden="true">·</span>}
+            {item.cityName && <span className="product-city-inline">{item.cityName}</span>}
+            {item.store.status === 'on_hold' && <span className="product-store-hold">معلّق</span>}
+          </div>
+          <StarRatingBadge avg={item.ratingAvg} count={item.ratingCount} compact />
+        </div>
 
         {(item.colorOptions.length > 0 || item.sizeOptions.length > 0) && (
           <div className="product-card-options-row">

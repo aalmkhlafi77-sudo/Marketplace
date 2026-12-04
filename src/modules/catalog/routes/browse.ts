@@ -35,6 +35,15 @@ import { getProfile } from '../../core/profile-read.js';
 import { storeVisiblePublicly } from '../../vendors/store-state.js';
 import { containsLike } from '../../../server/mysql-search.js';
 import { getPubliclyBlockedStoreIds, isStoreBlockedBySubscription } from '../../subscriptions/lifecycle.js';
+import { getProductRatingSummaries, getStoreRatingSummaries } from '../review-stats.js';
+import {
+  filterChannelsByVisibility,
+  getVisibilityPolicy,
+  resolveEffectiveVisibility,
+  sanitizeExternalUrl,
+  sanitizeStoreSocialLinks,
+  publicStoreFieldCondition,
+} from '../../vendors/visibility-policy.js';
 
 const listQuerySchema = z.object({
   q: z.string().min(1).max(120).optional(),
@@ -178,13 +187,12 @@ async function buildFilters(app: FastifyInstance, query: ListQuery) {
     } else {
       const cityId = rows[0].id;
       // Local discovery: product's own city, falling back to the store's city.
-      conds.push(
-        sql`COALESCE(${products.cityId}, ${stores.cityId}) = ${cityId}`,
-      );
+      const policy = await getVisibilityPolicy(app.db);
+      conds.push(sql`COALESCE(${products.cityId}, CASE WHEN ${publicStoreFieldCondition(policy, 'city')} THEN ${stores.cityId} END) = ${cityId}`);
     }
   }
   if (query.store) {
-    conds.push(eq(stores.slug, query.store));
+    conds.push(eq(stores.slug, query.store), publicStoreFieldCondition(await getVisibilityPolicy(app.db), 'slug'));
   }
   if (query.state) {
     conds.push(eq(products.availabilityState, query.state));
@@ -253,6 +261,7 @@ export function registerBrowseRoutes(app: FastifyInstance): void {
         storeStatus: stores.status,
         storeChannels: stores.contactChannels,
         storeCityId: stores.cityId,
+        storeVisibility: stores.publicVisibilityJson,
         brandName: brands.name,
         brandSlug: brands.slug,
         brandLogoPath: brands.logoPath,
@@ -289,13 +298,19 @@ export function registerBrowseRoutes(app: FastifyInstance): void {
       ? await app.db.select().from(cities).where(inArray(cities.id, cityIds))
       : [];
     const cityNameById = new Map(cityRows.map((c) => [c.id, c.name]));
+    const [visibilityPolicy, productRatingMap] = await Promise.all([
+      getVisibilityPolicy(app.db),
+      getProductRatingSummaries(app.db, ids),
+    ]);
 
     const currency = profile?.currency ?? null;
     const items = rows.map((r) => {
       const vs = variantRows.filter((v) => v.productId === r.product.id);
       const prices = vs.map((v) => v.priceMinor);
       const firstImage = imageRows.find((i) => i.productId === r.product.id);
-      const effectiveCity = r.product.cityId ?? r.storeCityId;
+      const effectiveVisibility = resolveEffectiveVisibility(visibilityPolicy, r.storeVisibility);
+      const effectiveCity = r.product.cityId ?? (effectiveVisibility.city ? r.storeCityId : null);
+      const filteredChannels = filterChannelsByVisibility(r.storeChannels ?? [], effectiveVisibility);
       const productVariantValues = variantAttributeRows.filter((item) => vs.some((variant) => variant.id === item.variantId));
       const variantColorById = new Map(vs.map((variant) => [variant.id, variant.color ?? productVariantValues.find((item) => item.variantId === variant.id && item.attribute.slug === 'color')?.value ?? null]));
       const colorOptions = new Map<string, { value: string; colorHex: string | null }>();
@@ -303,7 +318,10 @@ export function registerBrowseRoutes(app: FastifyInstance): void {
       for (const item of productVariantValues.filter((item) => item.attribute.slug === 'color' && item.attribute.useInVariants)) colorOptions.set(item.value, { value: item.value, colorHex: item.attribute.optionMetadata[item.value]?.colorHex ?? null });
       for (const variant of vs) if (variant.color) colorOptions.set(variant.color, { value: variant.color, colorHex: colorOptions.get(variant.color)?.colorHex ?? null });
       const sizeOptions = new Set([...vs.map((variant) => variant.size).filter((value): value is string => Boolean(value)), ...attributeRows.filter((item) => item.productId === r.product.id && item.attribute.slug === 'size' && item.attribute.useInVariants).map((item) => item.value), ...productVariantValues.filter((item) => item.attribute.slug === 'size' && item.attribute.useInVariants).map((item) => item.value)]);
+      const ratingSummary = productRatingMap.get(r.product.id);
+      const visibleStoreName = effectiveVisibility.name ? r.storeName : 'متجر معتمد';
       return {
+        id: r.product.id,
         slug: r.product.slug,
         title: r.product.title,
         availabilityState: r.product.availabilityState,
@@ -311,8 +329,14 @@ export function registerBrowseRoutes(app: FastifyInstance): void {
         priceMin: r.product.showPrice && prices.length ? Math.min(...prices) : null,
         priceMax: r.product.showPrice && prices.length ? Math.max(...prices) : null,
         currency,
+        ratingAvg: ratingSummary?.avg ?? null,
+        ratingCount: ratingSummary?.count ?? 0,
         brand: r.brandName ? { name: r.brandName, slug: r.brandSlug, logoPath: r.brandLogoPath } : null,
-        store: { slug: r.storeSlug, name: r.storeName, status: r.storeStatus },
+        store: {
+          ...(effectiveVisibility.slug ? { slug: r.storeSlug } : {}),
+          ...(effectiveVisibility.name ? { name: r.storeName } : {}),
+          status: r.storeStatus,
+        },
         cityName: effectiveCity ? (cityNameById.get(effectiveCity) ?? null) : null,
         imagePath: firstImage?.path ?? null,
         colorOptions: [...colorOptions.values()],
@@ -328,8 +352,13 @@ export function registerBrowseRoutes(app: FastifyInstance): void {
               )
             : null,
         inquiry: {
-          channels: r.storeChannels,
-          context: { productId: r.product.id, productTitle: r.product.title, productSlug: r.product.slug, storeName: r.storeName },
+          channels: filteredChannels,
+          context: {
+            productId: r.product.id,
+            productTitle: r.product.title,
+            productSlug: r.product.slug,
+            storeName: visibleStoreName,
+          },
         },
       };
     });
@@ -414,6 +443,18 @@ export function registerBrowseRoutes(app: FastifyInstance): void {
       if (!group.values.includes(item.value)) group.values.push(item.value);
       groupedAttributes.set(item.attribute.id, group);
     }
+    const [visibilityPolicy, prodRatingMap, storeRatingMap] = await Promise.all([
+      getVisibilityPolicy(app.db),
+      getProductRatingSummaries(app.db, [row.product.id]),
+      getStoreRatingSummaries(app.db, [row.store.id]),
+    ]);
+    const effectiveVisibility = resolveEffectiveVisibility(visibilityPolicy, row.store.publicVisibilityJson);
+    const filteredChannels = filterChannelsByVisibility(row.store.contactChannels ?? [], effectiveVisibility);
+    const visibleCityInfo = row.product.cityId || effectiveVisibility.city ? cityInfo : null;
+    const safeWebsiteUrl = effectiveVisibility.websiteUrl ? sanitizeExternalUrl(row.store.websiteUrl) : null;
+    const prodSummary = prodRatingMap.get(row.product.id);
+    const storeSummary = storeRatingMap.get(row.store.id);
+    const visibleStoreName = effectiveVisibility.name ? row.store.name : 'متجر معتمد';
     return {
       product: {
         id: row.product.id,
@@ -425,22 +466,34 @@ export function registerBrowseRoutes(app: FastifyInstance): void {
         editorialStatus: row.product.editorialStatus,
         productType: row.product.productType,
         showPrice: row.product.showPrice,
+        ratingAvg: prodSummary?.avg ?? null,
+        ratingCount: prodSummary?.count ?? 0,
         brand: row.brandName ? { name: row.brandName, slug: row.brandSlug, logoPath: row.brandLogoPath } : null,
         unit: row.unitName ? { name: row.unitName, symbol: row.unitSymbol } : null,
         category: row.categoryName
           ? { name: row.categoryName, slug: row.categorySlug, icon: row.categoryIcon, imagePath: row.categoryImagePath }
           : null,
         attributes: [...groupedAttributes.values()].map(group => ({ ...group, attribute: { ...group.attribute, showOnProduct: group.attribute.showOnProduct && (attributeSettings.get(group.attribute.id)?.showOnProduct ?? true), useInVariants: group.attribute.useInVariants && (attributeSettings.get(group.attribute.id)?.useInVariants ?? true) } })).filter(({ attribute }) => attribute.showOnProduct || attribute.useInVariants).map(({ attribute, values }) => ({ name: attribute.name, slug: attribute.slug, valueType: attribute.valueType, values, displayType: attribute.displayType, showOnProduct: attribute.showOnProduct, useInFilters: attribute.useInFilters, useInVariants: attribute.useInVariants, swatchSize: attribute.swatchSize, optionMetadata: attribute.optionMetadata })),
-        city: cityInfo,
+        city: visibleCityInfo,
         currency: profile?.currency ?? null,
         createdAt: row.product.createdAt.toISOString(),
       },
       store: {
         id: row.store.id,
-        slug: row.store.slug,
-        name: row.store.name,
+        ...(effectiveVisibility.slug ? { slug: row.store.slug } : {}),
+        ...(effectiveVisibility.name ? { name: row.store.name } : {}),
         status: row.store.status,
-        contactChannels: row.store.contactChannels,
+        ...(effectiveVisibility.publicRegion && row.store.publicRegion ? { publicRegion: row.store.publicRegion } : {}),
+        ...(effectiveVisibility.publicAddress && row.store.publicAddress ? { publicAddress: row.store.publicAddress } : {}),
+        ...(safeWebsiteUrl ? { websiteUrl: safeWebsiteUrl } : {}),
+        ...(effectiveVisibility.workingHours && row.store.workingHours ? { workingHours: row.store.workingHours } : {}),
+        ...(effectiveVisibility.storeSocialLinks
+          ? { storeSocialLinks: sanitizeStoreSocialLinks(row.store.storeSocialLinksJson) }
+          : {}),
+        ...(effectiveVisibility.ratingSummary
+          ? { ratingAvg: storeSummary?.avg ?? null, ratingCount: storeSummary?.count ?? 0 }
+          : {}),
+        contactChannels: filteredChannels,
       },
       variants: variantRows.map((v) => ({
         id: v.id,
@@ -458,12 +511,12 @@ export function registerBrowseRoutes(app: FastifyInstance): void {
       })),
       images: imageRows.map((i) => ({ path: i.path, position: i.position, colorValue: i.colorValue, variantId: i.variantId })),
       inquiry: {
-        channels: row.store.contactChannels,
+        channels: filteredChannels,
         context: {
           productId: row.product.id,
           productTitle: row.product.title,
           productSlug: row.product.slug,
-          storeName: row.store.name,
+          storeName: visibleStoreName,
         },
       },
     };

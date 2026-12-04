@@ -36,6 +36,19 @@ function encodeMailtoAddress(value: string): string {
   return `${encodeURIComponent(value.slice(0, separator))}@${encodeURIComponent(value.slice(separator + 1))}`;
 }
 
+export function sanitizeSafeHttpUrl(value: string | null | undefined, allowMailto = false): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (!trimmed || /^(javascript|data|vbscript):/i.test(trimmed)) return null;
+  if (allowMailto && /^mailto:[^@\s]+@[^@\s]+\.[^@\s]+$/i.test(trimmed)) return trimmed;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
 export function buildContactHref(channel: InquiryChannel): string | null {
   if (channel.type === 'whatsapp') {
     const digits = whatsappDigits(channel.value);

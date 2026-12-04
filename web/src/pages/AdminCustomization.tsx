@@ -5,9 +5,11 @@ import { api } from '../api';
 import { applyUiStudioPreset } from '../lib/ui-studio-preset';
 import HeroMedia, { type HeroMediaItem } from '../components/HeroMedia';
 import { fromLocalDateTimeInput, isSectionActive, toLocalDateTimeInput } from '../lib/customization';
-import { CustomizationProvider, notifyCustomizationPublished, useCustomization } from '../contexts/CustomizationContext';
+import { CustomizationProvider, DEFAULT_ABOUT_PAGE_CONFIG, DEFAULT_BOTTOM_NAV_CONFIG, notifyCustomizationPublished, useCustomization, type AboutPageConfig, type AboutSectionKey, type BottomNavConfig, type SocialLinkItem, type SocialPlacement, type SocialPlatform } from '../contexts/CustomizationContext';
+import { SOCIAL_PLATFORM_LABELS } from '../components/SocialLinksBar';
 import SiteHeader from '../components/SiteHeader';
 import SiteFooter from '../components/SiteFooter';
+import SpotlightBottomNav from '../components/SpotlightBottomNav';
 import Home from './Home';
 
 interface Section {
@@ -58,6 +60,9 @@ interface Document {
   navigation: { showProducts: boolean; showStores: boolean; showCategories: boolean; megaMenu: boolean; rootLimit: number };
   footer: { tagline: string; links: Array<{ label: string; path: string }> };
   contact: { whatsappTemplate: string };
+  bottomNav: BottomNavConfig;
+  socialLinks: SocialLinkItem[];
+  aboutPage: AboutPageConfig;
   sections: Section[];
 }
 interface HistoryItem { id: string; revision: number; status: string; createdAt: string; publishedAt: string | null }
@@ -75,8 +80,28 @@ const fallback: Document = {
   navigation: { showProducts: true, showStores: true, showCategories: true, megaMenu: true, rootLimit: 8 },
   footer: { tagline: 'اكتشف منتجات المتاجر وتواصل معها مباشرة.', links: [] },
   contact: { whatsappTemplate: 'مرحباً، أستفسر عن {{productTitle}} في متجر {{storeName}}. {{variant}} {{note}} {{productUrl}}' },
+  bottomNav: DEFAULT_BOTTOM_NAV_CONFIG,
+  socialLinks: [],
+  aboutPage: DEFAULT_ABOUT_PAGE_CONFIG,
   sections: [],
 };
+
+function normalizeAdminDocument(doc: Partial<Document> | null | undefined): Document {
+  if (!doc) return fallback;
+  return {
+    ...fallback,
+    ...doc,
+    tokens: { ...fallback.tokens, ...(doc.tokens ?? {}) },
+    brandIdentity: { ...fallback.brandIdentity, ...(doc.brandIdentity ?? {}) },
+    navigation: { ...fallback.navigation, ...(doc.navigation ?? {}) },
+    footer: { ...fallback.footer, ...(doc.footer ?? {}) },
+    contact: { ...fallback.contact, ...(doc.contact ?? {}) },
+    bottomNav: { ...DEFAULT_BOTTOM_NAV_CONFIG, ...(doc.bottomNav ?? {}) },
+    socialLinks: Array.isArray(doc.socialLinks) ? doc.socialLinks : [],
+    aboutPage: { ...DEFAULT_ABOUT_PAGE_CONFIG, ...(doc.aboutPage ?? {}) },
+    sections: Array.isArray(doc.sections) ? doc.sections : [],
+  };
+}
 
 function DraftStorefrontPreview() {
   const { cssVariables, previewMode } = useCustomization();
@@ -86,6 +111,7 @@ function DraftStorefrontPreview() {
     <SiteHeader user={null} authLoading={false} onLogout={() => undefined} previewHome />
     <Home />
     <SiteFooter />
+    <SpotlightBottomNav user={null} />
   </div>;
 }
 
@@ -133,7 +159,7 @@ export default function AdminCustomization() {
       ]);
       setState(result);
       setCategories(catalog.categories);
-      const current = result.draft ?? result.published ?? fallback;
+      const current = normalizeAdminDocument(result.draft ?? result.published ?? fallback);
       setDocument(current);
       setBeforePreset(null);
     } catch {
@@ -320,7 +346,7 @@ export default function AdminCustomization() {
         <a href={document.sections.some((section) => section.type === 'promo-banner' || section.type === 'banner-carousel') ? '#customization-banners' : '#customization-home'}>البنرات</a>
         <a href={document.sections.some((section) => ['category-carousel', 'product-carousel', 'partner-carousel', 'banner-carousel'].includes(section.type)) ? '#customization-carousels' : '#customization-home'}>الكروسيلات</a>
         <a href={document.sections.some((section) => section.type === 'product-carousel') ? '#customization-products' : '#customization-home'}>المنتجات</a>
-        <a href="#customization-filters">الفلاتر والسمات</a><a href="#customization-home">الصفحة الرئيسية</a><a href="#customization-footer">الفوتر</a>
+        <a href="#customization-filters">الفلاتر والسمات</a><a href="#customization-home">الصفحة الرئيسية</a><a href="#customization-bottom-nav">الشريط السفلي</a><a href="#customization-social-links">التواصل الاجتماعي</a><a href="#customization-about">من نحن</a><a href="#customization-footer">الفوتر</a>
       </nav>
       {loading ? <div className="panel" role="status">جارٍ تحميل إعدادات الواجهة…</div> : (
         <div className="customization-layout">
@@ -378,6 +404,297 @@ export default function AdminCustomization() {
             <label className="form-field"><span>وصف السوق</span><textarea maxLength={240} value={document.footer.tagline} onChange={(event) => setDocument((current) => ({ ...current, footer: { ...current.footer, tagline: event.target.value } }))} /></label>
             {document.footer.links.map((link, index) => <div className="customization-footer-link" key={index}><label className="form-field"><span>عنوان الرابط</span><input maxLength={60} value={link.label} onChange={(event) => setDocument((current) => ({ ...current, footer: { ...current.footer, links: current.footer.links.map((item, itemIndex) => itemIndex === index ? { ...item, label: event.target.value } : item) } }))} /></label><label className="form-field"><span>مسار داخلي</span><input dir="ltr" maxLength={300} value={link.path} onChange={(event) => setDocument((current) => ({ ...current, footer: { ...current.footer, links: current.footer.links.map((item, itemIndex) => itemIndex === index ? { ...item, path: event.target.value } : item) } }))} /></label><button type="button" className="text-button" onClick={() => setDocument((current) => ({ ...current, footer: { ...current.footer, links: current.footer.links.filter((_, itemIndex) => itemIndex !== index) } }))}>حذف الرابط</button></div>)}
             <button className="button button-outline" type="button" disabled={document.footer.links.length >= 8} onClick={() => setDocument((current) => ({ ...current, footer: { ...current.footer, links: [...current.footer.links, { label: '', path: '/products' }] } }))}>إضافة رابط داخلي</button>
+            <h2 className="customization-subheading" id="customization-bottom-nav">شريط التنقل السفلي (Spotlight للجوال)</h2>
+            <p className="muted">يظهر شريط التنقل السفلي بتوهج Spotlight على شاشات الجوال فقط، ويمكن ضبط ألوانه وتفعيل إظهاره أو إخفائه.</p>
+            <div className="customization-settings-grid">
+              <label className="checkbox-field">
+                <input
+                  type="checkbox"
+                  checked={(document.bottomNav ?? DEFAULT_BOTTOM_NAV_CONFIG).enabled}
+                  onChange={(event) => setDocument((current) => ({ ...current, bottomNav: { ...(current.bottomNav ?? DEFAULT_BOTTOM_NAV_CONFIG), enabled: event.target.checked } }))}
+                />
+                <span>تفعيل الشريط السفلي على الجوال</span>
+              </label>
+              <label className="checkbox-field">
+                <input
+                  type="checkbox"
+                  checked={(document.bottomNav ?? DEFAULT_BOTTOM_NAV_CONFIG).showLabels}
+                  onChange={(event) => setDocument((current) => ({ ...current, bottomNav: { ...(current.bottomNav ?? DEFAULT_BOTTOM_NAV_CONFIG), showLabels: event.target.checked } }))}
+                />
+                <span>إظهار أسماء الأزرار أسفل الأيقونات</span>
+              </label>
+              <label className="customization-color-field">
+                <span>خلفية الشريط</span>
+                <span className="color-field-control">
+                  <input
+                    type="color"
+                    value={(document.bottomNav ?? DEFAULT_BOTTOM_NAV_CONFIG).backgroundColor}
+                    onChange={(event) => setDocument((current) => ({ ...current, bottomNav: { ...(current.bottomNav ?? DEFAULT_BOTTOM_NAV_CONFIG), backgroundColor: event.target.value } }))}
+                  />
+                  <code dir="ltr">{(document.bottomNav ?? DEFAULT_BOTTOM_NAV_CONFIG).backgroundColor}</code>
+                </span>
+              </label>
+              <label className="customization-color-field">
+                <span>لون النص والأيقونات</span>
+                <span className="color-field-control">
+                  <input
+                    type="color"
+                    value={(document.bottomNav ?? DEFAULT_BOTTOM_NAV_CONFIG).textColor}
+                    onChange={(event) => setDocument((current) => ({ ...current, bottomNav: { ...(current.bottomNav ?? DEFAULT_BOTTOM_NAV_CONFIG), textColor: event.target.value } }))}
+                  />
+                  <code dir="ltr">{(document.bottomNav ?? DEFAULT_BOTTOM_NAV_CONFIG).textColor}</code>
+                </span>
+              </label>
+              <label className="customization-color-field">
+                <span>لون العنصر النشط</span>
+                <span className="color-field-control">
+                  <input
+                    type="color"
+                    value={(document.bottomNav ?? DEFAULT_BOTTOM_NAV_CONFIG).activeColor}
+                    onChange={(event) => setDocument((current) => ({ ...current, bottomNav: { ...(current.bottomNav ?? DEFAULT_BOTTOM_NAV_CONFIG), activeColor: event.target.value } }))}
+                  />
+                  <code dir="ltr">{(document.bottomNav ?? DEFAULT_BOTTOM_NAV_CONFIG).activeColor}</code>
+                </span>
+              </label>
+              <label className="customization-color-field">
+                <span>لون توهج Spotlight</span>
+                <span className="color-field-control">
+                  <input
+                    type="color"
+                    value={(document.bottomNav ?? DEFAULT_BOTTOM_NAV_CONFIG).glowColor}
+                    onChange={(event) => setDocument((current) => ({ ...current, bottomNav: { ...(current.bottomNav ?? DEFAULT_BOTTOM_NAV_CONFIG), glowColor: event.target.value } }))}
+                  />
+                  <code dir="ltr">{(document.bottomNav ?? DEFAULT_BOTTOM_NAV_CONFIG).glowColor}</code>
+                </span>
+              </label>
+              <label className="form-field">
+                <span>شفافية الشريط · {(document.bottomNav ?? DEFAULT_BOTTOM_NAV_CONFIG).backgroundOpacity}%</span>
+                <input
+                  type="range"
+                  min="50"
+                  max="100"
+                  value={(document.bottomNav ?? DEFAULT_BOTTOM_NAV_CONFIG).backgroundOpacity}
+                  onChange={(event) => setDocument((current) => ({ ...current, bottomNav: { ...(current.bottomNav ?? DEFAULT_BOTTOM_NAV_CONFIG), backgroundOpacity: Number(event.target.value) } }))}
+                />
+              </label>
+              <label className="form-field">
+                <span>ضبابية الزجاج · {(document.bottomNav ?? DEFAULT_BOTTOM_NAV_CONFIG).blur}px</span>
+                <input
+                  type="range"
+                  min="0"
+                  max="24"
+                  value={(document.bottomNav ?? DEFAULT_BOTTOM_NAV_CONFIG).blur}
+                  onChange={(event) => setDocument((current) => ({ ...current, bottomNav: { ...(current.bottomNav ?? DEFAULT_BOTTOM_NAV_CONFIG), blur: Number(event.target.value) } }))}
+                />
+              </label>
+            </div>
+
+            <h2 className="customization-subheading" id="customization-social-links">روابط التواصل الاجتماعي الرسمية للمنصة</h2>
+            <p className="muted">روابط المنصة الرسمية فقط (تُعرض حسب الأماكن المحددة؛ منفصلة تماماً عن قنوات تواصل المتاجر). يُقبل فقط http/https/mailto.</p>
+            <div className="customization-section-list">
+              {(document.socialLinks ?? []).length === 0 && (
+                <p className="muted small">لا توجد روابط اجتماعية مضافة بعد.</p>
+              )}
+              {(document.socialLinks ?? []).map((item, idx) => (
+                <div className="customization-section-item" key={item.id}>
+                  <div className="customization-section-heading">
+                    <strong>رابط #{idx + 1}: {item.label || SOCIAL_PLATFORM_LABELS[item.platform]}</strong>
+                    <button
+                      type="button"
+                      className="text-button danger-text"
+                      onClick={() => setDocument((current) => ({ ...current, socialLinks: (current.socialLinks ?? []).filter((x) => x.id !== item.id) }))}
+                    >
+                      حذف
+                    </button>
+                  </div>
+                  <div className="customization-settings-grid">
+                    <label className="form-field">
+                      <span>المنصة</span>
+                      <select
+                        value={item.platform}
+                        onChange={(e) => {
+                          const platform = e.target.value as SocialPlatform;
+                          setDocument((current) => ({
+                            ...current,
+                            socialLinks: (current.socialLinks ?? []).map((x) => x.id === item.id ? { ...x, platform, label: x.label || SOCIAL_PLATFORM_LABELS[platform] } : x),
+                          }));
+                        }}
+                      >
+                        {(Object.keys(SOCIAL_PLATFORM_LABELS) as SocialPlatform[]).map((p) => (
+                          <option key={p} value={p}>{SOCIAL_PLATFORM_LABELS[p]}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="form-field">
+                      <span>الاسم الظاهر</span>
+                      <input
+                        maxLength={60}
+                        value={item.label}
+                        onChange={(e) => setDocument((current) => ({
+                          ...current,
+                          socialLinks: (current.socialLinks ?? []).map((x) => x.id === item.id ? { ...x, label: e.target.value } : x),
+                        }))}
+                      />
+                    </label>
+                    <label className="form-field">
+                      <span>الرابط</span>
+                      <input
+                        dir="ltr"
+                        maxLength={400}
+                        placeholder="https://instagram.com/yourmarket"
+                        value={item.url}
+                        onChange={(e) => setDocument((current) => ({
+                          ...current,
+                          socialLinks: (current.socialLinks ?? []).map((x) => x.id === item.id ? { ...x, url: e.target.value } : x),
+                        }))}
+                      />
+                    </label>
+                    <label className="form-field">
+                      <span>الترتيب</span>
+                      <input
+                        type="number"
+                        min={0}
+                        max={100}
+                        value={item.sortOrder}
+                        onChange={(e) => setDocument((current) => ({
+                          ...current,
+                          socialLinks: (current.socialLinks ?? []).map((x) => x.id === item.id ? { ...x, sortOrder: Number(e.target.value) || 0 } : x),
+                        }))}
+                      />
+                    </label>
+                  </div>
+                  <div className="customization-settings-grid">
+                    <label className="checkbox-field">
+                      <input
+                        type="checkbox"
+                        checked={item.enabled}
+                        onChange={(e) => setDocument((current) => ({
+                          ...current,
+                          socialLinks: (current.socialLinks ?? []).map((x) => x.id === item.id ? { ...x, enabled: e.target.checked } : x),
+                        }))}
+                      />
+                      <span>مفعل</span>
+                    </label>
+                    {([['footer', 'إظهار في الفوتر'], ['about', 'إظهار في من نحن'], ['header', 'إظهار في الهيدر']] as Array<[SocialPlacement, string]>).map(([place, label]) => (
+                      <label className="checkbox-field" key={place}>
+                        <input
+                          type="checkbox"
+                          checked={item.placements.includes(place)}
+                          onChange={(e) => setDocument((current) => ({
+                            ...current,
+                            socialLinks: (current.socialLinks ?? []).map((x) => {
+                              if (x.id !== item.id) return x;
+                              const next = e.target.checked
+                                ? [...new Set([...x.placements, place])]
+                                : x.placements.filter((p) => p !== place);
+                              return { ...x, placements: next.length > 0 ? next : ['footer'] };
+                            }),
+                          }))}
+                        />
+                        <span>{label}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <button
+              type="button"
+              className="button button-outline"
+              disabled={(document.socialLinks ?? []).length >= 15}
+              onClick={() => setDocument((current) => ({
+                ...current,
+                socialLinks: [
+                  ...(current.socialLinks ?? []),
+                  {
+                    id: crypto.randomUUID(),
+                    platform: 'instagram',
+                    label: 'إنستغرام',
+                    url: 'https://instagram.com/',
+                    enabled: true,
+                    sortOrder: (current.socialLinks ?? []).length,
+                    placements: ['footer', 'about'],
+                  },
+                ],
+              }))}
+            >
+              إضافة رابط تواصل اجتماعي
+            </button>
+
+            <h2 className="customization-subheading" id="customization-about">صفحة من نحن (/about)</h2>
+            <p className="muted">تحكم كامل في محتوى وترتيب وإظهار أقسام صفحة من نحن دون أرقام أو إحصائيات مختلقة.</p>
+            {(() => {
+              const about = document.aboutPage ?? DEFAULT_ABOUT_PAGE_CONFIG;
+              const patchAbout = (patch: Partial<AboutPageConfig>) =>
+                setDocument((current) => ({
+                  ...current,
+                  aboutPage: { ...(current.aboutPage ?? DEFAULT_ABOUT_PAGE_CONFIG), ...patch },
+                }));
+              const aboutLabels: Array<[AboutSectionKey, string]> = [
+                ['hero', 'العنوان والغلاف'],
+                ['intro', 'المقدمة'],
+                ['vision_mission', 'الرؤية والرسالة'],
+                ['goals', 'الأهداف'],
+                ['value', 'القيمة للمتسوق والتاجر'],
+                ['how_it_works', 'آلية العمل'],
+                ['social', 'روابط التواصل الرسمية'],
+                ['cta', 'أزرار الإجراءات'],
+              ];
+              return (
+                <div className="customization-section-item">
+                  <div className="customization-settings-grid">
+                    <label className="form-field"><span>العنوان الرئيسي</span><input maxLength={120} value={about.title} onChange={(e) => patchAbout({ title: e.target.value })} /></label>
+                    <label className="form-field"><span>صورة الغلاف (اختيارية)</span><input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={async (e) => { const f = e.target.files?.[0]; if (!f) return; try { const p = await uploadMediaFile(f); patchAbout({ coverImage: p }); } catch { setError('تعذر رفع صورة الغلاف.'); } e.currentTarget.value = ''; }} /></label>
+                  </div>
+                  <label className="form-field"><span>الوصف التعريفي المختصر</span><textarea maxLength={320} value={about.subtitle} onChange={(e) => patchAbout({ subtitle: e.target.value })} /></label>
+                  <div className="customization-settings-grid">
+                    <label className="form-field"><span>عنوان المقدمة</span><input maxLength={120} value={about.introTitle} onChange={(e) => patchAbout({ introTitle: e.target.value })} /></label>
+                    <label className="form-field"><span>نص المقدمة</span><textarea maxLength={1500} value={about.introBody} onChange={(e) => patchAbout({ introBody: e.target.value })} /></label>
+                    <label className="form-field"><span>عنوان الرؤية</span><input maxLength={100} value={about.visionTitle} onChange={(e) => patchAbout({ visionTitle: e.target.value })} /></label>
+                    <label className="form-field"><span>نص الرؤية</span><textarea maxLength={600} value={about.visionBody} onChange={(e) => patchAbout({ visionBody: e.target.value })} /></label>
+                    <label className="form-field"><span>عنوان الرسالة</span><input maxLength={100} value={about.missionTitle} onChange={(e) => patchAbout({ missionTitle: e.target.value })} /></label>
+                    <label className="form-field"><span>نص الرسالة</span><textarea maxLength={600} value={about.missionBody} onChange={(e) => patchAbout({ missionBody: e.target.value })} /></label>
+                    <label className="form-field"><span>عنوان قسم المتسوقين</span><input maxLength={100} value={about.buyerValueTitle} onChange={(e) => patchAbout({ buyerValueTitle: e.target.value })} /></label>
+                    <label className="form-field"><span>وصف قسم المتسوقين</span><textarea maxLength={600} value={about.buyerValueBody} onChange={(e) => patchAbout({ buyerValueBody: e.target.value })} /></label>
+                    <label className="form-field"><span>عنوان قسم التجار</span><input maxLength={100} value={about.vendorValueTitle} onChange={(e) => patchAbout({ vendorValueTitle: e.target.value })} /></label>
+                    <label className="form-field"><span>وصف قسم التجار</span><textarea maxLength={600} value={about.vendorValueBody} onChange={(e) => patchAbout({ vendorValueBody: e.target.value })} /></label>
+                    <label className="form-field"><span>زر الإجراء الأول</span><input maxLength={60} value={about.primaryCtaLabel} onChange={(e) => patchAbout({ primaryCtaLabel: e.target.value })} /></label>
+                    <label className="form-field"><span>مسار الزر الأول</span><input dir="ltr" maxLength={300} value={about.primaryCtaPath ?? ''} onChange={(e) => patchAbout({ primaryCtaPath: e.target.value || null })} /></label>
+                    <label className="form-field"><span>زر الإجراء الثاني</span><input maxLength={60} value={about.secondaryCtaLabel} onChange={(e) => patchAbout({ secondaryCtaLabel: e.target.value })} /></label>
+                    <label className="form-field"><span>مسار الزر الثاني</span><input dir="ltr" maxLength={300} value={about.secondaryCtaPath ?? ''} onChange={(e) => patchAbout({ secondaryCtaPath: e.target.value || null })} /></label>
+                  </div>
+                  <label className="form-field">
+                    <span>الأهداف (سطر لكل هدف)</span>
+                    <textarea
+                      rows={3}
+                      value={about.goals.join('\n')}
+                      onChange={(e) => patchAbout({ goals: e.target.value.split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 8) })}
+                    />
+                  </label>
+                  <fieldset className="customization-category-options">
+                    <legend>إظهار / إخفاء أقسام صفحة من نحن</legend>
+                    {aboutLabels.map(([sectionKey, label]) => {
+                      const isHidden = (about.hiddenSections ?? []).includes(sectionKey);
+                      return (
+                        <label className="checkbox-field" key={sectionKey}>
+                          <input
+                            type="checkbox"
+                            checked={!isHidden}
+                            onChange={(e) => {
+                              const nextHidden = e.target.checked
+                                ? (about.hiddenSections ?? []).filter((x) => x !== sectionKey)
+                                : [...new Set([...(about.hiddenSections ?? []), sectionKey])];
+                              patchAbout({ hiddenSections: nextHidden });
+                            }}
+                          />
+                          <span>{label}</span>
+                        </label>
+                      );
+                    })}
+                  </fieldset>
+                </div>
+              );
+            })()}
             <h2 className="customization-subheading">رسالة واتساب للاستفسار</h2>
             <label className="form-field"><span>قالب الرسالة الموحد</span><textarea dir="auto" maxLength={500} value={document.contact.whatsappTemplate} onChange={(event) => setDocument((current) => ({ ...current, contact: { ...current.contact, whatsappTemplate: event.target.value } }))} /></label>
             <p className="muted small">الحقول المسموح بها: {'{{productTitle}}'}, {'{{storeName}}'}, {'{{variant}}'}, {'{{note}}'}, {'{{productUrl}}'}. لا يتم إرسال الرسالة من المنصة؛ يفتح الرابط تطبيق واتساب للمستخدم.</p>

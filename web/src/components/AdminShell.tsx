@@ -16,6 +16,8 @@ const OPERATIONS_AREAS = [
   { label: 'الباقات والاشتراكات', path: '/admin/subscriptions', icon: 'subscriptions' },
   { label: 'تخصيص الواجهة', path: '/admin/customization', icon: 'palette' },
   { label: 'مراجعة المنتجات', path: '/admin/product-reviews', icon: 'review' },
+  { label: 'إدارة التقييمات', path: '/admin/reviews', icon: 'review' },
+  { label: 'المحتوى والسياسات', path: '/admin/content', icon: 'review' },
   { label: 'مراسلات الدعم والبلاغات', path: '/admin/messages', icon: 'inbox' },
 ];
 const FUTURE_AREAS = [

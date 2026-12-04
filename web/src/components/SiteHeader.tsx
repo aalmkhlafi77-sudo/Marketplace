@@ -6,6 +6,7 @@ import { useCustomization } from '../contexts/CustomizationContext';
 import { isSectionActive } from '../lib/customization';
 import { categoryBrowseHref, productSearchHref } from '../lib/navigation';
 import AnnouncementTicker from './AnnouncementTicker';
+import SocialLinksBar from './SocialLinksBar';
 
 interface Category {
   id: string;
@@ -592,6 +593,7 @@ export default function SiteHeader({
           </form>
 
           <div className={`header-actions${user?.role === 'admin' ? ' is-admin' : ''}`}>
+            <SocialLinksBar placement="header" compact className="header-social-strip" />
             {authLoading ? (
               <span className="header-auth-placeholder" aria-label="جارٍ التحقق من الحساب" />
             ) : (
@@ -646,6 +648,9 @@ export default function SiteHeader({
                             <span>صندوق المراسلات</span>
                             <small>المحادثات والإشعارات الداخلية</small>
                           </Link>
+                          <Link role="menuitem" className="account-dropdown-item" to="/favorites" onClick={closeMenus}>
+                            <span>المفضلة</span>
+                          </Link>
                           <Link role="menuitem" className="account-dropdown-item" to="/account" onClick={closeMenus}>
                             <span>حسابي</span>
                           </Link>
@@ -660,6 +665,9 @@ export default function SiteHeader({
                         </>
                       ) : (
                         <>
+                          <Link role="menuitem" className="account-dropdown-item" to="/favorites" onClick={closeMenus}>
+                            <span>المفضلة</span>
+                          </Link>
                           <Link role="menuitem" className="account-dropdown-item" to="/login" onClick={closeMenus}>
                             <span>تسجيل الدخول</span>
                             <small>حساب العميل أو البائع</small>

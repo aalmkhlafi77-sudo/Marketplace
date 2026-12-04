@@ -12,6 +12,21 @@ type VendorForm = {
   email: string; password: string; displayName: string; storeName: string; storeSlug: string;
   description: string; cityId: string; phone: string; whatsapp: string; status: 'active' | 'disabled';
 };
+type VisibilityMode = 'always_public' | 'vendor_choice' | 'hidden';
+type VisibilityFieldMeta = {
+  key: string;
+  label: string;
+  group: 'identity' | 'location' | 'contact' | 'metrics';
+  hint: string;
+};
+
+const GROUP_LABELS: Record<VisibilityFieldMeta['group'], string> = {
+  identity: 'هوية المتجر',
+  location: 'الموقع وساعات العمل',
+  contact: 'قنوات التواصل والروابط',
+  metrics: 'المؤشرات والتقييمات',
+};
+
 const freshForm = (): VendorForm => ({ email: '', password: '', displayName: '', storeName: '', storeSlug: '', description: '', cityId: '', phone: '', whatsapp: '', status: 'active' });
 const storeStatusLabel: Record<string, string> = {
   registered: 'مسجل', pending_review: 'بانتظار الاعتماد', approved: 'معتمد', selling_enabled: 'مفعّل', on_hold: 'معلّق', disabled: 'معطّل',
@@ -29,16 +44,25 @@ export default function AdminVendors() {
   const [notice, setNotice] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
 
+  const [visibilityPolicy, setVisibilityPolicy] = useState<Record<string, VisibilityMode>>({});
+  const [visibilityMeta, setVisibilityMeta] = useState<VisibilityFieldMeta[]>([]);
+  const [savingPolicy, setSavingPolicy] = useState(false);
+  const [policyNotice, setPolicyNotice] = useState<string | null>(null);
+  const [policyError, setPolicyError] = useState<string | null>(null);
+
   useEffect(() => {
     let active = true;
     setLoading(true);
     Promise.all([
       api<{ vendors: Vendor[] }>('GET', '/api/admin/vendors'),
       api<{ cities: City[] }>('GET', '/api/admin/vendors/cities'),
-    ]).then(([vendorResult, cityResult]) => {
+      api<{ policy: Record<string, VisibilityMode>; fieldsMeta: VisibilityFieldMeta[] }>('GET', '/api/admin/vendor-visibility'),
+    ]).then(([vendorResult, cityResult, visResult]) => {
       if (!active) return;
       setVendors(vendorResult.vendors);
       setCities(cityResult.cities);
+      setVisibilityPolicy(visResult.policy ?? {});
+      setVisibilityMeta(visResult.fieldsMeta ?? []);
       setError(null);
     }).catch((cause: Error) => active && setError(cause.message || 'تعذر تحميل البائعين والمتاجر.'))
       .finally(() => active && setLoading(false));
@@ -94,11 +118,31 @@ export default function AdminVendors() {
     } catch (cause) { setError((cause as Error).message || 'تعذر الحذف؛ قد تكون هناك سجلات مرتبطة.'); }
   }
 
+  async function saveVisibilityPolicy(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSavingPolicy(true);
+    setPolicyError(null);
+    setPolicyNotice(null);
+    try {
+      const res = await api<{ policy: Record<string, VisibilityMode>; fieldsMeta: VisibilityFieldMeta[] }>(
+        'PUT',
+        '/api/admin/vendor-visibility',
+        { policy: visibilityPolicy },
+      );
+      setVisibilityPolicy(res.policy);
+      setPolicyNotice('تم حفظ سياسة ظهور بيانات المتاجر للزوار وتطبيقها على واجهات العرض العامة.');
+    } catch (cause) {
+      setPolicyError((cause as Error).message || 'تعذر حفظ سياسة الظهور.');
+    } finally {
+      setSavingPolicy(false);
+    }
+  }
+
   const normalizedQuery = vendorQuery.trim().toLocaleLowerCase();
   const visibleVendors = vendors.filter((vendor) => [vendor.displayName, vendor.email, vendor.store.name, vendor.store.slug, vendor.store.cityName ?? ''].some((value) => value.toLocaleLowerCase().includes(normalizedQuery)));
 
   return <div className="admin-vendors-page">
-    <div className="admin-page-intro"><div><span className="eyebrow">إدارة المنصة</span><h1>البائعون والمتاجر</h1><p>إدارة الحسابات والمتاجر الأساسية باستخدام نواة البائعين الحالية، دون إنشاء نظام موازٍ.</p></div></div>
+    <div className="admin-page-intro"><div><span className="eyebrow">إدارة المنصة</span><h1>البائعون والمتاجر</h1><p>إدارة الحسابات والمتاجر الأساسية باستخدام نواة البائعين الحالية، وضبط سياسة ظهور بيانات البائعين للزوار.</p></div></div>
     {error && <p className="error" role="alert">{error}</p>}{notice && <p className="success" role="status">{notice}</p>}
     <div className="admin-vendor-layout">
       <form className="admin-vendor-form" onSubmit={(event) => void save(event)}>
@@ -137,5 +181,57 @@ export default function AdminVendors() {
         </tr>)}</tbody></table></div>}
       </section>
     </div>
+
+    <section className="panel visibility-matrix-panel" id="admin-vendor-visibility-matrix">
+      <div className="section-heading">
+        <div>
+          <span className="eyebrow">الخصوصية وحوكمة البيانات العامة</span>
+          <h2>سياسة ظهور بيانات المتاجر للزوار</h2>
+          <p className="muted small">تتحكم هذه المصفوفة في الحقول المتاحة في واجهات المتاجر والمنتجات العامة. بيانات السجل التجاري والضريبي والهوية والآيبان تبقى خاصة بالإدارة دائماً ولا تظهر للزوار مطلقاً.</p>
+        </div>
+      </div>
+      {policyError && <p className="error" role="alert">{policyError}</p>}
+      {policyNotice && <p className="success" role="status">{policyNotice}</p>}
+      <form onSubmit={(event) => void saveVisibilityPolicy(event)}>
+        {(['identity', 'location', 'contact', 'metrics'] as const).map((group) => {
+          const items = visibilityMeta.filter((m) => m.group === group);
+          if (items.length === 0) return null;
+          return (
+            <div key={group} className="visibility-group-block">
+              <h3>{GROUP_LABELS[group]}</h3>
+              <div className="visibility-matrix-grid">
+                {items.map((item) => (
+                  <label key={item.key} className="visibility-matrix-row">
+                    <div>
+                      <strong>{item.label}</strong>
+                      <small className="muted">{item.hint}</small>
+                    </div>
+                    <select
+                      aria-label={`سياسة ظهور ${item.label}`}
+                      value={visibilityPolicy[item.key] ?? 'vendor_choice'}
+                      onChange={(e) =>
+                        setVisibilityPolicy((prev) => ({
+                          ...prev,
+                          [item.key]: e.target.value as VisibilityMode,
+                        }))
+                      }
+                    >
+                      <option value="always_public">ظاهر دائماً (إلزامي)</option>
+                      <option value="vendor_choice">حسب اختيار البائع</option>
+                      <option value="hidden">مخفي بقرار الإدارة</option>
+                    </select>
+                  </label>
+                ))}
+              </div>
+            </div>
+          );
+        })}
+        <div className="visibility-matrix-actions">
+          <button className="button" type="submit" disabled={savingPolicy || visibilityMeta.length === 0}>
+            {savingPolicy ? 'جارٍ حفظ السياسة…' : 'حفظ سياسة الظهور'}
+          </button>
+        </div>
+      </form>
+    </section>
   </div>;
 }

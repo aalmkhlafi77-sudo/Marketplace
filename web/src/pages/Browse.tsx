@@ -270,8 +270,6 @@ export default function Browse() {
         </div>
       )}
 
-      {!loading && !error && <p className="results-count" aria-live="polite">{formatNumber(total)} منتج</p>}
-
       {!loading && !error && items.length === 0 && (
         <div className="empty-state">
           <strong>لا توجد نتائج مطابقة</strong>

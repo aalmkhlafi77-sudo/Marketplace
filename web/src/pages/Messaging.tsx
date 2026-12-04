@@ -29,14 +29,15 @@ const isElementInViewport = (element: HTMLElement | null) => {
   return rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.right > 0 && rect.top < window.innerHeight && rect.left < window.innerWidth;
 };
 
-export default function Messaging({ user, adminMode = false }: { user: User; adminMode?: boolean }) {
+export default function Messaging({ user, adminMode = false, unreadCount = 0, refreshUnread }: {
+  user: User; adminMode?: boolean; unreadCount?: number; refreshUnread?: () => Promise<void>;
+}) {
   const [searchParams, setSearchParams] = useSearchParams();
   const initialThread = searchParams.get('thread');
   const selectedId = initialThread;
   const [threads, setThreads] = useState<Thread[]>([]);
   const [messages, setMessages] = useState<Message[]>([]);
   const [notifications, setNotifications] = useState<Notification[]>([]);
-  const [unreadCount, setUnreadCount] = useState(0);
   const [reports, setReports] = useState<Report[]>([]);
   const [selectedReportId, setSelectedReportId] = useState<string | null>(null);
   const reportStatus = 'open' as const;
@@ -123,13 +124,12 @@ export default function Messaging({ user, adminMode = false }: { user: User; adm
   }, [reportStatus, searchText]);
 
   const refreshNotifications = useCallback(async () => {
-    const [inbox, count] = await Promise.all([
+    const [inbox] = await Promise.all([
       api<{ notifications: Notification[] }>('GET', '/api/messages/notifications'),
-      api<{ count: number }>('GET', '/api/messages/unread-count'),
+      refreshUnread?.(),
     ]);
     setNotifications(inbox.notifications);
-    setUnreadCount(count.count);
-  }, []);
+  }, [refreshUnread]);
 
   useEffect(() => {
     let active = true;

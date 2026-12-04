@@ -13,6 +13,10 @@ import VariableConfigurator, {
 import ProductTabs from '../components/ProductTabs';
 import StartConversationButton from '../components/StartConversationButton';
 import RelatedProductsSection from '../components/RelatedProductsSection';
+import ReviewsSection from '../components/ReviewsSection';
+import { StarRatingBadge } from '../components/StarRating';
+import type { User } from '../App';
+import { useWishlist } from '../contexts/WishlistContext';
 import { categoryBrowseHref } from '../lib/navigation';
 import {
   buildInquiryUrl,
@@ -34,6 +38,8 @@ interface Detail {
     editorialStatus: string;
     productType: 'simple' | 'variable';
     showPrice: boolean;
+    ratingAvg?: number | null;
+    ratingCount?: number;
     brand: { name: string; slug: string; logoPath: string | null } | null;
     unit: { name: string; symbol: string } | null;
     attributes: ConfigAttribute[];
@@ -44,9 +50,15 @@ interface Detail {
   };
   store: {
     id: string;
-    slug: string;
-    name: string;
+    slug?: string;
+    name?: string;
     status: string;
+    publicRegion?: string;
+    publicAddress?: string;
+    websiteUrl?: string;
+    workingHours?: string;
+    ratingAvg?: number | null;
+    ratingCount?: number;
     contactChannels: InquiryChannel[];
   };
   variants: ConfigVariant[];
@@ -57,12 +69,15 @@ interface Detail {
   };
 }
 
-export default function ProductPage() {
+export default function ProductPage({ user = null }: { user?: User | null }) {
   const { slug } = useParams<{ slug: string }>();
   const [detail, setDetail] = useState<Detail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selection, setSelection] = useState<Record<string, string>>({});
   const [retryCount, setRetryCount] = useState(0);
+  const [liveRating, setLiveRating] = useState<{ avg: number | null; count: number } | null>(null);
+  const [wishBusy, setWishBusy] = useState(false);
+  const { has: isWishlisted, toggle: toggleWishlist } = useWishlist();
   const whatsappTemplate = useWhatsAppTemplate();
 
   useEffect(() => {
@@ -162,13 +177,14 @@ export default function ProductPage() {
         .map((a) => `${a.name}: ${a.value}`)
     : [];
 
+  const storeDisplayName = store.name ?? 'متجر معتمد';
   const variantDescription = [activeColor, activeSize, ...extraSelectedParts].filter(Boolean).join(' · ');
   const variantContext: InquiryContext = {
     productId: product.id,
     variantId: matchedVariant?.id,
     productTitle: product.title,
     productSlug: product.slug,
-    storeName: store.name,
+    storeName: storeDisplayName,
     variantLabel: `${matchedVariant?.sku ?? ''}${variantDescription ? `${matchedVariant?.sku ? ' — ' : ''}${variantDescription}` : ''}` || undefined,
   };
   const inquiryUrl = buildInquiryUrl(inquiry.channels, variantContext, '', undefined, whatsappTemplate);
@@ -225,6 +241,10 @@ export default function ProductPage() {
               </Link>
             )}
             <span className={`pdp-status-tag pdp-meta-text tone-${availabilityBadge.tone}`}>{availabilityBadge.label}</span>
+            <StarRatingBadge
+              avg={liveRating ? liveRating.avg : product.ratingAvg}
+              count={liveRating ? liveRating.count : product.ratingCount}
+            />
           </div>
 
           <h1 className="pdp-title">{product.title}</h1>
@@ -268,18 +288,6 @@ export default function ProductPage() {
             )}
           </div>
 
-          {/* Store Line (compact above options, prominent on mobile flow) */}
-          <div className="pdp-seller-inline pdp-store-inline">
-            <span className="pdp-seller-inline-avatar" aria-hidden="true">{store.name.slice(0, 1)}</span>
-            <div className="pdp-seller-inline-copy">
-              <Link to={`/stores/${store.slug}`} className="pdp-seller-inline-name pdp-store-inline-link">{store.name}</Link>
-              {product.city && <span className="pdp-seller-inline-city pdp-store-city"> · {product.city.name}</span>}
-            </div>
-            <Link className="pdp-seller-inline-link" to={`/products?store=${encodeURIComponent(store.slug)}`}>
-              منتجات المتجر ←
-            </Link>
-          </div>
-
           {shortExcerpt && <p className="pdp-short-desc">{shortExcerpt}</p>}
 
           {/* Variable & Simple Configurator */}
@@ -312,6 +320,23 @@ export default function ProductPage() {
               <p className="muted small">لا توجد قناة تواصل منشورة لهذا المتجر.</p>
             )}
             <StartConversationButton storeId={store.id} productId={product.id} variantId={matchedVariant?.id} className="button button-outline product-message-action" disabled={needsSelection} label={needsSelection ? 'اختر خيارات المنتج أولاً' : 'مراسلة البائع'} />
+            <button
+              type="button"
+              className={`button button-outline pdp-wishlist-btn${isWishlisted(product.id) || isWishlisted(product.slug) ? ' is-saved' : ''}`}
+              aria-pressed={isWishlisted(product.id) || isWishlisted(product.slug)}
+              disabled={wishBusy}
+              onClick={async () => {
+                setWishBusy(true);
+                try {
+                  await toggleWishlist(product.id);
+                } finally {
+                  setWishBusy(false);
+                }
+              }}
+            >
+              <span aria-hidden="true">{isWishlisted(product.id) || isWishlisted(product.slug) ? '♥' : '♡'}</span>
+              <span>{isWishlisted(product.id) || isWishlisted(product.slug) ? 'محفوظ في المفضلة' : 'أضف للمفضلة'}</span>
+            </button>
             <p className="pdp-cta-note">
               الاستفسار يفتح قناة التواصل المباشرة للمتجر — لا ينشئ طلباً ولا يخصم من المخزون. المراسلة الداخلية محفوظة داخل المنصة.
             </p>
@@ -320,26 +345,27 @@ export default function ProductPage() {
           {/* Compact Structured Seller Box */}
           <div className="pdp-seller-card">
             <div className="pdp-seller-card-head pdp-seller-head">
-              <span className="pdp-seller-avatar" aria-hidden="true">{store.name.slice(0, 1)}</span>
+              <span className="pdp-seller-avatar" aria-hidden="true">{storeDisplayName.slice(0, 1)}</span>
               <div className="pdp-seller-card-meta pdp-seller-info">
                 <strong>
-                  <Link to={`/stores/${store.slug}`}>{store.name}</Link>
+                  {store.slug ? <Link to={`/stores/${store.slug}`}>{storeDisplayName}</Link> : storeDisplayName}
                 </strong>
                 <span>
                   {product.city ? product.city.name : 'متجر معتمد'}
+                  {store.publicRegion ? ` · ${store.publicRegion}` : ''}
                   {store.status === 'on_hold' ? ' · موقوف مؤقتاً' : ''}
                   {inquiry.channels.length > 0 && ` · ${formatNumber(inquiry.channels.length)} قناة تواصل`}
                 </span>
               </div>
             </div>
-            <div className="pdp-seller-card-actions">
+            {store.slug && <div className="pdp-seller-card-actions">
               <Link className="button button-outline button-compact" to={`/stores/${store.slug}`}>
                 صفحة المتجر
               </Link>
               <Link className="button button-outline button-compact" to={`/products?store=${encodeURIComponent(store.slug)}`}>
                 تصفح كل المنتجات
               </Link>
-            </div>
+            </div>}
           </div>
         </div>
       </div>
@@ -356,12 +382,21 @@ export default function ProductPage() {
         city={product.city}
       />
 
+      {/* Customer Ratings & Reviews */}
+      <ReviewsSection
+        targetType="product"
+        targetId={product.id}
+        targetName={product.title}
+        currentUser={user}
+        onSummaryChange={setLiveRating}
+      />
+
       {/* Related Products (Same Category / Same Store via /api/products) */}
       <RelatedProductsSection
         currentSlug={product.slug}
         categorySlug={product.category?.slug ?? null}
         storeSlug={store.slug}
-        storeName={store.name}
+        storeName={storeDisplayName}
       />
     </section>
   );

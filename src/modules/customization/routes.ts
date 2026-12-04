@@ -55,7 +55,7 @@ async function validateReferences(db: any, document: CustomizationDocument): Pro
     const found = await db.select({ id: categories.id }).from(categories).where(inArray(categories.id, categoryIds));
     if (found.length !== categoryIds.length) throw badRequest('CUSTOMIZATION_CATEGORY_NOT_FOUND', 'one or more selected categories no longer exist');
   }
-  const imageRefs = [document.brandIdentity.logoPath, document.brandIdentity.iconPath, ...document.sections.flatMap((section) => {
+  const imageRefs = [document.brandIdentity.logoPath, document.brandIdentity.iconPath, document.aboutPage.coverImage, ...document.sections.flatMap((section) => {
     if (section.type === 'hero') return [...(section.image ? [section.image] : []), ...section.mediaItems.flatMap((item) => [item.path, ...(item.type === 'video' && item.poster ? [item.poster] : [])])];
     if (section.type === 'banner-carousel') return section.slides.flatMap((slide) => slide.image ? [slide.image] : []);
     return section.type === 'promo-banner' && section.image ? [section.image] : [];

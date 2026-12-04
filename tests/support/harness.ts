@@ -13,6 +13,7 @@ export interface Harness {
 
 // Child-first deletes preserve real InnoDB FK enforcement (no FOREIGN_KEY_CHECKS bypass).
 const RESET_TABLES = [
+  'review_reports', 'reviews', 'wishlist_items', 'faq_items', 'platform_policies', 'platform_visibility_settings',
   'subscription_payments', 'subscription_notification_logs', 'subscription_history', 'subscription_requests',
   'vendor_subscriptions', 'vendor_documents', 'vendor_commercial_profiles',
   'subscription_plans', 'vendor_registration_settings', 'subscription_notification_settings',

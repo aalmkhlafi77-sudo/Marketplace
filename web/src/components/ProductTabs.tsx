@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import type { InquiryChannel } from '../lib/catalog';
+import { sanitizeSafeHttpUrl } from '../lib/catalog';
 import { namedColorSwatch } from '../lib/color-swatch';
 
 interface TabAttribute {
@@ -29,7 +30,16 @@ export default function ProductTabs({
   unit: { name: string; symbol: string } | null;
   sku?: string | null;
   attributes: TabAttribute[];
-  store: { slug: string; name: string; status: string; contactChannels: InquiryChannel[] };
+  store: {
+    slug?: string;
+    name?: string;
+    status: string;
+    publicRegion?: string;
+    publicAddress?: string;
+    websiteUrl?: string;
+    workingHours?: string;
+    contactChannels: InquiryChannel[];
+  };
   city: { name: string; slug: string } | null;
 }) {
   const specsAttributes = attributes.filter((a) => a.showOnProduct);
@@ -159,10 +169,16 @@ export default function ProductTabs({
           className="pdp-tab-panel pdp-seller-panel"
         >
           <div className="pdp-seller-detail-head pdp-seller-panel-head">
-            <span className="pdp-seller-avatar" aria-hidden="true">{store.name.slice(0, 1)}</span>
+            <span className="pdp-seller-avatar" aria-hidden="true">{(store.name ?? 'م').slice(0, 1)}</span>
             <div>
-              <strong>{store.name}</strong>
-              {city && <small className="muted">المدينة: {city.name}</small>}
+              <strong>{store.name ?? 'متجر معتمد'}</strong>
+              {(city || store.publicRegion) && (
+                <small className="muted">
+                  {[city ? `المدينة: ${city.name}` : null, store.publicRegion ? `المنطقة: ${store.publicRegion}` : null].filter(Boolean).join(' · ')}
+                </small>
+              )}
+              {store.publicAddress && <small className="muted">العنوان المعلن: {store.publicAddress}</small>}
+              {store.workingHours && <small className="muted">ساعات العمل: {store.workingHours}</small>}
             </div>
           </div>
           {store.contactChannels.length > 0 && (
@@ -175,13 +191,23 @@ export default function ProductTabs({
               ))}
             </ul>
           )}
+          {(() => {
+            const safeSite = store.websiteUrl ? sanitizeSafeHttpUrl(store.websiteUrl) : null;
+            return safeSite ? (
+              <p className="small">
+                <a href={safeSite} target="_blank" rel="noopener noreferrer">
+                  الموقع الإلكتروني الرسمي للمتجر ↗
+                </a>
+              </p>
+            ) : null;
+          })()}
           <div className="pdp-seller-links">
-            <Link className="button button-outline button-compact" to={`/stores/${store.slug}`}>
+            {store.slug && <><Link className="button button-outline button-compact" to={`/stores/${store.slug}`}>
               زيارة صفحة المتجر
             </Link>
             <Link className="button button-outline button-compact" to={`/products?store=${encodeURIComponent(store.slug)}`}>
-              جميع منتجات {store.name}
-            </Link>
+              جميع منتجات {store.name ?? 'المتجر'}
+            </Link></>}
           </div>
         </div>
       )}

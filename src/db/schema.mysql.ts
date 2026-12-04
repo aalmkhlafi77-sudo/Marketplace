@@ -405,6 +405,14 @@ export const stores = mysqlTable(
       .$type<Array<{ type: string; value: string }>>()
       .notNull()
       .$defaultFn(() => []),
+    publicRegion: varchar('public_region', { length: 120 }),
+    publicAddress: text('public_address'),
+    websiteUrl: varchar('website_url', { length: 500 }),
+    workingHours: text('working_hours'),
+    storeSocialLinksJson: json('store_social_links_json')
+      .$type<Array<{ platform: string; url: string; label?: string }>>(),
+    publicVisibilityJson: json('public_visibility_json')
+      .$type<Record<string, boolean>>(),
     holdReason: text('hold_reason'),
     reviewNote: text('review_note'),
     reviewedBy: varchar('reviewed_by', { length: 36 }).references(() => users.id, {
@@ -1335,5 +1343,146 @@ export const subscriptionPayments = mysqlTable(
     statusDateIdx: index('sub_pay_status_date_idx').on(t.paymentStatus, t.createdAt),
     statusChk: check('sub_pay_status_chk', sql`${t.paymentStatus} in ('not_required', 'unpaid', 'pending', 'paid', 'failed', 'refunded')`),
     amountChk: check('sub_pay_amount_chk', sql`${t.amountMinor} between 0 and 9007199254740991`),
+  }),
+);
+
+/** R01 — Product & Store 1-5 star ratings and customer reviews (server-enforced uniqueness and moderation). */
+export const reviews = mysqlTable(
+  'reviews',
+  {
+    id: varchar('id', { length: 36 }).primaryKey().$defaultFn(() => randomUUID()),
+    targetType: varchar('target_type', { length: 16 }).notNull(),
+    productId: varchar('product_id', { length: 36 }),
+    storeId: varchar('store_id', { length: 36 }),
+    userId: varchar('user_id', { length: 36 }).notNull(),
+    rating: int('rating').notNull(),
+    title: varchar('title', { length: 160 }),
+    comment: text('comment'),
+    moderationStatus: varchar('moderation_status', { length: 24 }).notNull().default('visible'),
+    moderationNote: text('moderation_note'),
+    moderatedByUserId: varchar('moderated_by_user_id', { length: 36 }),
+    moderatedAt: datetime('moderated_at', { mode: 'date', fsp: 3 }),
+    reportCount: int('report_count').notNull().default(0),
+    createdAt: datetime('created_at', { mode: 'date', fsp: 3 }).notNull().default(sql`CURRENT_TIMESTAMP(3)`),
+    updatedAt: datetime('updated_at', { mode: 'date', fsp: 3 }).notNull().default(sql`CURRENT_TIMESTAMP(3)`),
+  },
+  (t) => ({
+    prodFk: foreignKey({ name: 'reviews_prod_fk', columns: [t.productId], foreignColumns: [products.id] }).onDelete('cascade'),
+    storeFk: foreignKey({ name: 'reviews_store_fk', columns: [t.storeId], foreignColumns: [stores.id] }).onDelete('cascade'),
+    userFk: foreignKey({ name: 'reviews_user_fk', columns: [t.userId], foreignColumns: [users.id] }).onDelete('cascade'),
+    modByFk: foreignKey({ name: 'reviews_mod_by_fk', columns: [t.moderatedByUserId], foreignColumns: [users.id] }).onDelete('set null'),
+    userProductUq: uniqueIndex('reviews_user_product_uq').on(t.userId, t.productId),
+    userStoreUq: uniqueIndex('reviews_user_store_uq').on(t.userId, t.storeId),
+    prodStatusIdx: index('reviews_prod_status_idx').on(t.productId, t.moderationStatus, t.createdAt),
+    storeStatusIdx: index('reviews_store_status_idx').on(t.storeId, t.moderationStatus, t.createdAt),
+    typeChk: check('reviews_type_chk', sql`(${t.targetType} = 'product' AND ${t.productId} IS NOT NULL AND ${t.storeId} IS NULL) OR (${t.targetType} = 'store' AND ${t.productId} IS NULL AND ${t.storeId} IS NOT NULL)`),
+    ratingChk: check('reviews_rating_chk', sql`${t.rating} between 1 and 5`),
+    statusChk: check('reviews_status_chk', sql`${t.moderationStatus} in ('visible', 'hidden', 'rejected')`),
+    reportCountChk: check('reviews_report_cnt_chk', sql`${t.reportCount} >= 0`),
+  }),
+);
+
+/** R01 — Review abuse/spam reports submitted by authenticated users for admin review. */
+export const reviewReports = mysqlTable(
+  'review_reports',
+  {
+    id: varchar('id', { length: 36 }).primaryKey().$defaultFn(() => randomUUID()),
+    reviewId: varchar('review_id', { length: 36 }).notNull(),
+    reporterUserId: varchar('reporter_user_id', { length: 36 }).notNull(),
+    reason: varchar('reason', { length: 80 }).notNull(),
+    details: text('details'),
+    status: varchar('status', { length: 24 }).notNull().default('open'),
+    reviewedByUserId: varchar('reviewed_by_user_id', { length: 36 }),
+    reviewedAt: datetime('reviewed_at', { mode: 'date', fsp: 3 }),
+    createdAt: datetime('created_at', { mode: 'date', fsp: 3 }).notNull().default(sql`CURRENT_TIMESTAMP(3)`),
+  },
+  (t) => ({
+    reviewFk: foreignKey({ name: 'rev_rep_review_fk', columns: [t.reviewId], foreignColumns: [reviews.id] }).onDelete('cascade'),
+    reporterFk: foreignKey({ name: 'rev_rep_user_fk', columns: [t.reporterUserId], foreignColumns: [users.id] }).onDelete('cascade'),
+    reviewedByFk: foreignKey({ name: 'rev_rep_admin_fk', columns: [t.reviewedByUserId], foreignColumns: [users.id] }).onDelete('set null'),
+    reviewUserUq: uniqueIndex('review_reports_review_user_uq').on(t.reviewId, t.reporterUserId),
+    statusDateIdx: index('review_reports_status_idx').on(t.status, t.createdAt),
+    statusChk: check('review_reports_status_chk', sql`${t.status} in ('open', 'reviewed', 'dismissed')`),
+  }),
+);
+
+/** R02 — Authenticated user wishlist items (strictly filtered by storefront & M08 visibility on read). */
+export const wishlistItems = mysqlTable(
+  'wishlist_items',
+  {
+    id: varchar('id', { length: 36 }).primaryKey().$defaultFn(() => randomUUID()),
+    userId: varchar('user_id', { length: 36 }).notNull(),
+    productId: varchar('product_id', { length: 36 }).notNull(),
+    createdAt: datetime('created_at', { mode: 'date', fsp: 3 }).notNull().default(sql`CURRENT_TIMESTAMP(3)`),
+  },
+  (t) => ({
+    userFk: foreignKey({ name: 'wishlist_user_fk', columns: [t.userId], foreignColumns: [users.id] }).onDelete('cascade'),
+    productFk: foreignKey({ name: 'wishlist_product_fk', columns: [t.productId], foreignColumns: [products.id] }).onDelete('cascade'),
+    userProductUq: uniqueIndex('wishlist_user_product_uq').on(t.userId, t.productId),
+    userDateIdx: index('wishlist_user_date_idx').on(t.userId, t.createdAt),
+  }),
+);
+
+/** R03 — Platform policies CMS managed by admin (initial legal drafts flagged clearly for review). */
+export const platformPolicies = mysqlTable(
+  'platform_policies',
+  {
+    id: varchar('id', { length: 36 }).primaryKey().$defaultFn(() => randomUUID()),
+    slug: varchar('slug', { length: 120 }).notNull().unique(),
+    title: varchar('title', { length: 200 }).notNull(),
+    summary: text('summary').notNull().default(''),
+    content: text('content').notNull(),
+    policyType: varchar('policy_type', { length: 48 }).notNull().default('policy'),
+    isPublished: boolean('is_published').notNull().default(false),
+    isDraft: boolean('is_draft').notNull().default(true),
+    sortOrder: int('sort_order').notNull().default(0),
+    updatedByUserId: varchar('updated_by_user_id', { length: 36 }),
+    publishedAt: datetime('published_at', { mode: 'date', fsp: 3 }),
+    createdAt: datetime('created_at', { mode: 'date', fsp: 3 }).notNull().default(sql`CURRENT_TIMESTAMP(3)`),
+    updatedAt: datetime('updated_at', { mode: 'date', fsp: 3 }).notNull().default(sql`CURRENT_TIMESTAMP(3)`),
+  },
+  (t) => ({
+    updByFk: foreignKey({ name: 'plat_pol_upd_fk', columns: [t.updatedByUserId], foreignColumns: [users.id] }).onDelete('set null'),
+    typeChk: check('plat_pol_type_chk', sql`${t.policyType} in ('privacy', 'terms', 'vendor_terms', 'disclaimer', 'policy')`),
+    sortIdx: index('plat_pol_sort_idx').on(t.isPublished, t.sortOrder),
+  }),
+);
+
+/** R04 — Platform Help Center & FAQ items managed by admin with buyer/seller audience filtering. */
+export const faqItems = mysqlTable(
+  'faq_items',
+  {
+    id: varchar('id', { length: 36 }).primaryKey().$defaultFn(() => randomUUID()),
+    audience: varchar('audience', { length: 24 }).notNull().default('buyer'),
+    category: varchar('category', { length: 80 }).notNull().default('عام'),
+    question: varchar('question', { length: 300 }).notNull(),
+    answer: text('answer').notNull(),
+    sortOrder: int('sort_order').notNull().default(0),
+    isPublished: boolean('is_published').notNull().default(true),
+    updatedByUserId: varchar('updated_by_user_id', { length: 36 }),
+    createdAt: datetime('created_at', { mode: 'date', fsp: 3 }).notNull().default(sql`CURRENT_TIMESTAMP(3)`),
+    updatedAt: datetime('updated_at', { mode: 'date', fsp: 3 }).notNull().default(sql`CURRENT_TIMESTAMP(3)`),
+  },
+  (t) => ({
+    updByFk: foreignKey({ name: 'faq_upd_fk', columns: [t.updatedByUserId], foreignColumns: [users.id] }).onDelete('set null'),
+    audienceChk: check('faq_audience_chk', sql`${t.audience} in ('buyer', 'seller', 'all')`),
+    pubSortIdx: index('faq_pub_sort_idx').on(t.isPublished, t.audience, t.sortOrder),
+  }),
+);
+
+/** R08 — Platform-wide admin visibility policy controlling public exposure of seller profile fields. */
+export const platformVisibilitySettings = mysqlTable(
+  'platform_visibility_settings',
+  {
+    id: int('id').primaryKey().default(1),
+    policyJson: json('policy_json')
+      .$type<Record<string, 'always_public' | 'vendor_choice' | 'hidden'>>()
+      .notNull(),
+    updatedByUserId: varchar('updated_by_user_id', { length: 36 }),
+    updatedAt: datetime('updated_at', { mode: 'date', fsp: 3 }).notNull().default(sql`CURRENT_TIMESTAMP(3)`),
+  },
+  (t) => ({
+    updByFk: foreignKey({ name: 'vis_set_upd_fk', columns: [t.updatedByUserId], foreignColumns: [users.id] }).onDelete('set null'),
+    singletonChk: check('vis_settings_singleton', sql`${t.id} = 1`),
   }),
 );

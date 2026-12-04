@@ -55,9 +55,9 @@ interface Category {
 
 interface PartnerStore {
   id: string;
-  name: string;
-  slug: string;
-  description: string;
+  name?: string;
+  slug?: string;
+  description?: string;
   status: string;
   city: { name: string; slug: string } | null;
 }
@@ -99,7 +99,7 @@ export default function Home() {
         setProfile(profileResult.profile ?? null);
         setCategories(categoryResult.categories);
         setProducts(productResult.items);
-        setPartnerStores(storeResult.stores);
+        setPartnerStores(storeResult.stores.filter(store => Boolean(store.slug)));
         setError(null);
       })
       .catch(() => active && setError('تعذر تحميل السوق الآن. تحقق من اتصالك ثم حاول مرة أخرى.'))
@@ -162,9 +162,17 @@ export default function Home() {
   const topTickerId = customSections.find((s) => s.type === 'announcement-ticker' && (s.body ?? '').trim().length > 0)?.id ?? null;
   const leadHero = customSections.find((s) => s.type === 'hero') ?? null;
   const leadCategorySection = customSections.find((s) => s.type === 'category-carousel' || s.type === 'category-grid') ?? null;
-  const remainingSections = customSections.filter(
-    (s) => s.id !== topTickerId && s.id !== leadHero?.id && s.id !== leadCategorySection?.id,
-  );
+  const seenProductCarouselKeys = new Set<string>();
+  const remainingSections = customSections.filter((s) => {
+    if (s.id === topTickerId || s.id === leadHero?.id || s.id === leadCategorySection?.id) return false;
+    if (s.type === 'product-carousel' && (!s.title?.trim() || s.title.trim() === 'منتجات مختارة')) {
+      const key = `${s.categoryId ?? '__all__'}:${s.limit}`;
+      if (seenProductCarouselKeys.has(key)) return false;
+      seenProductCarouselKeys.add(key);
+    }
+    return true;
+  });
+  const hasGeneralProductCarousel = remainingSections.some((s) => s.type === 'product-carousel' && !s.categoryId);
   const headerOverlayActive =
     customization?.brandIdentity.headerAppearance === 'transparent' ||
     customization?.brandIdentity.headerAppearance === 'glass';
@@ -363,7 +371,8 @@ export default function Home() {
                   <h2><Link to={`/products/${heroFeatured.slug}`}>{heroFeatured.title}</Link></h2>
                   <div className="hero-feature-bottom">
                     <span className="hero-feature-store">
-                      من <Link to={`/stores/${heroFeatured.store.slug}`}>{heroFeatured.store.name}</Link>
+                      من {heroFeatured.store.slug ? <Link to={`/stores/${heroFeatured.store.slug}`}>{heroFeatured.store.name ?? 'متجر معتمد'}</Link>
+                        : heroFeatured.store.name ?? 'متجر معتمد'}
                     </span>
                     <PriceRange item={heroFeatured} />
                   </div>
@@ -522,9 +531,9 @@ export default function Home() {
                       {items.map((store) => (
                         <Link className="store-card custom-carousel-item" key={store.id} to={`/stores/${store.slug}`}>
                           <div className="store-card-head">
-                            <span className="store-initial" aria-hidden="true">{store.name.slice(0, 1)}</span>
+                            <span className="store-initial" aria-hidden="true">{(store.name ?? 'متجر معتمد').slice(0, 1)}</span>
                             <div className="store-card-titles">
-                              <strong>{store.name}</strong>
+                              <strong>{store.name ?? 'متجر معتمد'}</strong>
                               {store.city && <small>{store.city.name}</small>}
                             </div>
                           </div>
@@ -625,7 +634,7 @@ export default function Home() {
             </div>
           )}
 
-          {products.length > 0 && (
+          {!hasGeneralProductCarousel && products.length > 0 && (
             <section className="custom-home-block-content custom-home-block-wide content-section" aria-labelledby="home-commercial-grid-heading">
               <div className="section-heading">
                 <div>
@@ -703,9 +712,9 @@ export default function Home() {
               </div>
               <div className="store-links">
                 {partnerStores.slice(0, 4).map((store) => (
-                  <Link className="store-link-card" key={store.slug} to={`/stores/${store.slug}`}>
-                    <span className="store-initial" aria-hidden="true">{store.name.slice(0, 1)}</span>
-                    <span><strong>{store.name}</strong><small>{store.city ? store.city.name : 'عرض المتجر والمنتجات'}</small></span>
+                  <Link className="store-link-card" key={store.id} to={`/stores/${store.slug}`}>
+                    <span className="store-initial" aria-hidden="true">{(store.name ?? 'متجر معتمد').slice(0, 1)}</span>
+                    <span><strong>{store.name ?? 'متجر معتمد'}</strong><small>{store.city ? store.city.name : 'عرض المتجر والمنتجات'}</small></span>
                     <span className="chip-arrow" aria-hidden="true">↗</span>
                   </Link>
                 ))}

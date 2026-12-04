@@ -133,7 +133,7 @@ describe('M07 messaging real-account browser acceptance on MariaDB', () => {
   it('covers customer-to-vendor messaging, unread notifications, private attachments, report/block, tenant isolation, and restart persistence', async () => {
     await login(customerPage, customerEmail, customerPassword, `/products/${productSlug}`);
     await customerPage.goto(`${baseUrl}/products/${productSlug}`, { waitUntil: 'networkidle' });
-    await expect(customerPage.getByRole('heading', { name: 'منتج اختبار المراسلة' })).toBeVisible();
+    await expect(customerPage.getByRole('heading', { name: 'منتج اختبار المراسلة', level: 1, exact: true })).toBeVisible();
     await expect(customerPage.getByRole('button', { name: 'استفسر عبر واتساب' })).toBeVisible();
     await customerPage.goto(`${baseUrl}/stores/${storeSlug}`, { waitUntil: 'networkidle' });
     await expect(customerPage.getByRole('button', { name: 'مراسلة البائع' })).toBeVisible();

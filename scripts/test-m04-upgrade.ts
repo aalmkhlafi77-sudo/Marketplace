@@ -17,12 +17,15 @@ let currentStage = 'initialize migration-upgrade acceptance';
 
 const sha256 = (data: string | Buffer) => createHash('sha256').update(data).digest('hex');
 
+const storeAdditions = ['public_region', 'public_address', 'website_url', 'working_hours', 'store_social_links_json', 'public_visibility_json'];
+
 async function fingerprint(pool: ReturnType<typeof createPool>, tables: string[]) {
   const snapshot: Record<string, { rows: number; sha256: string }> = {};
   for (const table of tables) {
     if (!/^[a-z0-9_]+$/.test(table)) throw new Error(`unexpected table name: ${table}`);
     const [rows] = await pool.query<RowDataPacket[]>(`SELECT * FROM \`${table}\``);
-    snapshot[table] = { rows: rows.length, sha256: sha256(rows.map(row => JSON.stringify(row)).sort().join('\n')) };
+    const serialized = rows.map(row => JSON.stringify(row, table === 'stores' ? (key, value) => storeAdditions.includes(key) ? undefined : value : undefined));
+    snapshot[table] = { rows: rows.length, sha256: sha256(serialized.sort().join('\n')) };
   }
   return snapshot;
 }
@@ -92,8 +95,11 @@ async function main() {
     }
 
     currentStage = 'apply and re-run migration 0008';
-    await runMigrations(migrationUrl, root);
-    await runMigrations(migrationUrl, root);
+    const m08Entries = journal.entries.slice(0, 9);
+    await copyFile(path.join(root, `${m08Entries[8]!.tag}.sql`), path.join(legacyFolder, `${m08Entries[8]!.tag}.sql`));
+    await writeFile(path.join(legacyMeta, '_journal.json'), JSON.stringify({ ...journal, entries: m08Entries }, null, 2));
+    await runMigrations(migrationUrl, legacyFolder);
+    await runMigrations(migrationUrl, legacyFolder);
     currentStage = 'verify preserved legacy row and migrated schema';
     const verifyPool = createPool(migrationUrl, 1);
     try {
@@ -157,6 +163,33 @@ async function main() {
       }
       const manifestSha = sha256(JSON.stringify(priorSnapshot));
       console.log(`[mariadb:m08-upgrade] 0003 → 0007 → 0008; 38 unchanged table fingerprints (${manifestSha}); image SHA-256 ${photoSha}; nine ledger rows after re-run`);
+      currentStage = 'seed representative M08 subscription and M07 conversation';
+      const plan = randomUUID();
+      const thread = randomUUID();
+      const message = randomUUID();
+      const attachment = randomUUID();
+      await verifyPool.execute("INSERT INTO subscription_plans (id,slug,name,plan_kind,duration_value,features_json) VALUES (?,'upgrade-plan','باقة قائمة','free',1,'[]')", [plan]);
+      await verifyPool.execute(`INSERT INTO vendor_subscriptions (id,store_id,plan_id,status,plan_name_snapshot,plan_kind_snapshot,price_minor_snapshot,currency_snapshot,duration_value_snapshot,duration_unit_snapshot,max_products_snapshot,features_snapshot_json,starts_at,expires_at,is_free_plan)
+        VALUES (?,?,?,'active','باقة قائمة','free',0,'SAR',1,'months',10,'[]',NOW(),DATE_ADD(NOW(), INTERVAL 1 MONTH),1)`, [randomUUID(), store, plan]);
+      await verifyPool.execute("INSERT INTO message_threads (id,thread_key,kind,store_id,product_id,created_by_user_id,last_sequence,last_message_at) VALUES (?,?,'vendor_admin',?,?,?,1,NOW())", [thread, thread, store, product, vendor]);
+      await verifyPool.execute("INSERT INTO message_participants (thread_id,user_id,role) VALUES (?,?,'vendor')", [thread, vendor]);
+      await verifyPool.execute("INSERT INTO message_entries (id,thread_id,sequence_no,sender_user_id,body,idempotency_key,request_hash) VALUES (?,?,1,?,'رسالة قديمة','upgrade-message',?)", [message, thread, vendor, photoSha]);
+      await verifyPool.execute("INSERT INTO message_attachments (id,thread_id,entry_id,uploader_user_id,storage_key,display_name,mime_type,byte_size,sha256) VALUES (?,?,?,?,?,'upgrade.png','image/png',?,?)", [attachment, thread, message, vendor, attachment, bytes.length, photoSha]);
+      const [tables] = await verifyPool.query<RowDataPacket[]>("SELECT table_name AS name FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE' AND table_name <> '__drizzle_migrations' ORDER BY table_name");
+      const oldNames = tables.map(row => String(row.name));
+      assert.equal(oldNames.length, 48);
+      const beforeR = await fingerprint(verifyPool, oldNames);
+      currentStage = 'apply 0009 and prove preserved M08 data and idempotency';
+      await runMigrations(migrationUrl, root);
+      await runMigrations(migrationUrl, root);
+      assert.deepEqual(await fingerprint(verifyPool, oldNames), beforeR);
+      const [nextLedger] = await verifyPool.query<RowDataPacket[]>('SELECT * FROM __drizzle_migrations ORDER BY id');
+      assert.equal(nextLedger.length, 10);
+      assert.deepEqual(nextLedger.slice(0, 9), ledger);
+      const [newStoreFields] = await verifyPool.execute<RowDataPacket[]>(`SELECT ${storeAdditions.join(',')} FROM stores WHERE id = ?`, [store]);
+      assert.equal(Object.values(newStoreFields[0]!).filter(value => value !== null).length, 0);
+      assert.equal(sha256(await readFile(mediaPath)), photoSha);
+      console.log(`[mariadb:r09-upgrade] 48 preserved application-table fingerprints, image SHA-256 ${photoSha}; 10 ledger rows after re-run`);
       if (process.env.GITHUB_STEP_SUMMARY) {
         const { appendFile } = await import('node:fs/promises');
         await appendFile(process.env.GITHUB_STEP_SUMMARY, `## M08 migration upgrade acceptance\n\nMigrated 0000–0003 → 0007 → 0008 with existing linked catalog and seller records. Counts and hashes matched for 38 pre-existing tables (manifest SHA-256 \`${manifestSha}\`). The image hash matched and the migration ledger preserved eight entries plus one new entry after re-run. Verified M04/M07 tables and all 10 M08 tables.\n`);

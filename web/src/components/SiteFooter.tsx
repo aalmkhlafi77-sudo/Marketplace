@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { api } from '../api';
 import { useCustomization } from '../contexts/CustomizationContext';
 import { categoryBrowseHref } from '../lib/navigation';
+import SocialLinksBar from './SocialLinksBar';
 
 interface Category {
   id: string;
@@ -82,6 +83,7 @@ export default function SiteFooter() {
             <span className="brand-name">{identity.businessName}</span>
           </Link>
           <p>{footer.tagline}</p>
+          <SocialLinksBar placement="footer" />
         </section>
 
         <nav aria-label="روابط السوق">
@@ -89,6 +91,10 @@ export default function SiteFooter() {
           <Link to="/products">كل المنتجات</Link>
           <Link to="/stores">المتاجر</Link>
           <Link to="/plans">باقات البائعين</Link>
+          <Link to="/favorites">المفضلة</Link>
+          <Link to="/about">من نحن</Link>
+          <Link to="/help">مركز المساعدة والأسئلة</Link>
+          <Link to="/policies">السياسات والشروط</Link>
           <Link to="/register">إنشاء حساب عميل</Link>
           <Link to="/register/vendor">التسجيل كتاجر</Link>
         </nav>

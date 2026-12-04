@@ -57,7 +57,7 @@ jobs:
           }
           NODE
       - run: npm audit
-      - name: Verify legacy 0003 and production-equivalent 0007 upgrades through M08
+      - name: Verify legacy and populated 0008 upgrades through 0009
         env:
           MYSQL_DATABASE_URL: mysql://marketplace:marketplace@127.0.0.1:3306/marketplace_upgrade_test
         run: |

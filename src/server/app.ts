@@ -10,6 +10,7 @@ import { withNamedLock, type Db, type Pool } from './db.js';
 import { registerAuthRoutes } from '../modules/core/routes/auth.js';
 import { registerProfileRoutes } from '../modules/core/routes/profile.js';
 import { registerSetupRoutes } from '../modules/core/routes/setup.js';
+import { registerPlatformContentRoutes } from '../modules/core/routes/platform-content.js';
 import { registerVendorRoutes } from '../modules/vendors/routes/vendor.js';
 import { registerVendorMediaRoutes } from '../modules/vendors/routes/vendor-media.js';
 import { registerInquiryRoutes } from '../modules/vendors/routes/inquiries.js';
@@ -31,6 +32,9 @@ import { registerMessagingRoutes } from '../modules/messaging/routes.js';
 import { registerSubscriptionPublicRoutes } from '../modules/subscriptions/routes/public.js';
 import { registerVendorSubscriptionRoutes } from '../modules/subscriptions/routes/vendor.js';
 import { registerAdminSubscriptionRoutes } from '../modules/subscriptions/routes/admin.js';
+import { registerReviewRoutes } from '../modules/catalog/routes/reviews.js';
+import { registerWishlistRoutes } from '../modules/catalog/routes/wishlist.js';
+import { registerVisibilityRoutes } from '../modules/vendors/routes/visibility.js';
 import { AppError } from '../shared/errors.js';
 import type { AppConfig } from './config.js';
 import { resolveSession, SESSION_COOKIE } from './auth.js';
@@ -211,6 +215,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       registerSubscriptionPublicRoutes(api);
       registerVendorSubscriptionRoutes(api);
       registerAdminSubscriptionRoutes(api);
+      registerReviewRoutes(api);
+      registerWishlistRoutes(api);
+      registerPlatformContentRoutes(api);
+      registerVisibilityRoutes(api);
     },
     { prefix: '/api' },
   );

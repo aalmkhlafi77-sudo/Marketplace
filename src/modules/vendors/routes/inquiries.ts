@@ -7,6 +7,7 @@ import { parse } from '../../../shared/validate.js';
 import { requireRole } from '../../../server/auth.js';
 import { insertAndFetch } from '../../../server/mysql-queries.js';
 import { isStoreBlockedBySubscription } from '../../subscriptions/lifecycle.js';
+import { filterChannelsByVisibility, getVisibilityPolicy, resolveEffectiveVisibility } from '../visibility-policy.js';
 
 const startedSchema = z.object({
   productId: z.string().uuid(),
@@ -28,7 +29,8 @@ export function registerInquiryRoutes(app: FastifyInstance): void {
       || await isStoreBlockedBySubscription(app.db, row.store.id)) {
       throw notFound('PRODUCT_NOT_FOUND', 'product not found');
     }
-    if (!row.store.contactChannels.some((channel) => channel.type === input.channelType)) {
+    const visibility = resolveEffectiveVisibility(await getVisibilityPolicy(app.db), row.store.publicVisibilityJson);
+    if (!filterChannelsByVisibility(row.store.contactChannels, visibility).some(channel => channel.type === input.channelType)) {
       throw badRequest('CHANNEL_NOT_AVAILABLE', 'selected contact channel is not enabled for this store');
     }
     if (input.variantId) {

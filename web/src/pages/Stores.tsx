@@ -11,13 +11,17 @@ interface CityOption {
 
 interface PublicStore {
   id: string;
-  name: string;
-  slug: string;
-  description: string | null;
-  logoPath: string | null;
-  coverPath: string | null;
+  name?: string;
+  slug?: string;
+  description?: string | null;
+  logoPath?: string | null;
+  coverPath?: string | null;
   status: string;
-  city: { name: string; slug: string } | null;
+  city?: { name: string; slug: string } | null;
+  publicRegion?: string;
+  productCount?: number;
+  ratingAvg?: number | null;
+  ratingCount?: number;
 }
 
 const PAGE_SIZE = 12;
@@ -107,17 +111,28 @@ export default function Stores() {
       {!loading && !error && <p className="results-count" aria-live="polite">{formatNumber(total)} متجر</p>}
       {!loading && !error && stores.length === 0 && <div className="empty-state"><span className="empty-mark" aria-hidden="true">⌖</span><strong>لا توجد متاجر مطابقة</strong><p>جرّب كلمة بحث مختلفة أو اختر مدينة أخرى.</p></div>}
       {!loading && !error && <div className="store-directory-grid">
-        {stores.map((store) => (
-          <article className="store-directory-card" key={store.id}>
-            {store.logoPath ? <img className="store-initial" style={{ objectFit: 'cover' }} src={`/${store.logoPath}`} alt={`شعار ${store.name}`} /> : <span className="store-initial" aria-hidden="true">{store.name.slice(0, 1)}</span>}
-            <div className="store-directory-copy">
-              <div className="store-directory-title"><h2><Link to={`/stores/${store.slug}`}>{store.name}</Link></h2><span className={`badge${store.status === 'selling_enabled' ? ' ok' : ' warn'}`}>{STATUS_LABELS[store.status] ?? 'متجر'}</span></div>
-              {store.city && <span className="muted small">{store.city.name}</span>}
-              {store.description && <p>{store.description}</p>}
-              <Link className="store-open-link" to={`/stores/${store.slug}`}>زيارة المتجر <span aria-hidden="true">←</span></Link>
-            </div>
-          </article>
-        ))}
+        {stores.map((store) => {
+          const displayName = store.name ?? 'متجر معتمد';
+          const storeHref = store.slug ? `/stores/${store.slug}` : null;
+          return (
+            <article className="store-directory-card" key={store.id}>
+              {store.logoPath ? <img className="store-initial" style={{ objectFit: 'cover' }} src={`/${store.logoPath}`} alt={`شعار ${displayName}`} /> : <span className="store-initial" aria-hidden="true">{displayName.slice(0, 1)}</span>}
+              <div className="store-directory-copy">
+                <div className="store-directory-title">
+                  <h2>{storeHref ? <Link to={storeHref}>{displayName}</Link> : displayName}</h2>
+                  <span className={`badge${store.status === 'selling_enabled' ? ' ok' : ' warn'}`}>{STATUS_LABELS[store.status] ?? 'متجر'}</span>
+                </div>
+                {(store.city || store.publicRegion || typeof store.productCount === 'number') && (
+                  <span className="muted small">
+                    {[store.city?.name, store.publicRegion, typeof store.productCount === 'number' ? `${formatNumber(store.productCount)} منتج` : null].filter(Boolean).join(' · ')}
+                  </span>
+                )}
+                {store.description && <p>{store.description}</p>}
+                {storeHref && <Link className="store-open-link" to={storeHref}>زيارة المتجر <span aria-hidden="true">←</span></Link>}
+              </div>
+            </article>
+          );
+        })}
       </div>}
       {pages > 1 && <div className="btn-row pager"><button className="btn ghost" disabled={page <= 1} onClick={() => changePage(page - 1)}>السابق</button><span className="muted small">صفحة {formatNumber(page)} من {formatNumber(pages)}</span><button className="btn ghost" disabled={page >= pages} onClick={() => changePage(page + 1)}>التالي</button></div>}
     </section>

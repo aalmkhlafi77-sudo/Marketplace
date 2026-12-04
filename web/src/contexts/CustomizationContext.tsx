@@ -4,6 +4,102 @@ import { api } from '../api';
 export const DEFAULT_WHATSAPP_TEMPLATE = 'مرحباً، أستفسر عن {{productTitle}} في متجر {{storeName}}. {{variant}} {{note}} {{productUrl}}';
 export type HeaderForeground = 'light' | 'dark';
 export interface HeroMediaItem { type: 'image' | 'video'; path: string; alt: string; poster?: string | null }
+
+export type SocialPlatform = 'whatsapp' | 'instagram' | 'x' | 'facebook' | 'tiktok' | 'snapchat' | 'youtube' | 'linkedin' | 'email';
+export type SocialPlacement = 'footer' | 'about' | 'header';
+
+export interface SocialLinkItem {
+  id: string;
+  platform: SocialPlatform;
+  label: string;
+  url: string;
+  enabled: boolean;
+  sortOrder: number;
+  placements: SocialPlacement[];
+}
+
+export interface BottomNavConfig {
+  enabled: boolean;
+  showLabels: boolean;
+  backgroundColor: string;
+  backgroundOpacity: number;
+  textColor: string;
+  activeColor: string;
+  glowColor: string;
+  blur: number;
+}
+
+export type AboutSectionKey = 'hero' | 'intro' | 'vision_mission' | 'goals' | 'value' | 'how_it_works' | 'social' | 'cta';
+
+export interface AboutPageConfig {
+  title: string;
+  subtitle: string;
+  coverImage: string | null;
+  introTitle: string;
+  introBody: string;
+  visionTitle: string;
+  visionBody: string;
+  missionTitle: string;
+  missionBody: string;
+  goals: string[];
+  buyerValueTitle: string;
+  buyerValueBody: string;
+  vendorValueTitle: string;
+  vendorValueBody: string;
+  howItWorksSteps: Array<{ title: string; body: string }>;
+  primaryCtaLabel: string;
+  primaryCtaPath: string | null;
+  secondaryCtaLabel: string;
+  secondaryCtaPath: string | null;
+  showContactLinks: boolean;
+  sectionOrder: AboutSectionKey[];
+  hiddenSections: AboutSectionKey[];
+}
+
+export const DEFAULT_BOTTOM_NAV_CONFIG: BottomNavConfig = {
+  enabled: true,
+  showLabels: true,
+  backgroundColor: '#0f241d',
+  backgroundOpacity: 92,
+  textColor: '#d7e6df',
+  activeColor: '#ffffff',
+  glowColor: '#4fe3c1',
+  blur: 16,
+};
+
+export const DEFAULT_ABOUT_PAGE_CONFIG: AboutPageConfig = {
+  title: 'من نحن',
+  subtitle: 'منصة تجارة متعددة المتاجر تجمع المتاجر المحلية والحرفيين المعتمدين في مساحة واضحة للتصفح والتواصل المباشر.',
+  coverImage: null,
+  introTitle: 'سوق يجمع الأصالة بالوضوح',
+  introBody: 'تأسست المنصة لتسهيل وصول المتسوقين إلى منتجات المتاجر المحلية المتخصصة بوضوح تام في المواصفات والأسعار وقنوات التواصل المباشرة دون وسطاء مبهمين.',
+  visionTitle: 'رؤيتنا',
+  visionBody: 'بناء بيئة تسوق رقمية موثوقة تبرز جودة المنتجات المحلية وتمنح كل متجر حضوراً مهنياً منظماً.',
+  missionTitle: 'رسالتنا',
+  missionBody: 'ربط الباحثين عن المنتجات المميزة بالمتاجر المعتمدة عبر واجهات سريعة، وفلاتر دقيقة، وقنوات تواصل مباشرة وشفافة.',
+  goals: [
+    'تسهيل اكتشاف المنتجات حسب المدينة والمتجر والسمات الدقيقة.',
+    'تمكين المتاجر المستقلة من عرض كتالوجها بصورة احترافية ومحدّثة.',
+    'توفير تجربة استخدام متسقة ومريحة على الجوال وسطح المكتب.',
+  ],
+  buyerValueTitle: 'للمتسوقين',
+  buyerValueBody: 'تصفح متاجر متعددة، قارن الألوان والمقاسات والمواصفات بوضوح، واحفظ المفضلة، وتواصل مباشرة مع المتجر عبر القنوات المعلنة.',
+  vendorValueTitle: 'للتجار والبائعين',
+  vendorValueBody: 'واجهة متجر مستقلة داخل السوق، إدارة منتجات بسيطة ومتغيرة، ومتابعة تقييمات العملاء واستفساراتهم من لوحة واحدة.',
+  howItWorksSteps: [
+    { title: 'اكتشف المنتجات والمتاجر', body: 'استخدم البحث والفلاتر أو تصفح التصنيفات والمدن للوصول لما يناسبك.' },
+    { title: 'قارن الخيارات والتقييمات', body: 'راجع الصور والمقاسات والألوان وآراء المستخدمين المنشورة قبل التواصل.' },
+    { title: 'تواصل مباشرة مع البائع', body: 'ابدأ المحادثة عبر واتساب أو نظام المراسلات الداخلي لإتمام الاتفاق مع المتجر.' },
+  ],
+  primaryCtaLabel: 'استكشف الكتالوج',
+  primaryCtaPath: '/products',
+  secondaryCtaLabel: 'افتح متجرك معنا',
+  secondaryCtaPath: '/register/vendor',
+  showContactLinks: true,
+  sectionOrder: ['hero', 'intro', 'vision_mission', 'goals', 'value', 'how_it_works', 'social', 'cta'],
+  hiddenSections: [],
+};
+
 export interface CustomizationSection {
   id: string;
   enabled: boolean;
@@ -49,6 +145,9 @@ export interface CustomizationDocument {
   navigation: { showProducts: boolean; showStores: boolean; showCategories: boolean; megaMenu: boolean; rootLimit: number };
   footer: { tagline: string; links: Array<{ label: string; path: string }> };
   contact: { whatsappTemplate: string };
+  bottomNav: BottomNavConfig;
+  socialLinks: SocialLinkItem[];
+  aboutPage: AboutPageConfig;
   sections: CustomizationSection[];
 }
 interface CustomizationContextValue {
@@ -70,6 +169,16 @@ export function notifyCustomizationPublished(): void {
     channel.postMessage({ type: 'published', at: Date.now() });
     channel.close();
   }
+}
+
+function normalizeDoc(doc: CustomizationDocument | null): CustomizationDocument | null {
+  if (!doc) return null;
+  return {
+    ...doc,
+    bottomNav: { ...DEFAULT_BOTTOM_NAV_CONFIG, ...(doc.bottomNav ?? {}) },
+    socialLinks: Array.isArray(doc.socialLinks) ? doc.socialLinks : [],
+    aboutPage: { ...DEFAULT_ABOUT_PAGE_CONFIG, ...(doc.aboutPage ?? {}) },
+  };
 }
 
 function variablesFor(customization: CustomizationDocument | null): CSSProperties {
@@ -95,7 +204,7 @@ function variablesFor(customization: CustomizationDocument | null): CSSPropertie
 }
 
 export function CustomizationProvider({ children, override }: { children: ReactNode; override?: CustomizationDocument }) {
-  const [customization, setCustomization] = useState<CustomizationDocument | null>(override ?? null);
+  const [customization, setCustomization] = useState<CustomizationDocument | null>(normalizeDoc(override ?? null));
   const [publishedRevision, setPublishedRevision] = useState<number | null>(null);
   const [loading, setLoading] = useState(!override);
   const [error, setError] = useState<string | null>(null);
@@ -106,7 +215,7 @@ export function CustomizationProvider({ children, override }: { children: ReactN
     setError(null);
     try {
       const result = await api<{ customization: CustomizationDocument; publishedRevision?: number | null }>('GET', '/api/storefront/customization');
-      setCustomization(result.customization);
+      setCustomization(normalizeDoc(result.customization));
       setPublishedRevision(result.publishedRevision ?? null);
     } catch {
       setCustomization(null);
@@ -138,7 +247,7 @@ export function CustomizationProvider({ children, override }: { children: ReactN
   }, [override, refresh]);
 
   const value = useMemo<CustomizationContextValue>(() => {
-    const active = override ?? customization;
+    const active = normalizeDoc(override ?? customization);
     return {
       customization: active,
       publishedRevision: override ? null : publishedRevision,

@@ -1,7 +1,8 @@
-import { FormEvent, useEffect, useState, type ReactNode } from 'react';
+import { FormEvent, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { api } from '../api';
 import ProductCard, { type ProductListItem } from './ProductCard';
+import MobileFilterDrawer from './MobileFilterDrawer';
 import { flattenCategoryTree, type CategoryTreeItem } from '../lib/category-tree';
 import { currencyLabel, formatNumber, majorStringToMinorInt } from '../lib/catalog';
 import { namedColorSwatch } from '../lib/color-swatch';
@@ -155,8 +156,15 @@ export default function UnifiedCatalogFilters({
   const [homeApplied, setHomeApplied] = useState<UnifiedFilterState>(EMPTY_FILTER_STATE);
   const effectiveValue = mode === 'browse' ? (value ?? EMPTY_FILTER_STATE) : homeApplied;
   const [draft, setDraft] = useState<UnifiedFilterState>(effectiveValue);
-  const [expanded, setExpanded] = useState<boolean>(true);
+  const [expanded, setExpanded] = useState<boolean>(
+    () => mode === 'browse' || (typeof window !== 'undefined' ? window.innerWidth > 768 : true),
+  );
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const closeDrawer = useCallback(() => setDrawerOpen(false), []);
+  const [drawerTotal, setDrawerTotal] = useState<number | null>(null);
+  const [drawerLoadingCount, setDrawerLoadingCount] = useState(false);
   const [filterError, setFilterError] = useState<string | null>(null);
+  const drawerTriggerRef = useRef<HTMLButtonElement>(null);
 
   // Sync draft whenever external URL-backed state changes (Browse chips / browser navigation)
   const serializedExternal = serializeFilterQuery(effectiveValue).toString();
@@ -291,6 +299,37 @@ export default function UnifiedCatalogFilters({
     return () => { active = false; };
   }, [mode, homeAppliedKey, activeCurrency]);
 
+  // Live preview count while mobile RTL filter drawer is open
+  const draftSerialized = serializeFilterQuery(draft).toString();
+  useEffect(() => {
+    if (!drawerOpen) return;
+    let active = true;
+    const qs = new URLSearchParams({ limit: '1', offset: '0' });
+    if (draft.q.trim()) qs.set('q', draft.q.trim());
+    if (draft.city) qs.set('city', draft.city);
+    if (draft.store) qs.set('store', draft.store);
+    if (draft.category) qs.set('category', draft.category);
+    if (draft.brand) qs.set('brand', draft.brand);
+    if (draft.state === 'available' || draft.state === 'coming_soon') qs.set('state', draft.state);
+    for (const c of draft.colors) qs.append('color', c);
+    for (const s of draft.sizes) qs.append('size', s);
+    for (const a of draft.attributes) qs.append('attribute', a);
+    const apiMin = majorStringToMinorInt(draft.min, activeCurrency);
+    const apiMax = majorStringToMinorInt(draft.max, activeCurrency);
+    if ((draft.min.trim() && apiMin === null) || (draft.max.trim() && apiMax === null) || (apiMin !== null && apiMax !== null && BigInt(apiMin) > BigInt(apiMax))) {
+      setDrawerTotal(null);
+      return;
+    }
+    if (apiMin !== null) qs.set('priceMin', apiMin);
+    if (apiMax !== null) qs.set('priceMax', apiMax);
+    setDrawerLoadingCount(true);
+    api<{ total: number }>('GET', `/api/products?${qs.toString()}`)
+      .then((res) => active && setDrawerTotal(res.total ?? 0))
+      .catch(() => active && setDrawerTotal(null))
+      .finally(() => active && setDrawerLoadingCount(false));
+    return () => { active = false; };
+  }, [drawerOpen, draftSerialized, activeCurrency]);
+
   const commitState = (next: UnifiedFilterState) => {
     setDraft(next);
     const min = majorStringToMinorInt(next.min, activeCurrency), max = majorStringToMinorInt(next.max, activeCurrency);
@@ -347,6 +386,18 @@ export default function UnifiedCatalogFilters({
   const browseHref = browseQuery.toString() ? `/products?${browseQuery.toString()}` : '/products';
 
   const hasActiveFilter = hasAnyValues(effectiveValue) || hasAnyValues(draft);
+  const activeFilterCount =
+    (draft.q.trim() ? 1 : 0) +
+    (draft.city ? 1 : 0) +
+    (draft.store ? 1 : 0) +
+    (draft.category ? 1 : 0) +
+    (draft.brand ? 1 : 0) +
+    (draft.state ? 1 : 0) +
+    (draft.min.trim() ? 1 : 0) +
+    (draft.max.trim() ? 1 : 0) +
+    draft.colors.length +
+    draft.sizes.length +
+    draft.attributes.length;
   const hiddenCount = !expanded ? countExtendedFilters(draft) : 0;
   const displayTotal = mode === 'browse' ? totalResults : matchedTotal;
 
@@ -655,6 +706,64 @@ export default function UnifiedCatalogFilters({
 
       {activeChips}
 
+      {/* Mobile Compact Summary + Quick Swipe Chips & Drawer Trigger */}
+      <div className="mobile-filter-quick-strip">
+        <div className="mobile-filter-quick-head">
+          <button
+            type="button"
+            className="button button-outline button-compact mobile-filter-inline-trigger"
+            aria-expanded={drawerOpen}
+            onClick={event => { drawerTriggerRef.current = event.currentTarget; setDrawerOpen(true); }}
+          >
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+              <path d="M3 5h18l-7 8.5V19l-4 2v-7.5L3 5z" />
+            </svg>
+            <span>تصفية متقدمة</span>
+            {activeFilterCount > 0 && <span className="mobile-filter-count">{formatNumber(activeFilterCount)}</span>}
+          </button>
+          {hasActiveFilter && (
+            <button type="button" className="text-button mobile-filter-quick-reset" onClick={handleClear}>
+              إعادة ضبط
+            </button>
+          )}
+        </div>
+
+        {(colorValues.length > 0 || sizeValues.length > 0) && (
+          <div className="mobile-swipe-chips-row" role="group" aria-label="اختيارات سريعة للون والمقاس">
+            {colorValues.slice(0, 10).map((color) => {
+              const hex = colorAttribute?.optionMetadata?.[color]?.colorHex ?? namedColorSwatch(color);
+              const active = draft.colors.includes(color);
+              return (
+                <button
+                  key={`q-color-${color}`}
+                  type="button"
+                  aria-pressed={active}
+                  className={`mobile-swipe-chip${active ? ' is-selected' : ''}`}
+                  onClick={() => toggleListValue('colors', color)}
+                >
+                  <span className="discovery-color-dot" style={{ backgroundColor: hex ?? '#cbd2cd' }} aria-hidden="true" />
+                  <span>{color}</span>
+                </button>
+              );
+            })}
+            {sizeValues.slice(0, 10).map((size) => {
+              const active = draft.sizes.includes(size);
+              return (
+                <button
+                  key={`q-size-${size}`}
+                  type="button"
+                  aria-pressed={active}
+                  className={`mobile-swipe-chip${active ? ' is-selected' : ''}`}
+                  onClick={() => toggleListValue('sizes', size)}
+                >
+                  <span>مقاس {size}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
       {/* Home Live Filtered Products Preview */}
       {mode === 'home' && hasAnyValues(homeApplied) && (
         <div className="discovery-live-results" aria-live="polite">
@@ -687,6 +796,48 @@ export default function UnifiedCatalogFilters({
           )}
         </div>
       )}
+
+      {/* Floating Mobile Filter Button (only inside product filter routes on mobile <= 768px) */}
+      <button
+        type="button"
+        className="mobile-floating-filter-btn"
+        aria-label={activeFilterCount > 0 ? `فتح فلاتر البحث (${formatNumber(activeFilterCount)} نشطة)` : 'فتح فلاتر البحث'}
+        aria-expanded={drawerOpen}
+        onClick={event => { drawerTriggerRef.current = event.currentTarget; setDrawerOpen(true); }}
+      >
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M3 5h18l-7 8.5V19l-4 2v-7.5L3 5z" />
+        </svg>
+        <span>تصفية</span>
+        {activeFilterCount > 0 && <span className="mobile-floating-filter-badge">{formatNumber(activeFilterCount)}</span>}
+      </button>
+
+      <MobileFilterDrawer
+        open={drawerOpen}
+        onClose={closeDrawer}
+        triggerRef={drawerTriggerRef}
+        draft={draft}
+        setDraft={setDraft}
+        categories={categories}
+        cities={cities}
+        stores={stores}
+        brands={brands}
+        attributes={attributes}
+        colorValues={colorValues}
+        sizeValues={sizeValues}
+        colorAttribute={colorAttribute}
+        extraAttributes={extraAttributes}
+        facetsAttributes={facets.attributes}
+        unitLabel={unitLabel}
+        previewTotal={drawerTotal}
+        loadingCount={drawerLoadingCount}
+        filterError={filterError}
+        onApplyAndClose={(next) => {
+          commitState(next);
+          setDrawerOpen(false);
+        }}
+        onResetAll={handleClear}
+      />
     </section>
   );
 }

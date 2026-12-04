@@ -68,6 +68,138 @@ const safePath = z.string().trim().max(300).refine(
   (value) => value.startsWith('/') && !value.startsWith('//') && !value.includes('\\') && !value.includes('..'),
   'link must be an internal path',
 );
+
+export const bottomNavSchema = z.object({
+  enabled: z.boolean().default(true),
+  showLabels: z.boolean().default(true),
+  backgroundColor: color.default('#0f241d'),
+  backgroundOpacity: z.number().int().min(50).max(100).default(92),
+  textColor: color.default('#d7e6df'),
+  activeColor: color.default('#ffffff'),
+  glowColor: color.default('#4fe3c1'),
+  blur: z.number().int().min(0).max(24).default(16),
+}).default({
+  enabled: true,
+  showLabels: true,
+  backgroundColor: '#0f241d',
+  backgroundOpacity: 92,
+  textColor: '#d7e6df',
+  activeColor: '#ffffff',
+  glowColor: '#4fe3c1',
+  blur: 16,
+});
+
+export const SOCIAL_PLATFORMS = [
+  'whatsapp',
+  'instagram',
+  'x',
+  'facebook',
+  'tiktok',
+  'snapchat',
+  'youtube',
+  'linkedin',
+  'email',
+] as const;
+
+export const SOCIAL_PLACEMENTS = ['footer', 'about', 'header'] as const;
+
+export function isSafeSocialUrl(value: string): boolean {
+  const trimmed = value.trim();
+  if (!trimmed || /[\u0000-\u001f\u007f]/.test(trimmed)) return false;
+  if (/^(javascript|data|vbscript):/i.test(trimmed)) return false;
+  if (trimmed.startsWith('mailto:')) {
+    return /^mailto:[^@\s]+@[^@\s]+\.[^@\s]+$/i.test(trimmed);
+  }
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
+export const socialLinkItemSchema = z.object({
+  id: z.string().uuid(),
+  platform: z.enum(SOCIAL_PLATFORMS),
+  label: z.string().trim().min(1).max(60),
+  url: z.string().trim().min(5).max(400).refine(isSafeSocialUrl, 'url must be a valid https, http, or mailto link'),
+  enabled: z.boolean().default(true),
+  sortOrder: z.number().int().min(0).max(100).default(0),
+  placements: z.array(z.enum(SOCIAL_PLACEMENTS)).min(1).max(3).default(['footer', 'about']),
+});
+
+export const ABOUT_SECTION_KEYS = [
+  'hero',
+  'intro',
+  'vision_mission',
+  'goals',
+  'value',
+  'how_it_works',
+  'social',
+  'cta',
+] as const;
+
+export const DEFAULT_ABOUT_PAGE = {
+  title: 'من نحن',
+  subtitle: 'منصة تجارة متعددة المتاجر تجمع المتاجر المحلية والحرفيين المعتمدين في مساحة واضحة للتصفح والتواصل المباشر.',
+  coverImage: null as string | null,
+  introTitle: 'سوق يجمع الأصالة بالوضوح',
+  introBody: 'تأسست المنصة لتسهيل وصول المتسوقين إلى منتجات المتاجر المحلية المتخصصة بوضوح تام في المواصفات والأسعار وقنوات التواصل المباشرة دون وسطاء مبهمين.',
+  visionTitle: 'رؤيتنا',
+  visionBody: 'بناء بيئة تسوق رقمية موثوقة تبرز جودة المنتجات المحلية وتمنح كل متجر حضوراً مهنياً منظماً.',
+  missionTitle: 'رسالتنا',
+  missionBody: 'ربط الباحثين عن المنتجات المميزة بالمتاجر المعتمدة عبر واجهات سريعة، وفلاتر دقيقة، وقنوات تواصل مباشرة وشفافة.',
+  goals: [
+    'تسهيل اكتشاف المنتجات حسب المدينة والمتجر والسمات الدقيقة.',
+    'تمكين المتاجر المستقلة من عرض كتالوجها بصورة احترافية ومحدّثة.',
+    'توفير تجربة استخدام متسقة ومريحة على الجوال وسطح المكتب.',
+  ],
+  buyerValueTitle: 'للمتسوقين',
+  buyerValueBody: 'تصفح متاجر متعددة، قارن الألوان والمقاسات والمواصفات بوضوح، واحفظ المفضلة، وتواصل مباشرة مع المتجر عبر القنوات المعلنة.',
+  vendorValueTitle: 'للتجار والبائعين',
+  vendorValueBody: 'واجهة متجر مستقلة داخل السوق، إدارة منتجات بسيطة ومتغيرة، ومتابعة تقييمات العملاء واستفساراتهم من لوحة واحدة.',
+  howItWorksSteps: [
+    { title: 'اكتشف المنتجات والمتاجر', body: 'استخدم البحث والفلاتر أو تصفح التصنيفات والمدن للوصول لما يناسبك.' },
+    { title: 'قارن الخيارات والتقييمات', body: 'راجع الصور والمقاسات والألوان وآراء المستخدمين المنشورة قبل التواصل.' },
+    { title: 'تواصل مباشرة مع البائع', body: 'ابدأ المحادثة عبر واتساب أو نظام المراسلات الداخلي لإتمام الاتفاق مع المتجر.' },
+  ],
+  primaryCtaLabel: 'استكشف الكتالوج',
+  primaryCtaPath: '/products',
+  secondaryCtaLabel: 'افتح متجرك معنا',
+  secondaryCtaPath: '/register/vendor',
+  showContactLinks: true,
+  sectionOrder: [...ABOUT_SECTION_KEYS],
+  hiddenSections: [] as Array<(typeof ABOUT_SECTION_KEYS)[number]>,
+};
+
+export const aboutPageSchema = z.object({
+  title: z.string().trim().min(1).max(120).default(DEFAULT_ABOUT_PAGE.title),
+  subtitle: z.string().trim().max(320).default(DEFAULT_ABOUT_PAGE.subtitle),
+  coverImage: imageRef.nullable().default(null),
+  introTitle: z.string().trim().max(120).default(DEFAULT_ABOUT_PAGE.introTitle),
+  introBody: z.string().trim().max(1500).default(DEFAULT_ABOUT_PAGE.introBody),
+  visionTitle: z.string().trim().max(100).default(DEFAULT_ABOUT_PAGE.visionTitle),
+  visionBody: z.string().trim().max(600).default(DEFAULT_ABOUT_PAGE.visionBody),
+  missionTitle: z.string().trim().max(100).default(DEFAULT_ABOUT_PAGE.missionTitle),
+  missionBody: z.string().trim().max(600).default(DEFAULT_ABOUT_PAGE.missionBody),
+  goals: z.array(z.string().trim().min(1).max(200)).max(8).default(DEFAULT_ABOUT_PAGE.goals),
+  buyerValueTitle: z.string().trim().max(100).default(DEFAULT_ABOUT_PAGE.buyerValueTitle),
+  buyerValueBody: z.string().trim().max(600).default(DEFAULT_ABOUT_PAGE.buyerValueBody),
+  vendorValueTitle: z.string().trim().max(100).default(DEFAULT_ABOUT_PAGE.vendorValueTitle),
+  vendorValueBody: z.string().trim().max(600).default(DEFAULT_ABOUT_PAGE.vendorValueBody),
+  howItWorksSteps: z.array(z.object({
+    title: z.string().trim().min(1).max(100),
+    body: z.string().trim().min(1).max(300),
+  })).max(6).default(DEFAULT_ABOUT_PAGE.howItWorksSteps),
+  primaryCtaLabel: z.string().trim().max(60).default(DEFAULT_ABOUT_PAGE.primaryCtaLabel),
+  primaryCtaPath: safePath.nullable().default(DEFAULT_ABOUT_PAGE.primaryCtaPath),
+  secondaryCtaLabel: z.string().trim().max(60).default(DEFAULT_ABOUT_PAGE.secondaryCtaLabel),
+  secondaryCtaPath: safePath.nullable().default(DEFAULT_ABOUT_PAGE.secondaryCtaPath),
+  showContactLinks: z.boolean().default(true),
+  sectionOrder: z.array(z.enum(ABOUT_SECTION_KEYS)).min(1).max(8).default([...ABOUT_SECTION_KEYS]),
+  hiddenSections: z.array(z.enum(ABOUT_SECTION_KEYS)).max(8).default([]),
+}).default(DEFAULT_ABOUT_PAGE);
+
 const sectionBase = {
   id: z.string().uuid(),
   enabled: z.boolean(),
@@ -129,12 +261,15 @@ export const customizationDocumentSchema = z.object({
   navigation: navigationSchema,
   footer: footerSchema,
   contact: contactSchema,
+  bottomNav: bottomNavSchema,
+  socialLinks: z.array(socialLinkItemSchema).max(15).default([]),
+  aboutPage: aboutPageSchema,
   sections: z.array(sectionSchema).max(20),
 }).strict().superRefine((document, ctx) => {
   const ids = document.sections.map((section) => section.id);
   if (new Set(ids).size !== ids.length) ctx.addIssue({ code: 'custom', path: ['sections'], message: 'section ids must be unique' });
-  for (const [key, color] of [['ink', document.tokens.ink], ['muted', document.tokens.muted], ['brand', document.tokens.brand], ['brandDark', document.tokens.brandDark]] as const) {
-    if (contrastRatio(color, document.tokens.surface) < 4.5) {
+  for (const [key, colorVal] of [['ink', document.tokens.ink], ['muted', document.tokens.muted], ['brand', document.tokens.brand], ['brandDark', document.tokens.brandDark]] as const) {
+    if (contrastRatio(colorVal, document.tokens.surface) < 4.5) {
       ctx.addIssue({ code: 'custom', path: ['tokens', key], message: 'color contrast against the surface must be at least 4.5:1' });
     }
   }
@@ -148,6 +283,13 @@ export const customizationDocumentSchema = z.object({
     if (worstCaseContrast < 4.5) {
       ctx.addIssue({ code: 'custom', path: ['brandIdentity', issueKey], message: `${key} text must keep 4.5:1 contrast over light and dark content at the selected opacity` });
     }
+  }
+  const bottomWorstContrast = ['#000000', '#ffffff'].reduce(
+    (minimum, backdrop) => Math.min(minimum, contrastRatio(compositeHex(document.bottomNav.backgroundColor, backdrop, document.bottomNav.backgroundOpacity), document.bottomNav.activeColor)),
+    Number.POSITIVE_INFINITY,
+  );
+  if (bottomWorstContrast < 4.5) {
+    ctx.addIssue({ code: 'custom', path: ['bottomNav', 'activeColor'], message: 'bottomNav activeColor must keep 4.5:1 contrast against bottomNav backgroundColor' });
   }
 });
 
@@ -163,6 +305,18 @@ export const DEFAULT_CUSTOMIZATION: CustomizationDocument = {
   navigation: { showProducts: true, showStores: true, showCategories: true, megaMenu: true, rootLimit: 8 },
   footer: { tagline: 'اكتشف منتجات المتاجر وتواصل معها مباشرة.', links: [] },
   contact: { whatsappTemplate: contactTemplateDefault },
+  bottomNav: {
+    enabled: true,
+    showLabels: true,
+    backgroundColor: '#0f241d',
+    backgroundOpacity: 92,
+    textColor: '#d7e6df',
+    activeColor: '#ffffff',
+    glowColor: '#4fe3c1',
+    blur: 16,
+  },
+  socialLinks: [],
+  aboutPage: DEFAULT_ABOUT_PAGE,
   sections: [],
 };
 

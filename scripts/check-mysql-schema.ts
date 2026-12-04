@@ -29,13 +29,13 @@ async function main() {
       `SELECT table_name, engine, table_collation FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE' AND table_name <> '__drizzle_migrations'`,
     );
     const tableRows = tableResult as RowDataPacket[] as Array<{ table_name: string; engine: string | null; table_collation: string | null }>;
-    if (tableRows.length !== 48) throw new Error(`expected 48 application tables including customization, catalog attributes, inquiry events, M07 messaging, and M08 subscriptions/payments/documents, found ${tableRows.length}`);
+    if (tableRows.length !== 54) throw new Error(`expected 54 application tables including customization, catalog attributes, inquiry events, M07 messaging, M08 subscriptions/payments/documents, and R01-R08 enhancements, found ${tableRows.length}`);
     const nonInnoDb = tableRows.filter((row) => row.engine?.toLowerCase() !== 'innodb');
     if (nonInnoDb.length) throw new Error(`non-InnoDB tables: ${nonInnoDb.map((row) => row.table_name).join(', ')}`);
     if (tableRows.some((row) => !row.table_collation?.toLowerCase().startsWith('utf8mb4_'))) {
       throw new Error('one or more application tables do not use an utf8mb4 collation');
     }
-    const requiredM08Tables = [
+    const requiredNewTables = [
       'subscription_plans',
       'vendor_subscriptions',
       'subscription_requests',
@@ -46,12 +46,18 @@ async function main() {
       'vendor_documents',
       'subscription_notification_settings',
       'subscription_notification_logs',
+      'reviews',
+      'review_reports',
+      'wishlist_items',
+      'platform_policies',
+      'faq_items',
+      'platform_visibility_settings',
     ];
-    for (const tableName of requiredM08Tables) {
+    for (const tableName of requiredNewTables) {
       const found = tableRows.find((r) => r.table_name === tableName);
-      if (!found) throw new Error(`missing M08 table ${tableName}`);
+      if (!found) throw new Error(`missing required table ${tableName}`);
       if (found.table_collation?.toLowerCase() !== 'utf8mb4_unicode_ci') {
-        throw new Error(`M08 table ${tableName} must use utf8mb4_unicode_ci; got ${found.table_collation}`);
+        throw new Error(`table ${tableName} must use utf8mb4_unicode_ci; got ${found.table_collation}`);
       }
     }
 
@@ -59,12 +65,15 @@ async function main() {
       'SELECT COUNT(*) AS n FROM information_schema.referential_constraints WHERE constraint_schema = DATABASE()',
     );
     const fkCount = Number((fkResult as RowDataPacket[])[0]?.n ?? 0);
-    if (fkCount !== 87) throw new Error(`expected 87 foreign keys; found ${fkCount}`);
+    if (fkCount !== 99) throw new Error(`expected 99 foreign keys; found ${fkCount}`);
     const [checkResult] = await pool.query(
       'SELECT COUNT(*) AS n FROM information_schema.check_constraints WHERE constraint_schema = DATABASE()',
     );
     const checkCount = Number((checkResult as RowDataPacket[])[0]?.n ?? 0);
-    if (checkCount !== 99) throw new Error(`expected 99 CHECK constraints; found ${checkCount}`);
+    if (checkCount !== 110) throw new Error(`expected 110 CHECK constraints; found ${checkCount}`);
+    const [indexes] = await pool.query<RowDataPacket[]>(`SELECT COUNT(DISTINCT TABLE_NAME, INDEX_NAME) AS n
+      FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME <> '__drizzle_migrations'`);
+    console.log(`[mariadb:schema] ${indexes[0]?.n} application indexes (including keys)`);
 
     const categoryId = randomUUID();
     const categorySlug = `db-smoke-${categoryId.slice(0, 8)}`;

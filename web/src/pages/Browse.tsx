@@ -44,6 +44,8 @@ export default function Browse() {
   const city = params.get('city') ?? '';
   const store = params.get('store') ?? '';
   const stateFilter = params.get('state') ?? '';
+  const sortParam = params.get('sort');
+  const sort = sortParam === 'price_asc' || sortParam === 'price_desc' ? sortParam : 'newest';
   const colorValues = params.getAll('color');
   const sizeValues = params.getAll('size');
   // `min`/`max` are major currency units; fallback to legacy minor-unit `priceMin`/`priceMax` if explicitly passed in URL
@@ -120,6 +122,7 @@ export default function Browse() {
     for (const value of attributeValues) qs.append('attribute', value);
     if (city) qs.set('city', city);
     if (store) qs.set('store', store);
+    if (sort !== 'newest') qs.set('sort', sort);
     if (stateFilter === 'available' || stateFilter === 'coming_soon') qs.set('state', stateFilter);
     for (const value of colorValues) qs.append('color', value);
     for (const value of sizeValues) qs.append('size', value);
@@ -149,7 +152,7 @@ export default function Browse() {
     return () => {
       alive = false;
     };
-  }, [q, category, brand, attributeValues.join('|'), city, store, stateFilter, colorValues.join('|'), sizeValues.join('|'), minMajor, maxMajor, currency, page, retryCount]);
+  }, [q, category, brand, attributeValues.join('|'), city, store, sort, stateFilter, colorValues.join('|'), sizeValues.join('|'), minMajor, maxMajor, currency, page, retryCount]);
 
   function update(key: string, value: string) {
     const next = new URLSearchParams(params);
@@ -252,10 +255,23 @@ export default function Browse() {
         currency={currency}
         value={filterState}
         totalResults={!loading && !error ? total : undefined}
-        onApply={(next) => setParams(serializeFilterQuery(next), { replace: true })}
+        onApply={(next) => {
+          const filters = new URLSearchParams(serializeFilterQuery(next));
+          if (sort !== 'newest') filters.set('sort', sort);
+          setParams(filters, { replace: true });
+        }}
         onReset={() => setParams(new URLSearchParams(), { replace: true })}
         activeChips={activeChipsNode}
       />
+
+      <label className="discovery-select-field browse-sort">
+        ترتيب المنتجات
+        <select value={sort} onChange={event => update('sort', event.target.value === 'newest' ? '' : event.target.value)}>
+          <option value="newest">الأحدث</option>
+          <option value="price_asc">السعر من الأقل</option>
+          <option value="price_desc">السعر من الأعلى</option>
+        </select>
+      </label>
 
       {error && (
         <div className="state-panel state-error" role="alert">

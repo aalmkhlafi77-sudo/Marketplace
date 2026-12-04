@@ -55,6 +55,19 @@ describe('UI Enhancement R01–R08 MariaDB Integration', () => {
     });
     expect(prodSubmit.statusCode).toBe(200);
     await approveSubmittedProduct(h, world.adminCookie, productId);
+    const lessExpensive = await h.app.inject({ method: 'POST', url: '/api/vendor/products', headers: { cookie: vendor.cookie }, payload: {
+      title: 'بشت حساوي أساسي', slug: 'basic-bisht-r08', categoryId: world.categoryId,
+      variants: [{ sku: 'BASIC-BISHT-R08', priceMinor: 35000, stockOnHand: 2 }],
+    } });
+    expect(lessExpensive.statusCode, lessExpensive.body).toBe(201);
+    const basicId = lessExpensive.json().product.id;
+    const basicSubmit = await h.app.inject({ method: 'POST', url: `/api/vendor/products/${basicId}/publish`, headers: { cookie: vendor.cookie } });
+    expect(basicSubmit.statusCode, basicSubmit.body).toBe(200);
+    await approveSubmittedProduct(h, world.adminCookie, basicId);
+    const sorted = await h.app.inject({ method: 'GET', url: '/api/products?sort=price_asc&limit=1&offset=1' });
+    expect(sorted.statusCode, sorted.body).toBe(200);
+    expect(sorted.json().total).toBe(2);
+    expect(sorted.json().items.map((item: { id: string }) => item.id)).toEqual([productId]);
 
     // Register buyer account
     const buyerReg = await h.app.inject({
@@ -154,6 +167,8 @@ describe('UI Enhancement R01–R08 MariaDB Integration', () => {
       },
     });
     expect(adminVisRes.statusCode).toBe(200);
+    const vendorPolicy = await h.app.inject({ method: 'PUT', url: '/api/admin/vendor-visibility', headers: { cookie: vendor.cookie }, payload: { policy: { contactPhone: 'always_public' } } });
+    expect(vendorPolicy.statusCode).toBe(403);
     const contact = await h.app.inject({ method: 'PATCH', url: '/api/vendor/store', headers: { cookie: vendor.cookie },
       payload: { contactChannels: [{ type: 'phone', value: '+966500000123' }] } });
     expect(contact.statusCode, contact.body).toBe(200);
@@ -215,5 +230,8 @@ describe('UI Enhancement R01–R08 MariaDB Integration', () => {
     }
     const blockedWishlist = await h.app.inject({ method: 'GET', url: '/api/wishlist', headers: { cookie: buyerCookie } });
     expect(blockedWishlist.json().productIds).toEqual([]);
+    const blockedGuest = await h.app.inject({ method: 'GET', url: `/api/wishlist/guest-items?id=${productId}` });
+    expect(blockedGuest.statusCode, blockedGuest.body).toBe(200);
+    expect(blockedGuest.json().productIds).toEqual([]);
   });
 });

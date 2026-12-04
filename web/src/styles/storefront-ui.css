@@ -8477,6 +8477,7 @@ body:where(.ui-studio-storefront, .ui04-attribute-editor),
 .mobile-filter-quick-strip {
   display: none;
 }
+.browse-sort { max-width: 14rem; margin-block: 0 1rem; }
 .mobile-floating-filter-btn {
   display: none;
 }

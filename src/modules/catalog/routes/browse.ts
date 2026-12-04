@@ -56,6 +56,7 @@ const listQuerySchema = z.object({
   priceMin: z.coerce.number().int().min(0).optional(),
   priceMax: z.coerce.number().int().min(0).optional(),
   store: z.string().min(1).max(60).optional(),
+  sort: z.enum(['newest', 'price_asc', 'price_desc']).default('newest'),
   state: z.enum(['available', 'coming_soon']).optional(),
   limit: z.coerce.number().int().min(1).max(50).default(20),
   offset: z.coerce.number().int().min(0).default(0),
@@ -245,6 +246,8 @@ export function registerBrowseRoutes(app: FastifyInstance): void {
     const query = parse(listQuerySchema, req.query);
     const profile = await getProfile(app.db);
     const conds = await buildFilters(app, query);
+    const listPrice = sql`CASE WHEN ${products.showPrice} THEN (SELECT MIN(${variants.priceMinor}) FROM ${variants} WHERE ${variants.productId} = ${products.id}) END`;
+    const priceOrder = query.sort === 'newest' ? [] : [asc(sql`${listPrice} IS NULL`), query.sort === 'price_asc' ? asc(listPrice) : desc(listPrice)];
 
     const countRows = await app.db
       .select({ n: count() })
@@ -270,7 +273,7 @@ export function registerBrowseRoutes(app: FastifyInstance): void {
       .innerJoin(stores, eq(products.storeId, stores.id))
       .leftJoin(brands, eq(products.brandId, brands.id))
       .where(and(...conds))
-      .orderBy(desc(products.createdAt), asc(products.slug))
+      .orderBy(...priceOrder, desc(products.createdAt), asc(products.slug))
       .limit(query.limit)
       .offset(query.offset);
 

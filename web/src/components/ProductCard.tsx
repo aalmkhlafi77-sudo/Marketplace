@@ -47,7 +47,8 @@ export function PriceRange({ item }: { item: ProductListItem }) {
   );
 }
 
-export default function ProductCard({ item }: { item: ProductListItem }) {
+export default function ProductCard({ item, catalogHref }: { item: ProductListItem; catalogHref?: string }) {
+  const detailState = catalogHref ? { catalogHref } : undefined;
   const [selectedColor, setSelectedColor] = useState('');
   const [wishBusy, setWishBusy] = useState(false);
   const { has, toggle } = useWishlist();
@@ -85,7 +86,7 @@ export default function ProductCard({ item }: { item: ProductListItem }) {
   return (
     <article className="card product-card ui-studio-storefront">
       <div className="product-card-media-wrap">
-        <Link className={`product-card-media${secondaryImage ? ' has-secondary' : ''}`} to={`/products/${item.slug}`} aria-label={`عرض ${item.title}`}>
+        <Link className={`product-card-media${secondaryImage ? ' has-secondary' : ''}`} to={`/products/${item.slug}`} state={detailState} aria-label={`عرض ${item.title}`}>
           {primaryImage ? (
             <>
               <img className="product-media-primary" src={`/${primaryImage}`} alt={item.title} loading="lazy" />
@@ -116,7 +117,7 @@ export default function ProductCard({ item }: { item: ProductListItem }) {
 
       <div className="card-body product-card-body">
         <h3 className="product-card-title">
-          <Link to={`/products/${item.slug}`}>{item.title}</Link>
+          <Link to={`/products/${item.slug}`} state={detailState}>{item.title}</Link>
         </h3>
 
         <div className="product-card-submeta">

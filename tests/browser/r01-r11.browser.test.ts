@@ -119,10 +119,13 @@ it('shows Spotlight unread and favorites on mobile, filters in RTL and renders c
   await expect.poll(() => new URL(guest.url()).searchParams.get('q')).toBe('معاينة التكامل');
   await guest.getByRole('combobox', { name: 'ترتيب المنتجات' }).selectOption('price_desc');
   await expect.poll(() => new URL(guest.url()).searchParams.get('sort')).toBe('price_desc');
+  const filteredUrl = guest.url();
   await guest.getByRole('heading', { name: 'منتج معاينة التكامل', exact: true }).getByRole('link').click();
   await expect(guest).toHaveURL(/\/products\/r0111-heritage/);
+  const listingLink = guest.getByRole('navigation', { name: 'مسار التنقل' }).getByRole('link', { name: 'المنتجات', exact: true });
+  await expect(listingLink).toHaveAttribute('href', new URL(filteredUrl).pathname + new URL(filteredUrl).search);
   await guest.goBack();
-  await expect.poll(() => new URL(guest.url()).searchParams.get('q')).toBe('معاينة التكامل');
+  await expect.poll(() => guest.url(), { message: `Back should restore ${filteredUrl}` }).toBe(filteredUrl);
   await expect(guest.getByRole('combobox', { name: 'ترتيب المنتجات' })).toHaveValue('price_desc');
   await capture(guest, 'filtered-catalog');
   await guest.getByRole('button', { name: /إضافة منتج معاينة التكامل إلى المفضلة/ }).click();

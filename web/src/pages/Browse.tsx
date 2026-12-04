@@ -22,6 +22,7 @@ const PAGE_SIZE = 20;
 
 export default function Browse() {
   const [params, setParams] = useSearchParams();
+  const catalogHref = params.size ? `/products?${params}` : '/products';
   const [items, setItems] = useState<ProductListItem[]>([]);
   const [total, setTotal] = useState(0);
   const [currency, setCurrency] = useState<string | null>('SAR');
@@ -301,7 +302,7 @@ export default function Browse() {
       {!loading && !error && items.length > 0 && (
         <div className="product-grid">
           {items.map((item) => (
-            <ProductCard key={item.slug} item={item} />
+            <ProductCard key={item.slug} item={item} catalogHref={catalogHref} />
           ))}
         </div>
       )}

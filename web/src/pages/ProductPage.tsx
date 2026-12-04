@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useLocation, useParams } from 'react-router';
 import { api } from '../api';
 import InquiryAction from '../components/InquiryAction';
 import ProductGallery, { type ProductMediaItem } from '../components/ProductGallery';
@@ -70,6 +70,8 @@ interface Detail {
 }
 
 export default function ProductPage({ user = null }: { user?: User | null }) {
+  const { state } = useLocation();
+  const catalogHref = typeof state?.catalogHref === 'string' && /^\/products(?:\?|$)/.test(state.catalogHref) ? state.catalogHref : '/products';
   const { slug } = useParams<{ slug: string }>();
   const [detail, setDetail] = useState<Detail | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -210,7 +212,7 @@ export default function ProductPage({ user = null }: { user?: User | null }) {
     <section className="product-detail pdp-container ui-studio-storefront">
       <nav className="breadcrumbs" aria-label="مسار التنقل">
         <Link to="/">الرئيسية</Link><span aria-hidden="true">/</span>
-        <Link to="/products">المنتجات</Link>
+        <Link to={catalogHref}>المنتجات</Link>
         {product.category && (
           <>
             <span aria-hidden="true">/</span>

@@ -7,6 +7,7 @@ import { beforeAll, afterAll, describe, it } from 'vitest';
 import { createHarness, type Harness } from '../support/harness.js';
 import { bootstrapCatalogWorld, enableVendor, multipartFile, type World } from '../support/fixtures.js';
 import { DEFAULT_CUSTOMIZATION, sectionSchema, type CustomizationDocument } from '../../src/modules/customization/document.js';
+import { openCatalogFilters } from '../support/catalog-filters.js';
 
 // Run only against a dedicated empty-schema *_test DB; no global migration/restore setup.
 let h: Harness, world: World, browser: Browser, vite: ViteDevServer;
@@ -143,7 +144,8 @@ describe('UI04 actual API integration in an isolated fixture database',()=>{
   for(const width of widths) it(`supports PDP, gallery, six category levels, filters and layout at ${width}px`,async()=>{
     const page=await pageAt(width);
     try{
-      await page.goto(base+'/products/ui04-variable',{waitUntil:'networkidle'});
+      // Product state below establishes readiness; external font traffic must not block navigation.
+      await page.goto(base+'/products/ui04-variable',{waitUntil:'domcontentloaded'});
       await expect(page.locator('.pdp-sku-code')).toHaveText('SKU: UI04-RS');
       await expect(page.getByRole('group',{name:'المقاس',exact:true}).getByRole('button',{name:'M',exact:true})).toBeDisabled();
       const oldImage=await page.locator('.pdp-stage-media').getAttribute('src');
@@ -180,10 +182,18 @@ describe('UI04 actual API integration in an isolated fixture database',()=>{
       expect(await page.locator('.home-immediate-categories').evaluate(el=>el.nextElementSibling?.classList.contains('home-immediate-filters'))).toBe(true);
       await expect(page.locator('.custom-announcement-ticker')).toHaveCount(1);
       await expect(page.locator('.ticker-sep').first()).toBeVisible();
-      const filterColumns=await page.locator('.unified-filters-form .discovery-toolbar').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
-      expect(filterColumns).toBe(width<=480?1:width<=768?2:width<=1023?3:width<=1240?5:6);
-      await expect(page.locator('.unified-filters-form .discovery-toolbar')).toHaveCSS('border-top-width','0px');
-      await expect(page.locator('.unified-filters-form .discovery-toolbar')).toHaveCSS('box-shadow','none');
+      if(width<=768){
+        // R09 replaces the stacked toolbar with an RTL drawer; hidden grid tracks have no visual meaning.
+        await expect(page.locator('.unified-filters-form')).toBeHidden();
+        await expect(page.getByRole('button',{name:/^فتح فلاتر البحث/})).toBeVisible();
+      }else{
+        const toolbar=page.locator('.unified-filters-form .discovery-toolbar');
+        await expect(toolbar).toBeVisible();
+        const filterColumns=await toolbar.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
+        expect(filterColumns).toBe(width<=1023?3:width<=1240?5:6);
+        await expect(toolbar).toHaveCSS('border-top-width','0px');
+        await expect(toolbar).toHaveCSS('box-shadow','none');
+      }
       await capture(page,`home-${width}`);
       if(width<1024) await page.getByRole('button',{name:/فتح القائمة/}).click(); else await page.locator('.site-navigation-inline .category-menu > summary').click();
       const menu=width<1024?page.locator('.mobile-dropdown-drawer'):page.getByRole('region',{name:'قائمة التصنيفات البصرية'});
@@ -194,7 +204,7 @@ describe('UI04 actual API integration in an isolated fixture database',()=>{
       if(width<1024) expect((await menu.getByRole('link',{name:'عمق 6',exact:true}).boundingBox())!.width).toBeGreaterThanOrEqual(70);
       await capture(page,`mega-${width}`);
       await menu.getByRole('link',{name:'عمق 6',exact:true}).click();await expect(page).toHaveURL(/category=ui04-depth-6/);
-      await expect(page.getByRole('form',{name:'فلاتر المنتجات الموحدة'})).toBeVisible();
+      await openCatalogFilters(page);
       await capture(page,`filters-${width}`);
       expect(errors).toEqual([]);
     }finally{await page.context().close()}

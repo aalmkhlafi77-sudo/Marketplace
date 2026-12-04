@@ -447,7 +447,7 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     await expect(page.locator('.product-card a[href="/products/browser-ui-variable-coat"]').first()).toBeVisible();
 
     await page.goto(`${baseUrl}/products/browser-ui-variable-coat`, { waitUntil: 'networkidle' });
-    await expect(page.getByRole('heading', { name: 'Browser UI Variable Coat' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Browser UI Variable Coat', level: 1, exact: true })).toBeVisible();
     const blueMediumVariant = variableDetail.variants.find((variant: { color: string; size: string }) => variant.color === 'أزرق' && variant.size === 'M');
     const blueMediumImage = variableDetail.images.find((image: { variantId: string }) => image.variantId === blueMediumVariant.id);
     expect(blueMediumImage).toBeTruthy();

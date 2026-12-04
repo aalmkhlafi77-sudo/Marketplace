@@ -98,6 +98,8 @@ it('shows Spotlight unread and favorites on mobile, filters in RTL and renders c
   await authenticate(admin.context(), adminCookie);
   await guest.goto(`${baseUrl}/`);
   await expect(guest.getByRole('navigation', { name: 'شريط التنقل السفلي' })).toBeVisible();
+  await guest.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(guest.locator('.spotlight-light')).toHaveCSS('transition-duration', '0s');
   await expect(guest.getByRole('heading', { name: 'منتجات مختارة', exact: true })).toHaveCount(1);
   await expect(guest.getByRole('heading', { name: 'اختيارات القسم', exact: true })).toBeVisible();
   await capture(guest, 'home');
@@ -138,6 +140,9 @@ it('shows Spotlight unread and favorites on mobile, filters in RTL and renders c
   const nav = buyer.getByRole('navigation', { name: 'شريط التنقل السفلي' });
   await expect(nav.getByRole('link', { name: /الرسائل.*غير مقروءة/ })).toBeVisible();
   await expect(nav.getByRole('link', { name: 'المتاجر' })).toHaveAttribute('aria-current', 'page');
+  const incoming = await harness.app.inject({ method: 'POST', url: `/api/messages/threads/${threadId}/messages`, headers: { cookie: sellerCookie, 'idempotency-key': 'r0111-browser-message-2' }, payload: { body: 'رسالة لاحقة أثناء التصفح' } });
+  expect(incoming.statusCode, incoming.body).toBe(201);
+  await expect(nav.getByRole('link', { name: /الرسائل/ })).toHaveAccessibleName('الرسائل، 2 غير مقروءة', { timeout: 20000 });
   await capture(buyer, 'spotlight-unread');
   await buyer.goto(`${baseUrl}/messages?thread=${threadId}`);
   await expect(buyer.getByText('رسالة معاينة جديدة').last()).toBeVisible();
@@ -151,6 +156,21 @@ it('shows Spotlight unread and favorites on mobile, filters in RTL and renders c
   await seller.goto(`${baseUrl}/seller/store`);
   await expect(seller.getByRole('heading', { name: 'ملف المتجر' })).toBeVisible();
   await capture(seller, 'seller-privacy');
+  await seller.getByLabel('المنطقة المعلنة للزوار').fill('منطقة المعاينة المعزولة');
+  const privacySave = seller.getByRole('button', { name: 'حفظ إعدادات الظهور والخصوصية', exact: true });
+  await privacySave.scrollIntoViewIfNeeded();
+  // Put the save action above fixed navigation through actual scrolling, without hiding either control.
+  await seller.evaluate(() => window.scrollBy(0, 200));
+  await expect(privacySave).toBeVisible();
+  const saveBounds = (await privacySave.boundingBox())!;
+  const navBounds = (await seller.getByRole('navigation', { name: 'شريط التنقل السفلي' }).boundingBox())!;
+  expect(saveBounds.y + saveBounds.height).toBeLessThanOrEqual(navBounds.y);
+  await privacySave.click();
+  await expect(seller.getByRole('status')).toContainText('تم حفظ بيانات الظهور');
+  await seller.reload();
+  await expect(seller.getByLabel('المنطقة المعلنة للزوار')).toHaveValue('منطقة المعاينة المعزولة');
+  await seller.locator('.vendor-visibility-grid').scrollIntoViewIfNeeded();
+  await capture(seller, 'seller-privacy-saved');
   await seller.goto(`${baseUrl}/stores/r0111-store`);
   await expect(seller.getByRole('heading', { level: 1 })).toBeVisible();
   await capture(seller, 'store');

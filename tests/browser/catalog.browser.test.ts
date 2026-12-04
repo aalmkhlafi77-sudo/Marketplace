@@ -5,6 +5,7 @@ import { createServer, type ViteDevServer } from 'vite';
 import { afterAll, beforeAll, describe, it } from 'vitest';
 import { createHarness, type Harness } from '../support/harness.js';
 import { bootstrapCatalogWorld, enableVendor, multipartFile, type World } from '../support/fixtures.js';
+import { openCatalogFilters } from '../support/catalog-filters.js';
 
 let h: Harness;
 let world: World;
@@ -99,7 +100,7 @@ afterAll(async () => {
 describe('real-data browser acceptance for catalog attributes and variants', () => {
   it('switches variant media and sends the selected options in the WhatsApp inquiry', async () => {
     await page.goto(`${baseUrl}/products/${productSlug}`, { waitUntil: 'networkidle' });
-    await page.getByRole('heading', { name: productTitle }).waitFor();
+    await page.getByRole('heading', { name: productTitle, level: 1, exact: true }).waitFor();
     const colors = page.getByRole('group', { name: 'اللون', exact: true });
     await expect(colors.getByRole('button')).toHaveCount(2);
     await expect(colors.getByRole('button', { name: 'أحمر', exact: true })).toHaveAttribute('aria-pressed', 'true');
@@ -139,15 +140,19 @@ describe('real-data browser acceptance for catalog attributes and variants', () 
     await page.goto(`${baseUrl}/products?category=${encodeURIComponent(categorySlug)}`, { waitUntil: 'networkidle' });
     const productCard = page.locator(`.product-card a[href="/products/${productSlug}"]`);
     await productCard.first().waitFor();
-    await expect(page.getByRole('form', { name: 'فلاتر المنتجات الموحدة' })).toBeVisible();
-    const weaveCheckbox = page.locator('input[name="attribute"][value="weave:يدوي"]');
-    const originCheckbox = page.locator('input[name="attribute"][value="origin:محلي"]');
-    await weaveCheckbox.click();
-    await expect(weaveCheckbox).toBeChecked();
+    let drawer = await openCatalogFilters(page);
+    await drawer.getByRole('button', { name: /سمات ومواصفات إضافية/ }).click();
+    const weaveChoice = drawer.getByRole('group', { name: 'النسج', exact: true }).getByRole('button', { name: 'يدوي', exact: true });
+    await weaveChoice.click();
+    await expect(weaveChoice).toHaveAttribute('aria-pressed', 'true');
+    await drawer.locator('.mobile-filter-apply-cta').click();
     await page.waitForURL(/attribute=weave%3A%D9%8A%D8%AF%D9%88%D9%8A/);
-    const originOnUpdatedUrl = page.locator('input[name="attribute"][value="origin:محلي"]');
-    await originOnUpdatedUrl.click();
-    await expect(originOnUpdatedUrl).toBeChecked();
+    drawer = await openCatalogFilters(page);
+    await expect(drawer.getByRole('group', { name: 'النسج', exact: true }).getByRole('button', { name: 'يدوي', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    const originChoice = drawer.getByRole('group', { name: 'المنشأ', exact: true }).getByRole('button', { name: 'محلي', exact: true });
+    await originChoice.click();
+    await expect(originChoice).toHaveAttribute('aria-pressed', 'true');
+    await drawer.locator('.mobile-filter-apply-cta').click();
     await page.waitForURL(/attribute=origin%3A%D9%85%D8%AD%D9%84%D9%8A/);
     expect(new URL(page.url()).searchParams.getAll('attribute')).toEqual(expect.arrayContaining(['weave:يدوي', 'origin:محلي']));
     await expect(productCard.first()).toBeVisible();
@@ -168,6 +173,7 @@ describe('real-data browser acceptance for catalog attributes and variants', () 
   });
 
   it('applies UI-05 home filters to real data, preserves their catalog URL, and rejects imprecise price bounds', async () => {
+    await page.setViewportSize({ width: 1440, height: 900 });
     const priced = await h.app.inject({method:'PATCH',url:`/api/admin/products/${productId}`,headers:{cookie:world.adminCookie},payload:{showPrice:true}});
     expect(priced.statusCode).toBe(200);
     await page.goto(baseUrl+'/',{waitUntil:'networkidle'});

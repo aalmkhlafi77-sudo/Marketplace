@@ -7,6 +7,7 @@ import { beforeAll, afterAll, describe, it } from 'vitest';
 import { createHarness, type Harness } from '../support/harness.js';
 import { bootstrapCatalogWorld, enableVendor, multipartFile, type World } from '../support/fixtures.js';
 import { DEFAULT_CUSTOMIZATION, sectionSchema } from '../../src/modules/customization/document.js';
+import { openCatalogFilters } from '../support/catalog-filters.js';
 
 let h: Harness, world: World, browser: Browser, vite: ViteDevServer;
 let referenceVite: ViteDevServer | undefined;
@@ -138,14 +139,14 @@ describe('INT-01 selective integration on persisted MariaDB data', () => {
     const columns = await page.locator('.product-grid').evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length);
     if (width <= 390) expect(columns).toBe(2);
     if (width >= 1440) expect(columns).toBe(5);
-    await expect(page.getByRole('form', { name: 'فلاتر المنتجات الموحدة' })).toBeVisible();
+    await openCatalogFilters(page);
     await screenshot(page, 'filters', width);
     await page.goto(base + '/products/int01-product-0', { waitUntil: 'networkidle' });
     await expect(page.locator('h1')).toContainText('INT-01');
     await screenshot(page, 'product', width);
     await page.goto(base + '/admin', { waitUntil: 'networkidle' }); await expect(page.locator('.admin-layout')).toBeVisible();
     await screenshot(page, 'admin', width);
-    await page.goto(base + '/admin/customization', { waitUntil: 'networkidle' }); await expect(page.getByLabel('الاسم التجاري')).toBeVisible();
+    await page.goto(base + '/admin/customization', { waitUntil: 'domcontentloaded' }); await expect(page.getByLabel('الاسم التجاري')).toBeVisible();
     await screenshot(page, 'customization', width);
     await cookies(context, sellerCookie);
     await page.goto(base + '/seller', { waitUntil: 'networkidle' }); await expect(page.locator('.seller-dashboard')).toBeVisible();

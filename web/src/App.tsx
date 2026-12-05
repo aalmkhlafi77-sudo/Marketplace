@@ -1,3 +1,5 @@
+import ContactDialog from './components/ContactDialog';
+import QuickProductButton from './components/QuickProductButton';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router';
 import { AdminGate } from './components/AdminShell';
@@ -238,6 +240,8 @@ function AppLayout({
             ? <main id="main-content" className="site-main"><section className="site-container page-content state-panel state-error" role="alert"><h1>تعذر تحميل واجهة المتجر</h1><p>{customizationError ?? 'لا توجد إعدادات منشورة قابلة للقراءة حالياً.'}</p><button className="button button-outline" type="button" onClick={() => void refreshCustomization()}>إعادة المحاولة</button></section></main>
             : <main id="main-content" className="site-main">{routes}</main>}
       {!isAdminArea && storefrontReady && <SiteFooter />}
+      {!isAdminArea && storefrontReady && <ContactDialog />}
+      {!isAdminArea && storefrontReady && <QuickProductButton user={user} />}
       {!isAdminArea && !openConversation && storefrontReady && <SpotlightBottomNav user={user} wishlistCount={wishlistCount} unreadCount={unreadMessages.count} />}
     </div>
   );

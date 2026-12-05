@@ -130,19 +130,28 @@ export async function saveProductImage(req: FastifyRequest) {
   try { part = await req.file({ limits: { fileSize: 5 * 1024 * 1024, files: 1 } }); }
   catch { throw badRequest('UPLOAD_FAILED', 'could not read image upload'); }
   if (!part) throw badRequest('NO_FILE', 'multipart field "file" is required');
-  const ext = imageTypes[part.mimetype];
-  if (!ext) throw badRequest('UNSUPPORTED_IMAGE', 'only PNG, JPEG and WebP images are accepted');
+
   let buffer: Buffer;
   try { buffer = await part.toBuffer(); }
   catch { throw badRequest('IMAGE_TOO_LARGE', 'image exceeds 5 MB'); }
-  const valid = (part.mimetype === 'image/png' && buffer.length > 8 && buffer.subarray(0, 4).toString('hex') === '89504e47')
-    || (part.mimetype === 'image/jpeg' && buffer.length > 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff)
-    || (part.mimetype === 'image/webp' && buffer.length > 12 && buffer.toString('ascii', 0, 4) === 'RIFF' && buffer.toString('ascii', 8, 12) === 'WEBP');
-  if (part.file.truncated || !buffer.length || !valid) throw badRequest('IMAGE_CONTENT_MISMATCH', 'file content does not match its declared image type');
+  if (part.file.truncated) throw badRequest('IMAGE_TOO_LARGE', 'image exceeds 5 MB');
+  return saveProductImageBuffer(part.mimetype, buffer);
+}
+
+/** Shared managed product storage for single uploads and atomic quick-product saves. */
+export async function saveProductImageBuffer(mime: string, buffer: Buffer) {
+  const ext = imageTypes[mime];
+  if (!ext) throw badRequest('UNSUPPORTED_IMAGE', 'only PNG, JPEG and WebP images are accepted');
+  if (buffer.length > 5 * 1024 * 1024) throw badRequest('IMAGE_TOO_LARGE', 'image exceeds 5 MB');
+  const valid = (mime === 'image/png' && buffer.length > 8 && buffer.subarray(0, 4).toString('hex') === '89504e47')
+    || (mime === 'image/jpeg' && buffer.length > 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff)
+    || (mime === 'image/webp' && buffer.length > 12 && buffer.toString('ascii', 0, 4) === 'RIFF' && buffer.toString('ascii', 8, 12) === 'WEBP');
+  if (!buffer.length || !valid) throw badRequest('IMAGE_CONTENT_MISMATCH', 'file content does not match its declared image type');
   const relativePath = uploadKey('products', `${randomUUID()}${ext}`);
   await fs.mkdir(path.dirname(resolveUploadPath(relativePath)), { recursive: true });
-  await fs.writeFile(resolveUploadPath(relativePath), buffer, { flag: 'wx' });
-  return { path: relativePath, mimeType: part.mimetype, byteSize: buffer.length, sha256: createHash('sha256').update(buffer).digest('hex') };
+  try { await fs.writeFile(resolveUploadPath(relativePath), buffer, { flag: 'wx' }); }
+  catch (error) { await fs.rm(resolveUploadPath(relativePath), { force: true }); throw error; }
+  return { path: relativePath, mimeType: mime, byteSize: buffer.length, sha256: createHash('sha256').update(buffer).digest('hex') };
 }
 async function removeUpload(relativePath: string) {
   try { await fs.rm(resolveUploadPath(relativePath), { force: true }); }

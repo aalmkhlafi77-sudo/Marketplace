@@ -1,3 +1,4 @@
+import FilterTrigger from './FilterTrigger';
 import { FormEvent, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { api } from '../api';
@@ -520,15 +521,13 @@ export default function UnifiedCatalogFilters({
             <button type="submit" className="button button-compact discovery-apply-btn">
               تطبيق الفلاتر
             </button>
-            <button
-              type="button"
-              className="button button-outline button-compact discovery-expand-btn"
+            <FilterTrigger type="button" className="button button-outline button-compact discovery-expand-btn"
               aria-expanded={expanded}
               onClick={() => setExpanded((prev) => !prev)}
             >
               <span>{expanded ? 'إخفاء المتقدمة' : 'بحث، سعر وسمات'}</span>
               {hiddenCount > 0 && <span className="mobile-filter-count">{formatNumber(hiddenCount)}</span>}
-            </button>
+            </FilterTrigger>
             {hasActiveFilter && (
               <button type="button" className="text-button discovery-reset-btn" onClick={handleClear}>
                 إزالة الفلاتر
@@ -709,9 +708,8 @@ export default function UnifiedCatalogFilters({
       {/* Mobile Compact Summary + Quick Swipe Chips & Drawer Trigger */}
       <div className="mobile-filter-quick-strip">
         <div className="mobile-filter-quick-head">
-          <button
-            type="button"
-            className="button button-outline button-compact mobile-filter-inline-trigger"
+          {mode === 'browse' && <label className="quick-city-picker"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><span aria-hidden="true">{cities.find(city => city.slug === effectiveValue.city)?.name || 'اختر منطقتك'}</span><select aria-label="اختر منطقتك" value={effectiveValue.city} onChange={event => commitState({ ...effectiveValue, city: event.target.value, store: '' })}><option value="">جميع المناطق</option>{cities.map(city => <option key={city.id} value={city.slug}>{city.name}</option>)}</select></label>}
+          <FilterTrigger type="button" className="button button-outline button-compact mobile-filter-inline-trigger"
             aria-expanded={drawerOpen}
             onClick={event => { drawerTriggerRef.current = event.currentTarget; setDrawerOpen(true); }}
           >
@@ -720,7 +718,7 @@ export default function UnifiedCatalogFilters({
             </svg>
             <span>تصفية متقدمة</span>
             {activeFilterCount > 0 && <span className="mobile-filter-count">{formatNumber(activeFilterCount)}</span>}
-          </button>
+          </FilterTrigger>
           {hasActiveFilter && (
             <button type="button" className="text-button mobile-filter-quick-reset" onClick={handleClear}>
               إعادة ضبط
@@ -798,9 +796,7 @@ export default function UnifiedCatalogFilters({
       )}
 
       {/* Floating Mobile Filter Button (only inside product filter routes on mobile <= 768px) */}
-      <button
-        type="button"
-        className="mobile-floating-filter-btn"
+      <FilterTrigger type="button" className="mobile-floating-filter-btn"
         aria-label={activeFilterCount > 0 ? `فتح فلاتر البحث (${formatNumber(activeFilterCount)} نشطة)` : 'فتح فلاتر البحث'}
         aria-expanded={drawerOpen}
         onClick={event => { drawerTriggerRef.current = event.currentTarget; setDrawerOpen(true); }}
@@ -810,7 +806,7 @@ export default function UnifiedCatalogFilters({
         </svg>
         <span>تصفية</span>
         {activeFilterCount > 0 && <span className="mobile-floating-filter-badge">{formatNumber(activeFilterCount)}</span>}
-      </button>
+      </FilterTrigger>
 
       <MobileFilterDrawer
         open={drawerOpen}

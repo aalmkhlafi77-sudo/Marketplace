@@ -1,11 +1,12 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
+import { useVendorAccess } from '../lib/use-vendor-access';
 import type { User } from '../App';
 import { DEFAULT_BOTTOM_NAV_CONFIG, useCustomization } from '../contexts/CustomizationContext';
 import { formatNumber } from '../lib/catalog';
 
 interface NavTabItem {
-  key: 'home' | 'stores' | 'favorites' | 'messages' | 'account';
+  key: 'home' | 'products' | 'favorites' | 'vendor' | 'account';
   label: string;
   to: string;
   badge?: number;
@@ -36,7 +37,7 @@ function TabIcon({ kind }: { kind: NavTabItem['key'] }) {
       </svg>
     );
   }
-  if (kind === 'stores') {
+  if (kind === 'products') {
     return (
       <svg className="spotlight-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
         <path d="M3.5 9.5L5.2 4h13.6l1.7 5.5A3 3 0 0 1 17.5 13a3 3 0 0 1-2.8-2 3 3 0 0 1-5.4 0 3 3 0 0 1-5.8-1.5Z" />
@@ -51,10 +52,10 @@ function TabIcon({ kind }: { kind: NavTabItem['key'] }) {
       </svg>
     );
   }
-  if (kind === 'messages') {
+  if (kind === 'vendor') {
     return (
       <svg className="spotlight-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-        <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9A1.5 1.5 0 0 1 18.5 16H9l-5 4V5.5Z" />
+        <path d="M4 10h16M5 10v10h14V10M3 10l2-6h14l2 6M12 13v5m-2.5-2.5h5" />
       </svg>
     );
   }
@@ -69,13 +70,13 @@ function TabIcon({ kind }: { kind: NavTabItem['key'] }) {
 export default function SpotlightBottomNav({
   user,
   wishlistCount = 0,
-  unreadCount = 0,
 }: {
   user: User | null;
   wishlistCount?: number;
   unreadCount?: number;
 }) {
   const { pathname } = useLocation();
+  const { approved, options } = useVendorAccess(user);
   const navigate = useNavigate();
   const { customization } = useCustomization();
   const navRef = useRef<HTMLElement>(null);
@@ -87,26 +88,25 @@ export default function SpotlightBottomNav({
   const tabs: NavTabItem[] = useMemo(
     () => [
       { key: 'home', label: 'الرئيسية', to: '/' },
-      { key: 'stores', label: 'المتاجر', to: '/stores' },
+      { key: 'products', label: 'المنتجات', to: '/products' },
       { key: 'favorites', label: 'المفضلة', to: '/favorites', badge: wishlistCount > 0 ? wishlistCount : undefined },
-      { key: 'messages', label: 'الرسائل', to: user?.role === 'admin' ? '/admin/messages' : '/messages', badge: user && unreadCount > 0 ? unreadCount : undefined },
+      { key: 'vendor', label: user?.role === 'vendor' ? (approved ? 'لوحة البائع' : options?.storeStatus === 'pending_review' ? 'الطلب قيد المراجعة' : 'حالة طلب البائع') : 'التسجيل كبائع', to: user?.role === 'vendor' ? '/seller' : '/register/vendor' },
       {
         key: 'account',
         label: 'حسابي',
-        to: user?.role === 'vendor' ? '/seller' : user?.role === 'admin' ? '/admin' : user ? '/account' : '/login',
+        to: user?.role === 'admin' ? '/admin' : user ? '/account' : '/login',
       },
     ],
-    [user, unreadCount, wishlistCount],
+    [user, approved, options?.storeStatus, wishlistCount],
   );
 
   const activeIndex = useMemo(() => {
-    if (pathname === '/' || pathname.startsWith('/products')) return 0;
-    if (pathname.startsWith('/stores')) return 1;
+    if (pathname === '/') return 0;
+    if (pathname.startsWith('/products')) return 1;
     if (pathname.startsWith('/favorites') || pathname.startsWith('/wishlist')) return 2;
-    if (pathname.startsWith('/messages')) return 3;
+    if (pathname.startsWith('/seller') || pathname === '/register/vendor') return 3;
     if (
       pathname.startsWith('/account') ||
-      pathname.startsWith('/seller') ||
       pathname.startsWith('/login') ||
       pathname.startsWith('/register')
     ) {
@@ -196,7 +196,7 @@ export default function SpotlightBottomNav({
                   to={tab.to}
                   className={`spotlight-tab${isActive ? ' on' : ''}`}
                   aria-current={isActive ? 'page' : undefined}
-                  aria-label={tab.badge ? `${tab.label}، ${formatNumber(tab.badge)} ${tab.key === 'messages' ? 'غير مقروءة' : 'محفوظة'}` : tab.label}
+                  aria-label={tab.badge ? `${tab.label}، ${formatNumber(tab.badge)} ${tab.key === 'vendor' ? 'غير مقروءة' : 'محفوظة'}` : tab.label}
                 >
                   <span className="spotlight-ic-wrap">
                     <TabIcon kind={tab.key} />

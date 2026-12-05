@@ -1,3 +1,5 @@
+import type { PlatformContactChannel } from '../../../src/modules/customization/platform-contact';
+import { DEFAULT_FILTER_BUTTON, type FilterButtonConfig } from '../../../src/modules/customization/filter-button';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { api } from '../api';
 import { DEFAULT_HOME_PAGE, type HomePageConfig } from '../../../src/modules/customization/home-page';
@@ -146,8 +148,9 @@ export interface CustomizationDocument {
   brandIdentity: { businessName: string; logoPath: string | null; iconPath: string | null; headerBackground: string; headerScrolledBackground: string; headerOpacity: number; headerScrolledOpacity: number; headerForeground: HeaderForeground; headerScrolledForeground: HeaderForeground; headerPosition: 'static' | 'sticky' | 'fixed'; headerAppearance: 'solid' | 'transparent' | 'glass'; headerBlur: number; logoHeight: number; headerZIndex: '10' | '20' | '30' | '50' | '100'; footerBackground: string; footerForeground: HeaderForeground };
   navigation: { showProducts: boolean; showStores: boolean; showCategories: boolean; megaMenu: boolean; rootLimit: number };
   footer: { tagline: string; links: Array<{ label: string; path: string }> };
-  contact: { whatsappTemplate: string };
+  contact: { whatsappTemplate: string; channels?: PlatformContactChannel[] };
   bottomNav: BottomNavConfig;
+  filterButton?: FilterButtonConfig;
   socialLinks: SocialLinkItem[];
   aboutPage: AboutPageConfig;
   homePage?: HomePageConfig;
@@ -179,6 +182,7 @@ function normalizeDoc(doc: CustomizationDocument | null): CustomizationDocument 
   return {
     ...doc,
     bottomNav: { ...DEFAULT_BOTTOM_NAV_CONFIG, ...(doc.bottomNav ?? {}) },
+    filterButton: { ...DEFAULT_FILTER_BUTTON, ...doc.filterButton },
     socialLinks: Array.isArray(doc.socialLinks) ? doc.socialLinks : [],
     aboutPage: { ...DEFAULT_ABOUT_PAGE_CONFIG, ...(doc.aboutPage ?? {}) },
     homePage: { ...DEFAULT_HOME_PAGE, ...doc.homePage, gallery: { ...DEFAULT_HOME_PAGE.gallery, ...doc.homePage?.gallery } },

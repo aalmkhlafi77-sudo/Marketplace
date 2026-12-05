@@ -7,6 +7,7 @@ import MobileFilterDrawer from './MobileFilterDrawer';
 import { flattenCategoryTree, type CategoryTreeItem } from '../lib/category-tree';
 import { currencyLabel, formatNumber, majorStringToMinorInt } from '../lib/catalog';
 import { namedColorSwatch } from '../lib/color-swatch';
+import { useCatalogCity } from '../contexts/CatalogCity';
 
 export interface UnifiedFilterCategory {
   id: string;
@@ -154,7 +155,9 @@ export default function UnifiedCatalogFilters({
   activeChips?: ReactNode;
 }) {
   // Home local filter states (only authoritative when mode === 'home')
-  const [homeApplied, setHomeApplied] = useState<UnifiedFilterState>(EMPTY_FILTER_STATE);
+  const { city: sharedCity, setCity } = useCatalogCity();
+  const [homeFilters, setHomeFilters] = useState<UnifiedFilterState>(EMPTY_FILTER_STATE);
+  const homeApplied = { ...homeFilters, city: sharedCity };
   const effectiveValue = mode === 'browse' ? (value ?? EMPTY_FILTER_STATE) : homeApplied;
   const [draft, setDraft] = useState<UnifiedFilterState>(effectiveValue);
   const [expanded, setExpanded] = useState<boolean>(
@@ -342,7 +345,8 @@ export default function UnifiedCatalogFilters({
     if (mode === 'browse') {
       onApply?.(next);
     } else {
-      setHomeApplied(next);
+      setHomeFilters(next);
+      setCity(next.city);
     }
   };
 
@@ -358,7 +362,8 @@ export default function UnifiedCatalogFilters({
       onReset?.();
       if (!onReset) onApply?.(EMPTY_FILTER_STATE);
     } else {
-      setHomeApplied(EMPTY_FILTER_STATE);
+      setHomeFilters(EMPTY_FILTER_STATE);
+      setCity('');
     }
   };
 
@@ -708,7 +713,14 @@ export default function UnifiedCatalogFilters({
       {/* Mobile Compact Summary + Quick Swipe Chips & Drawer Trigger */}
       <div className="mobile-filter-quick-strip">
         <div className="mobile-filter-quick-head">
-          {mode === 'browse' && <label className="quick-city-picker"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><span aria-hidden="true">{cities.find(city => city.slug === effectiveValue.city)?.name || 'اختر منطقتك'}</span><select aria-label="اختر منطقتك" value={effectiveValue.city} onChange={event => commitState({ ...effectiveValue, city: event.target.value, store: '' })}><option value="">جميع المناطق</option>{cities.map(city => <option key={city.id} value={city.slug}>{city.name}</option>)}</select></label>}
+          <label className="quick-city-picker">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+            <span aria-hidden="true">{cities.find(city => city.slug === effectiveValue.city)?.name || 'اختر منطقتك'}</span>
+            <select aria-label="اختر منطقتك" value={effectiveValue.city} onChange={event => commitState({ ...effectiveValue, city: event.target.value, store: '' })}>
+              <option value="">جميع المناطق</option>
+              {cities.map(city => <option key={city.id} value={city.slug}>{city.name}</option>)}
+            </select>
+          </label>
           <FilterTrigger type="button" className="button button-outline button-compact mobile-filter-inline-trigger"
             aria-expanded={drawerOpen}
             onClick={event => { drawerTriggerRef.current = event.currentTarget; setDrawerOpen(true); }}

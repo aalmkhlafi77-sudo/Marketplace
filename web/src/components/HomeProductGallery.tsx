@@ -6,8 +6,9 @@ import ProductCard, { type ProductListItem } from './ProductCard';
 
 export interface HomeCatalogPage { items: ProductListItem[]; total: number }
 
-export default function HomeProductGallery({ config, initialPage, initialReady }: {
+export default function HomeProductGallery({ config, city, initialPage, initialReady }: {
   config: HomeGalleryConfig;
+  city: string;
   initialPage: HomeCatalogPage | null;
   initialReady: boolean;
 }) {
@@ -29,6 +30,7 @@ export default function HomeProductGallery({ config, initialPage, initialReady }
     const start = replace ? 0 : offset.current;
     try {
       const params = new URLSearchParams({ limit: String(replace ? config.initialCount : config.batchSize), offset: String(start), sort: config.sort });
+      if (city) params.set('city', city);
       const url = `/api/products?${params}`;
       let request = requests.current.get(url);
       if (!bootstrap && !request) {
@@ -66,7 +68,7 @@ export default function HomeProductGallery({ config, initialPage, initialReady }
       void loadMoreGalleryProducts(true, bootstrap);
     }
     return () => { generation.current += 1; };
-  }, [config.enabled, config.initialCount, config.sort, initialPage, initialReady]);
+  }, [city, config.enabled, config.initialCount, config.sort, initialPage, initialReady]);
 
   if (!config.enabled) return null;
   const style = {

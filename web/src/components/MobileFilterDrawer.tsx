@@ -98,7 +98,7 @@ export default function MobileFilterDrawer({
       document.body.style.overflow = prevOverflow;
       document.removeEventListener('keydown', onKeyDown);
       mobile.removeEventListener('change', onResize);
-      triggerRef.current?.focus();
+      triggerRef.current?.focus({ preventScroll: true });
     };
   }, [open, onClose, triggerRef]);
 

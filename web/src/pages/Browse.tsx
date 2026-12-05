@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { useEffect, useLayoutEffect, useState } from 'react';
+import { Link, useLocation, useSearchParams } from 'react-router';
+import { useCatalogCity } from '../contexts/CatalogCity';
 import { api } from '../api';
 import ProductCard, { type ProductListItem } from '../components/ProductCard';
 import UnifiedCatalogFilters, {
@@ -22,7 +23,14 @@ const PAGE_SIZE = 20;
 
 export default function Browse() {
   const [params, setParams] = useSearchParams();
-  const catalogHref = params.size ? `/products?${params}` : '/products';
+  const { key: catalogKey } = useLocation();
+  const { city: sharedCity, setCity } = useCatalogCity();
+  const explicitCity = params.get('city');
+  const city = explicitCity ?? sharedCity;
+  const catalogParams = new URLSearchParams(params);
+  if (city) catalogParams.set('city', city);
+  const catalogHref = catalogParams.size ? `/products?${catalogParams}` : '/products';
+  useLayoutEffect(() => { if (explicitCity !== null) setCity(explicitCity); }, [explicitCity, setCity]);
   const [items, setItems] = useState<ProductListItem[]>([]);
   const [total, setTotal] = useState(0);
   const [currency, setCurrency] = useState<string | null>('SAR');
@@ -42,7 +50,6 @@ export default function Browse() {
   const category = params.get('category') ?? '';
   const brand = params.get('brand') ?? '';
   const attributeValues = params.getAll('attribute');
-  const city = params.get('city') ?? '';
   const store = params.get('store') ?? '';
   const stateFilter = params.get('state') ?? '';
   const sortParam = params.get('sort');
@@ -156,24 +163,32 @@ export default function Browse() {
   }, [q, category, brand, attributeValues.join('|'), city, store, sort, stateFilter, colorValues.join('|'), sizeValues.join('|'), minMajor, maxMajor, currency, page, retryCount]);
 
   function update(key: string, value: string) {
-    const next = new URLSearchParams(params);
+    const next = new URLSearchParams(catalogParams);
     if (value) next.set(key, value);
     else next.delete(key);
     if (key === 'min') next.delete('priceMin');
     if (key === 'max') next.delete('priceMax');
-    if (key === 'city') next.delete('store');
+    if (key === 'city') {
+      setCity(value);
+      next.delete('store');
+    }
     if (key !== 'page') next.delete('page');
     setParams(next, { replace: true });
   }
 
   function toggleFilter(key: string, value: string, checked: boolean) {
-    const next = new URLSearchParams(params);
+    const next = new URLSearchParams(catalogParams);
     const values = next.getAll(key).filter((item) => item !== value);
     next.delete(key);
     for (const item of values) next.append(key, item);
     if (checked) next.append(key, value);
     next.delete('page');
     setParams(next, { replace: true });
+  }
+
+  function clearFilters() {
+    setCity('');
+    setParams(new URLSearchParams(), { replace: true });
   }
 
   const unitLabel = currencyLabel(currency);
@@ -225,14 +240,14 @@ export default function Browse() {
           {label}<span aria-hidden="true"> ×</span><span className="sr-only"> إزالة</span>
         </button>
       ))}
-      <button className="text-button" type="button" onClick={() => setParams(new URLSearchParams(), { replace: true })}>
+      <button className="text-button" type="button" onClick={clearFilters}>
         إزالة الفلاتر
       </button>
     </div>
   ) : null;
 
   return (
-    <section className="browse-page">
+    <section className="browse-page" data-catalog-scroll-ready={loading ? undefined : ''}>
       <nav className="breadcrumbs" aria-label="مسار التنقل">
         <Link to="/">الرئيسية</Link><span aria-hidden="true">/</span><Link to="/products">المنتجات</Link>
         {selectedCategory && <><span aria-hidden="true">/</span><span>{selectedCategory.name}</span></>}
@@ -257,11 +272,12 @@ export default function Browse() {
         value={filterState}
         totalResults={!loading && !error ? total : undefined}
         onApply={(next) => {
+          setCity(next.city);
           const filters = new URLSearchParams(serializeFilterQuery(next));
           if (sort !== 'newest') filters.set('sort', sort);
           setParams(filters, { replace: true });
         }}
-        onReset={() => setParams(new URLSearchParams(), { replace: true })}
+        onReset={clearFilters}
         activeChips={activeChipsNode}
       />
 
@@ -281,7 +297,7 @@ export default function Browse() {
         </div>
       )}
 
-      {loading && (
+      {loading && items.length === 0 && (
         <div className="product-skeleton-grid browse-skeletons" role="status" aria-label="جارٍ تحميل المنتجات">
           {Array.from({ length: 10 }, (_, index) => <span key={index} />)}
         </div>
@@ -292,17 +308,17 @@ export default function Browse() {
           <strong>لا توجد نتائج مطابقة</strong>
           <p>جرّب تغيير كلمات البحث أو نطاق السعر أو إزالة بعض الفلاتر لعرض منتجات أخرى.</p>
           {activeFilters.length > 0 && (
-            <button className="button button-outline" type="button" onClick={() => setParams(new URLSearchParams(), { replace: true })}>
+            <button className="button button-outline" type="button" onClick={clearFilters}>
               إزالة الفلاتر
             </button>
           )}
         </div>
       )}
 
-      {!loading && !error && items.length > 0 && (
-        <div className="product-grid">
+      {!error && items.length > 0 && (
+        <div className="product-grid" aria-busy={loading}>
           {items.map((item) => (
-            <ProductCard key={item.slug} item={item} catalogHref={catalogHref} />
+            <ProductCard key={item.slug} item={item} catalogHref={catalogHref} catalogKey={catalogKey} />
           ))}
         </div>
       )}

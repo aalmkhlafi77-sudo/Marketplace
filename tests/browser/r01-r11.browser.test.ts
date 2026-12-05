@@ -86,7 +86,7 @@ async function capture(page: Page, label: string) {
   await page.screenshot({ path: path.join(process.env.RUNNER_TEMP ?? os.tmpdir(), `marketplace-r0111-${page.viewportSize()?.width}-${label}.png`), animations: 'disabled' });
 }
 
-it('shows Spotlight unread and favorites on mobile, filters in RTL and renders content and administration', async () => {
+it('shows Spotlight navigation and favorites on mobile, preserves unread messages, filters in RTL and renders content and administration', async () => {
   const guest = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const buyer = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const seller = await browser.newPage({ viewport: { width: 768, height: 1024 } });
@@ -138,12 +138,14 @@ it('shows Spotlight unread and favorites on mobile, filters in RTL and renders c
   await buyer.bringToFront();
   await buyer.goto(`${baseUrl}/stores`);
   const nav = buyer.getByRole('navigation', { name: 'شريط التنقل السفلي' });
-  await expect(nav.getByRole('link', { name: /الرسائل.*غير مقروءة/ })).toBeVisible();
-  await expect(nav.getByRole('link', { name: 'المتاجر' })).toHaveAttribute('aria-current', 'page');
+  // R19 removes stores/messages from this bar only; their routes and unread state remain.
+  await expect(nav.getByRole('link', { name: 'المنتجات' })).toHaveAttribute('href', '/products');
+  await expect(nav.getByRole('link', { name: /الرسائل/ })).toHaveCount(0);
+  await expect.poll(async () => (await harness.app.inject({ method: 'GET', url: '/api/messages/unread-count', headers: { cookie: buyerCookie } })).json().count).toBe(1);
   const incoming = await harness.app.inject({ method: 'POST', url: `/api/messages/threads/${threadId}/messages`, headers: { cookie: sellerCookie, 'idempotency-key': 'r0111-browser-message-2' }, payload: { body: 'رسالة لاحقة أثناء التصفح' } });
   expect(incoming.statusCode, incoming.body).toBe(201);
-  await expect(nav.getByRole('link', { name: /الرسائل/ })).toHaveAccessibleName('الرسائل، 2 غير مقروءة', { timeout: 20000 });
-  await capture(buyer, 'spotlight-unread');
+  await expect.poll(async () => (await harness.app.inject({ method: 'GET', url: '/api/messages/unread-count', headers: { cookie: buyerCookie } })).json().count).toBe(2);
+  await capture(buyer, 'spotlight-navigation');
   await buyer.goto(`${baseUrl}/messages?thread=${threadId}`);
   await expect(buyer.getByText('رسالة معاينة جديدة').last()).toBeVisible();
   await expect(nav).toHaveCount(0);

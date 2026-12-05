@@ -1,3 +1,4 @@
+import { ContactLink } from './ContactDialog';
 import { FormEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { api } from '../api';
@@ -452,7 +453,7 @@ export default function SiteHeader({
           </Link>
 
           {/* Compact Single-Row Navigation */}
-          <nav id="primary-navigation" className="site-navigation-inline" aria-label="التنقل الرئيسي">
+          <nav id="primary-navigation" className="site-navigation-inline" aria-label="التنقل الرئيسي"><ContactLink onOpen={closeMenus} />
             <Link to="/" className={location.pathname === '/' ? 'is-current' : undefined} aria-current={location.pathname === '/' ? 'page' : undefined} onClick={closeMenus}>الرئيسية</Link>
             {navigation.showProducts && (
               <Link to="/products" className={location.pathname.startsWith('/products') ? 'is-current' : undefined} aria-current={location.pathname.startsWith('/products') ? 'page' : undefined} onClick={closeMenus}>المنتجات</Link>
@@ -772,7 +773,7 @@ export default function SiteHeader({
         {menuOpen && (
           <div className="mobile-dropdown-drawer">
             <div className="site-container">
-              <nav className="mobile-drawer-nav" aria-label="التنقل عبر الجوال">
+              <nav className="mobile-drawer-nav" aria-label="التنقل عبر الجوال"><ContactLink className="mobile-drawer-link" onOpen={closeMenus} />
                 <form className="mobile-drawer-search" role="search" onSubmit={search}>
                   <input
                     type="search"

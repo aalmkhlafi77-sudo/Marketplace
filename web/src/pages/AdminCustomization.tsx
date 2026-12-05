@@ -1,3 +1,5 @@
+import type { PlatformContactChannel } from '../../../src/modules/customization/platform-contact';
+import { DEFAULT_FILTER_BUTTON, type FilterButtonConfig } from '../../../src/modules/customization/filter-button';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router';
@@ -61,8 +63,9 @@ interface Document {
   brandIdentity: { businessName: string; logoPath: string | null; iconPath: string | null; headerBackground: string; headerScrolledBackground: string; headerOpacity: number; headerScrolledOpacity: number; headerForeground: 'light' | 'dark'; headerScrolledForeground: 'light' | 'dark'; headerPosition: 'static' | 'sticky' | 'fixed'; headerAppearance: 'solid' | 'transparent' | 'glass'; headerBlur: number; logoHeight: number; headerZIndex: '10' | '20' | '30' | '50' | '100'; footerBackground: string; footerForeground: 'light' | 'dark' };
   navigation: { showProducts: boolean; showStores: boolean; showCategories: boolean; megaMenu: boolean; rootLimit: number };
   footer: { tagline: string; links: Array<{ label: string; path: string }> };
-  contact: { whatsappTemplate: string };
+  contact: { whatsappTemplate: string; channels?: PlatformContactChannel[] };
   bottomNav: BottomNavConfig;
+  filterButton?: FilterButtonConfig;
   socialLinks: SocialLinkItem[];
   aboutPage: AboutPageConfig;
   homePage?: HomePageConfig;
@@ -100,6 +103,7 @@ function normalizeAdminDocument(doc: Partial<Document> | null | undefined): Docu
     footer: { ...fallback.footer, ...(doc.footer ?? {}) },
     contact: { ...fallback.contact, ...(doc.contact ?? {}) },
     bottomNav: { ...DEFAULT_BOTTOM_NAV_CONFIG, ...(doc.bottomNav ?? {}) },
+    filterButton: { ...DEFAULT_FILTER_BUTTON, ...doc.filterButton },
     socialLinks: Array.isArray(doc.socialLinks) ? doc.socialLinks : [],
     aboutPage: { ...DEFAULT_ABOUT_PAGE_CONFIG, ...(doc.aboutPage ?? {}) },
     sections: Array.isArray(doc.sections) ? doc.sections : [],
@@ -720,7 +724,19 @@ export default function AdminCustomization() {
                 </div>
               </section>;
             })()}
+            <fieldset className="customization-category-options"><legend>تواصل معنا — بيانات المنصة</legend><p className="muted">تظهر البيانات المفعّلة فقط في نافذة التواصل. أدخل البيانات المعتمدة للمنصة.</p>
+            {(['phone', 'whatsapp', 'email'] as const).map(type => {
+              const label = { phone: 'رقم الاتصال المباشر', whatsapp: 'رقم واتساب', email: 'البريد الإلكتروني' }[type];
+              const channel = document.contact.channels?.find(item => item.type === type) ?? { type, value: '', enabled: false };
+              const patch = (changes: Partial<PlatformContactChannel>) => setDocument(current => ({ ...current, contact: { ...current.contact, channels: [...(current.contact.channels ?? []).filter(item => item.type !== type), { ...channel, ...changes }] } }));
+              return <div key={type}><label className="form-field"><span>{label}</span><input dir="ltr" type={type === 'email' ? 'email' : 'tel'} maxLength={200} value={channel.value} onChange={event => patch({ value: event.target.value })} /></label><label><input type="checkbox" checked={channel.enabled} onChange={event => patch({ enabled: event.target.checked })} />إظهار {label}</label></div>;
+            })}</fieldset>
             <h2 className="customization-subheading">رسالة واتساب للاستفسار</h2>
+            <fieldset className="customization-category-options"><legend>أزرار التصفية والزجاج السائل</legend>
+              {([['textColor', 'لون نص التصفية'], ['iconColor', 'لون أيقونة التصفية'], ['glowColor', 'لون توهج التصفية']] as const).map(([key, label]) => <label className="form-field" key={key}><span>{label}</span><input type="color" aria-label={label} value={(document.filterButton ?? DEFAULT_FILTER_BUTTON)[key]} onChange={event => setDocument(current => ({ ...current, filterButton: { ...DEFAULT_FILTER_BUTTON, ...current.filterButton, [key]: event.target.value } }))} /></label>)}
+              <label className="form-field"><span>عتامة الزجاج % (الأقل أكثر شفافية)</span><input aria-label="عتامة زجاج التصفية" type="number" min="0" max="75" value={(document.filterButton ?? DEFAULT_FILTER_BUTTON).glassOpacity} onChange={event => setDocument(current => ({ ...current, filterButton: { ...DEFAULT_FILTER_BUTTON, ...current.filterButton, glassOpacity: Number(event.target.value) } }))} /></label>
+              <label><input type="checkbox" checked={(document.filterButton ?? DEFAULT_FILTER_BUTTON).effectsEnabled} onChange={event => setDocument(current => ({ ...current, filterButton: { ...DEFAULT_FILTER_BUTTON, ...current.filterButton, effectsEnabled: event.target.checked } }))} />تفعيل حركة وتوهج التصفية</label>
+            </fieldset>
             <label className="form-field"><span>قالب الرسالة الموحد</span><textarea dir="auto" maxLength={500} value={document.contact.whatsappTemplate} onChange={(event) => setDocument((current) => ({ ...current, contact: { ...current.contact, whatsappTemplate: event.target.value } }))} /></label>
             <p className="muted small">الحقول المسموح بها: {'{{productTitle}}'}, {'{{storeName}}'}, {'{{variant}}'}, {'{{note}}'}, {'{{productUrl}}'}. لا يتم إرسال الرسالة من المنصة؛ يفتح الرابط تطبيق واتساب للمستخدم.</p>
             <section id="customization-filters" className="customization-filter-note" aria-labelledby="customization-filters-title"><h2 id="customization-filters-title">الفلاتر والسمات</h2><p className="muted">تأتي خيارات فلاتر المتجر من السمات المفعلة في الكتالوج، حتى لا ينشر هذا المحرر خيارات لا تتوفر على المنتجات. إدارة تعريفات السمات وإسنادها للتصنيفات منفصلة عن تخصيص المظهر.</p><Link className="button button-outline button-compact" to="/admin/attributes" target="_blank" rel="noreferrer">فتح إدارة السمات في تبويب جديد</Link></section>

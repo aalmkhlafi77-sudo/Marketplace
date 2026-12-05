@@ -1,7 +1,16 @@
+import { platformContactSchema } from './platform-contact.js';
 import { z } from 'zod';
+import { DEFAULT_FILTER_BUTTON } from './filter-button.js';
 import { DEFAULT_HOME_PAGE } from './home-page.js';
 
 const color = z.string().regex(/^#[0-9a-fA-F]{6}$/);
+const filterButtonSchema = z.object({
+  textColor: color.default(DEFAULT_FILTER_BUTTON.textColor),
+  iconColor: color.default(DEFAULT_FILTER_BUTTON.iconColor),
+  glowColor: color.default(DEFAULT_FILTER_BUTTON.glowColor),
+  glassOpacity: z.number().int().min(0).max(75).default(DEFAULT_FILTER_BUTTON.glassOpacity),
+  effectsEnabled: z.boolean().default(true),
+}).strict().default(DEFAULT_FILTER_BUTTON);
 const tokenSchema = z.object({
   brand: color,
   brandDark: color,
@@ -28,6 +37,7 @@ const footerSchema = z.object({
 }).default({ tagline: 'اكتشف منتجات المتاجر وتواصل معها مباشرة.', links: [] });
 const contactTemplateDefault = 'مرحباً، أستفسر عن {{productTitle}} في متجر {{storeName}}. {{variant}} {{note}} {{productUrl}}';
 const contactSchema = z.object({
+  channels: platformContactSchema,
   whatsappTemplate: z.string().trim().min(1).max(500).refine((value) => {
     const allowed = new Set(['productTitle', 'storeName', 'variant', 'note', 'productUrl']);
     const tokenPattern = /\{\{([^{}]+)\}\}/g;
@@ -35,7 +45,7 @@ const contactSchema = z.object({
     const remainder = value.replace(tokenPattern, '');
     return tokens.every((token) => allowed.has(token[1] ?? '')) && !remainder.includes('{{') && !remainder.includes('}}');
   }, 'template contains an unsupported placeholder').default(contactTemplateDefault),
-}).default({ whatsappTemplate: contactTemplateDefault });
+}).default({ whatsappTemplate: contactTemplateDefault, channels: [] });
 
 const managedMediaPath = z.string().trim().max(300).refine(
   (value) => value.startsWith('/uploads/storefront/') && !value.includes('..') && !value.includes('\\'),
@@ -280,6 +290,7 @@ export const customizationDocumentSchema = z.object({
   footer: footerSchema,
   contact: contactSchema,
   bottomNav: bottomNavSchema,
+  filterButton: filterButtonSchema,
   socialLinks: z.array(socialLinkItemSchema).max(15).default([]),
   aboutPage: aboutPageSchema,
   homePage: homePageSchema,
@@ -323,7 +334,8 @@ export const DEFAULT_CUSTOMIZATION: CustomizationDocument = {
   brandIdentity: { businessName: 'Marketplace', logoPath: null, iconPath: null, headerBackground: '#ffffff', headerScrolledBackground: '#ffffff', headerOpacity: 100, headerScrolledOpacity: 100, headerForeground: 'dark', headerScrolledForeground: 'dark', headerPosition: 'static', headerAppearance: 'solid', headerBlur: 12, logoHeight: 48, headerZIndex: '30', footerBackground: '#183f33', footerForeground: 'light' },
   navigation: { showProducts: true, showStores: true, showCategories: true, megaMenu: true, rootLimit: 8 },
   footer: { tagline: 'اكتشف منتجات المتاجر وتواصل معها مباشرة.', links: [] },
-  contact: { whatsappTemplate: contactTemplateDefault },
+  contact: { whatsappTemplate: contactTemplateDefault, channels: [] },
+  filterButton: DEFAULT_FILTER_BUTTON,
   bottomNav: {
     enabled: true,
     showLabels: true,

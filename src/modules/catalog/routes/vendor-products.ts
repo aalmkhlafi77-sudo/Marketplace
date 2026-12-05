@@ -8,6 +8,7 @@ import { asc, desc, eq, and, inArray, or, count, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import {
   productImages,
+  idempotencyKeys,
   orderItems,
   reservations,
   products,
@@ -17,6 +18,8 @@ import {
   variantAttributeValues,
 } from '../../../db/schema.mysql.js';
 import { badRequest, conflict, notFound } from '../../../shared/errors.js';
+import { stableHash } from '../../../server/idempotency.js';
+import { saveProductImageBuffer } from './admin-products.js';
 import { parse } from '../../../shared/validate.js';
 import { auditIp, writeAudit } from '../../../server/audit.js';
 import { requireRole } from '../../../server/auth.js';
@@ -219,7 +222,30 @@ export function registerVendorProductRoutes(app: FastifyInstance): void {
     const profile = await getProfile(app.db);
     if (!profile) throw conflict('PROFILE_NOT_FOUNDED', 'founding profile missing');
 
-    const input = parse(productInput, { ...parse(createSchema, req.body), storeId: store.id, editorialStatus: 'draft' });
+    const quick = req.isMultipart();
+    const media: Array<{ mime: string; buffer: Buffer }> = [];
+    let body: unknown = req.body;
+    let requestKey = '';
+    if (quick) {
+      requestKey = parse(z.string().uuid(), req.headers['idempotency-key']);
+      let productField: string | undefined;
+      for await (const part of req.parts({ limits: { fileSize: MAX_IMAGE_BYTES, files: MAX_IMAGES_PER_PRODUCT, fields: 1, fieldSize: 100_000 } })) {
+        if (part.type === 'file') {
+          if (part.fieldname !== 'images') throw badRequest('INVALID_UPLOAD', 'unexpected image field');
+          const buffer = await part.toBuffer();
+          if (part.file.truncated || !imageSignatureOk(part.mimetype, buffer) || !ALLOWED_IMAGE_TYPES[part.mimetype]) throw badRequest('INVALID_IMAGE', 'اختر صورة PNG أو JPEG أو WebP صالحة ضمن الحجم المسموح.');
+          media.push({ mime: part.mimetype, buffer });
+        } else if (part.fieldname === 'product' && !part.valueTruncated && productField === undefined) productField = String(part.value);
+        else throw badRequest('INVALID_UPLOAD', 'unexpected product field');
+      }
+      try { body = JSON.parse(productField ?? ''); } catch { throw badRequest('INVALID_PRODUCT', 'product JSON is required'); }
+      if (!media.length) throw badRequest('IMAGE_REQUIRED', 'أضف الصورة الرئيسية قبل الحفظ.');
+    }
+    const input = parse(productInput, { ...parse(createSchema, body), storeId: store.id, editorialStatus: 'draft' });
+    if (quick && (input.productType !== 'simple' || !input.categoryId || !input.shortDescription.trim())) throw badRequest('QUICK_PRODUCT_REQUIRED', 'أكمل التصنيف والوصف المختصر للمنتج البسيط.');
+    const requestHash = stableHash({ input, media: media.map(image => ({ mime: image.mime, hash: createHash('sha256').update(image.buffer).digest('hex') })) });
+    const scope = 'quick-product:' + auth.user.id;
+    const uploadedPaths: string[] = [];
     assertAvailabilityState(profile, input.availabilityState as AvailabilityState);
     await assertReferences(app, { storeId: store.id, categoryId: input.categoryId, brandId: input.brandId, unitId: input.unitId });
     await validateAttributes(app, input.attributeValues);
@@ -231,6 +257,19 @@ export function registerVendorProductRoutes(app: FastifyInstance): void {
 
     try {
       const result = await app.db.transaction(async (tx) => {
+        if (quick) {
+          // The existing quota lock also serializes idempotency checks and creation.
+          const [currentStore] = await tx.select().from(stores).where(eq(stores.id, store.id)).for('update');
+          if (!currentStore || !['approved', 'selling_enabled'].includes(currentStore.status)) throw conflict('STORE_NOT_APPROVED', 'إضافة المنتج السريع متاحة للمتجر المعتمد فقط.');
+          const [previous] = await tx.select().from(idempotencyKeys).where(and(eq(idempotencyKeys.scope, scope), eq(idempotencyKeys.key, requestKey)));
+          if (previous) {
+            if (previous.requestHash !== requestHash) throw conflict('IDEMPOTENCY_KEY_REUSED', 'سبق استخدام مفتاح الحفظ لبيانات مختلفة.');
+            const stored = previous.responseBody as { productId: string };
+            const [product] = await tx.select().from(products).where(and(eq(products.id, stored.productId), eq(products.storeId, store.id)));
+            if (!product) throw conflict('PRODUCT_REMOVED', 'حُفظ هذا الطلب سابقاً ثم حُذف المنتج. ابدأ منتجاً جديداً.');
+            return { product, variants: await tx.select().from(variants).where(eq(variants.productId, product.id)) };
+          }
+        }
         await assertCanCreateProductTx(tx, store.id);
         await assertCityAssignment(tx, input.cityId);
         const [product] = await insertAndFetch(tx, products, productValues(input, slug));
@@ -250,15 +289,14 @@ export function registerVendorProductRoutes(app: FastifyInstance): void {
         if (productAttributeRows.length) await tx.insert(productAttributeValues).values(productAttributeRows);
         const variantValues = variantRows.flatMap((variant, index) => input.variants[index]!.attributeValues.map((value) => ({ variantId: variant.id, ...value })));
         if (variantValues.length) await tx.insert(variantAttributeValues).values(variantValues);
+        for (const [position, image] of media.entries()) {
+          const uploaded = await saveProductImageBuffer(image.mime, image.buffer);
+          uploadedPaths.push(uploaded.path);
+          await tx.insert(productImages).values({ ...uploaded, productId: product.id, position, variantId: null });
+        }
+        if (quick) await tx.insert(idempotencyKeys).values({ scope, key: requestKey, requestHash, responseStatus: 201, responseBody: { productId: product.id }, expiresAt: new Date(Date.now() + 3650 * 86400000) });
+        await writeAudit(tx, { actorUserId: auth.user.id, action: 'product.created', entity: 'product', entityId: product.id, details: { slug: product.slug, variants: variantRows.length, quick }, ip: auditIp(req) });
         return { product, variants: variantRows };
-      });
-      await writeAudit(app.db, {
-        actorUserId: auth.user.id,
-        action: 'product.created',
-        entity: 'product',
-        entityId: result.product.id,
-        details: { slug: result.product.slug, variants: result.variants.length },
-        ip: auditIp(req),
       });
       reply.code(201);
       return {
@@ -266,6 +304,8 @@ export function registerVendorProductRoutes(app: FastifyInstance): void {
         variants: result.variants.map(serializeVariant),
       };
     } catch (err) {
+      // Transaction rolled back: no incomplete product or detached uploaded image remains.
+      for (const relativePath of uploadedPaths) await fs.rm(resolveUploadPath(relativePath), { force: true });
       if (isUniqueViolation(err)) {
         throw conflict('SLUG_TAKEN', 'product slug already taken');
       }

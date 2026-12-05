@@ -1,3 +1,4 @@
+import { ContactLink } from './ContactDialog';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { api } from '../api';
@@ -88,6 +89,7 @@ export default function SiteFooter() {
 
         <nav aria-label="روابط السوق">
           <h2>السوق</h2>
+          <ContactLink />
           <Link to="/products">كل المنتجات</Link>
           <Link to="/stores">المتاجر</Link>
           <Link to="/plans">باقات البائعين</Link>

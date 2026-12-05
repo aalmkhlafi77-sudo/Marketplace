@@ -14,6 +14,7 @@ import UnifiedCatalogFilters from '../components/UnifiedCatalogFilters';
 import { categoryBrowseHref, productSearchHref } from '../lib/navigation';
 import { isSectionActive } from '../lib/customization';
 import { useCustomization, type CustomizationSection } from '../contexts/CustomizationContext';
+import { useCatalogCity } from '../contexts/CatalogCity';
 
 interface Profile {
   commerceMode: string;
@@ -64,21 +65,25 @@ interface PartnerStore {
   city: { name: string; slug: string } | null;
 }
 
-function loadHomeData() {
+function loadHomeData(city: string) {
+  const params = new URLSearchParams({ limit: '10', offset: '0' });
+  if (city) params.set('city', city);
   return Promise.all([
     api<{ founded: boolean; profile?: Profile }>('GET', '/api/profile'),
     api<{ categories: Category[] }>('GET', '/api/categories'),
-    api<HomeCatalogPage>('GET', '/api/products?limit=10&offset=0'),
+    api<HomeCatalogPage>('GET', `/api/products?${params}`),
   ]);
 }
 
 export default function Home() {
   const navigate = useNavigate();
+  const { city } = useCatalogCity();
   const [founded, setFounded] = useState<boolean | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<ProductListItem[]>([]);
-  const [initialCatalogPage, setInitialCatalogPage] = useState<HomeCatalogPage | null>(null);
+  const [catalog, setCatalog] = useState<{ city: string; page: HomeCatalogPage } | null>(null);
+  const initialCatalogPage = catalog?.city === city ? catalog.page : null;
   const [partnerStores, setPartnerStores] = useState<PartnerStore[]>([]);
   const { customization, previewMode } = useCustomization();
   const homePage = customization?.homePage ?? DEFAULT_HOME_PAGE;
@@ -88,7 +93,7 @@ export default function Home() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [reload, setReload] = useState(0);
-  const initialRequest = useRef<{ key: number; work: ReturnType<typeof loadHomeData> } | null>(null);
+  const initialRequest = useRef<{ city: string; reload: number; work: ReturnType<typeof loadHomeData> } | null>(null);
   const [clock, setClock] = useState(() => Date.now());
   const [failedCategoryImages, setFailedCategoryImages] = useState<Record<string, boolean>>({});
 
@@ -99,8 +104,10 @@ export default function Home() {
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
-    if (initialRequest.current?.key !== reload) initialRequest.current = { key: reload, work: loadHomeData() };
+    if (initialRequest.current?.reload !== reload) setLoading(true);
+    if (initialRequest.current?.reload !== reload || initialRequest.current.city !== city) {
+      initialRequest.current = { city, reload, work: loadHomeData(city) };
+    }
     initialRequest.current.work
       .then(([profileResult, categoryResult, productResult]) => {
         if (!active) return;
@@ -108,7 +115,7 @@ export default function Home() {
         setProfile(profileResult.profile ?? null);
         setCategories(categoryResult.categories);
         setProducts(productResult.items);
-        setInitialCatalogPage(productResult);
+        setCatalog({ city, page: productResult });
         setError(null);
       })
       .catch(() => active && setError('تعذر تحميل السوق الآن. تحقق من اتصالك ثم حاول مرة أخرى.'))
@@ -116,7 +123,7 @@ export default function Home() {
     return () => {
       active = false;
     };
-  }, [reload]);
+  }, [city, reload]);
 
   useEffect(() => {
     if (!homePage.showPartnerStores) return;
@@ -144,6 +151,7 @@ export default function Home() {
         if (section.categoryId && !categorySlug) return { id: section.id, items: [] as ProductListItem[], failed: false };
         const params = new URLSearchParams({ limit: String(section.limit ?? 10), offset: '0' });
         if (categorySlug) params.set('category', categorySlug);
+        if (city) params.set('city', city);
         try {
           const key = params.toString();
           const result = !categorySlug && (section.limit ?? 10) === 10 ? initialCatalogPage : await (requests.get(key) ?? (() => { const request = api<{ items: ProductListItem[] }>('GET', `/api/products?${key}`); requests.set(key, request); return request; })());
@@ -160,7 +168,7 @@ export default function Home() {
     return () => {
       active = false;
     };
-  }, [customization, categories, initialCatalogPage, reload]);
+  }, [customization, categories, city, initialCatalogPage, reload]);
 
   if (founded === false) return <Navigate to="/setup" replace />;
 
@@ -720,7 +728,7 @@ export default function Home() {
           })}
 
           {homePage.showCategoryDirectory && categories.some(category => category.parentId !== null) && <div className="custom-home-block-content custom-home-block-wide"><CategoryHierarchyStrip categories={categories} /></div>}
-          <HomeProductGallery config={homePage.gallery} initialPage={initialCatalogPage} initialReady={!loading} />
+          <HomeProductGallery config={homePage.gallery} city={city} initialPage={initialCatalogPage} initialReady={!loading && Boolean(initialCatalogPage || error)} />
         </div>
       ) : (
         <div className="site-container home-content home-fallback-content">
@@ -783,7 +791,7 @@ export default function Home() {
             <Link className="button button-light" to="/products">تصفح المنتجات</Link>
           </section>
           {homePage.showCategoryDirectory && <CategoryHierarchyStrip categories={categories} />}
-          <HomeProductGallery config={homePage.gallery} initialPage={initialCatalogPage} initialReady={!loading} />
+          <HomeProductGallery config={homePage.gallery} city={city} initialPage={initialCatalogPage} initialReady={!loading && Boolean(initialCatalogPage || error)} />
         </div>
       ); })()}
     </div>

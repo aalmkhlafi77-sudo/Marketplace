@@ -212,7 +212,7 @@ export default function ProductPage({ user = null }: { user?: User | null }) {
     <section className="product-detail pdp-container ui-studio-storefront">
       <nav className="breadcrumbs" aria-label="مسار التنقل">
         <Link to="/">الرئيسية</Link><span aria-hidden="true">/</span>
-        <Link to={catalogHref}>المنتجات</Link>
+        <Link to={catalogHref} state={state?.catalogKey ? { restoreCatalogKey: state.catalogKey } : undefined}>المنتجات</Link>
         {product.category && (
           <>
             <span aria-hidden="true">/</span>

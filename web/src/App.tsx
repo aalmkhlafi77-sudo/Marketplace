@@ -1,4 +1,6 @@
 import ContactDialog from './components/ContactDialog';
+import RouteScroll from './components/RouteScroll';
+import { CatalogCityProvider } from './contexts/CatalogCity';
 import QuickProductButton from './components/QuickProductButton';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router';
@@ -230,6 +232,7 @@ function AppLayout({
   const storefrontReady = Boolean(customization) && !customizationLoading;
   return (
     <div className={`app-frame${isAdminArea ? ' is-admin-area' : isDesignArea ? ' ui-studio-storefront' : ''}`} style={cssVariables}>
+      <RouteScroll />
       <a className="skip-link" href="#main-content">تجاوز إلى المحتوى</a>
       {!isAdminArea && storefrontReady && <SiteHeader user={user} authLoading={loading} onLogout={() => setUser(null)} />}
       {isAdminArea
@@ -248,7 +251,7 @@ function AppLayout({
 }
 
 export default function App() {
-  return <AppContent />;
+  return <CatalogCityProvider><AppContent /></CatalogCityProvider>;
 }
 
 export { RequestError };

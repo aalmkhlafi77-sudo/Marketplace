@@ -47,8 +47,8 @@ export function PriceRange({ item }: { item: ProductListItem }) {
   );
 }
 
-export default function ProductCard({ item, catalogHref }: { item: ProductListItem; catalogHref?: string }) {
-  const detailState = catalogHref ? { catalogHref } : undefined;
+export default function ProductCard({ item, catalogHref, catalogKey }: { item: ProductListItem; catalogHref?: string; catalogKey?: string }) {
+  const detailState = catalogHref ? { catalogHref, catalogKey } : undefined;
   const [selectedColor, setSelectedColor] = useState('');
   const [wishBusy, setWishBusy] = useState(false);
   const { has, toggle } = useWishlist();
@@ -169,7 +169,7 @@ export default function ProductCard({ item, catalogHref }: { item: ProductListIt
             <span className={`product-availability-text tone-${availability.tone}`}>{availability.label}</span>
           </div>
           <div className="product-card-actions">
-            <Link className="button button-outline product-detail-button" to={`/products/${item.slug}`}>
+            <Link className="button button-outline product-detail-button" to={`/products/${item.slug}`} state={detailState}>
               <span>التفاصيل</span>
             </Link>
             <InquiryAction

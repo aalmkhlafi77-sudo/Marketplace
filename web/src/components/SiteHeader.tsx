@@ -62,6 +62,56 @@ function rgba(hex: string, opacityPercent: number): string {
   return `rgba(${Number.parseInt(value.slice(0, 2), 16)}, ${Number.parseInt(value.slice(2, 4), 16)}, ${Number.parseInt(value.slice(4, 6), 16)}, ${Math.max(0, Math.min(100, opacityPercent)) / 100})`;
 }
 
+function MobileDrawerIcon({ kind }: { kind: 'home' | 'products' | 'stores' | 'categories' | 'login' | 'vendor' }) {
+  if (kind === 'home') {
+    return (
+      <svg className="mobile-drawer-link-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1z" />
+      </svg>
+    );
+  }
+  if (kind === 'products') {
+    return (
+      <svg className="mobile-drawer-link-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+        <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+        <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+        <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+      </svg>
+    );
+  }
+  if (kind === 'stores') {
+    return (
+      <svg className="mobile-drawer-link-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M3.5 9.5L5.2 4h13.6l1.7 5.5A3 3 0 0 1 17.5 13a3 3 0 0 1-2.8-2 3 3 0 0 1-5.4 0 3 3 0 0 1-5.8-1.5Z" />
+        <path d="M5 13v7h14v-7" />
+      </svg>
+    );
+  }
+  if (kind === 'categories') {
+    return (
+      <svg className="mobile-drawer-link-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M12 3L3 8l9 5 9-5-9-5Z" />
+        <path d="M3 12.5l9 5 9-5" />
+        <path d="M3 17l9 5 9-5" />
+      </svg>
+    );
+  }
+  if (kind === 'login') {
+    return (
+      <svg className="mobile-drawer-link-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <circle cx="12" cy="8.2" r="3.6" />
+        <path d="M4.8 19.6c1.5-3.2 4.1-4.8 7.2-4.8s5.7 1.6 7.2 4.8" />
+      </svg>
+    );
+  }
+  return (
+    <svg className="mobile-drawer-link-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  );
+}
+
 export default function SiteHeader({
   user,
   authLoading,
@@ -75,6 +125,7 @@ export default function SiteHeader({
 }) {
   const navigate = useNavigate();
   const location = useLocation();
+  const currentCategory = location.pathname === '/products' ? new URLSearchParams(location.search).get('category') : null;
   const [categories, setCategories] = useState<Category[]>([]);
   const { customization, previewMode } = useCustomization();
   const navigation = customization?.navigation ?? defaultNavigation;
@@ -124,6 +175,8 @@ export default function SiteHeader({
 
   const roots = categories.filter((category) => category.parentId === null).slice(0, navigation.rootLimit);
 
+
+
   useEffect(() => {
     if (!roots.length) {
       setActiveRootId(null);
@@ -137,6 +190,17 @@ export default function SiteHeader({
       setActiveMobileRootId(roots[0]!.id);
     }
   }, [roots, activeRootId, activeMobileRootId]);
+
+  useEffect(() => {
+    if (!currentCategory) return;
+    let current = categories.find(category => category.slug === currentCategory);
+    const visited = new Set<string>();
+    while (current?.parentId && !visited.has(current.id)) {
+      visited.add(current.id);
+      current = categories.find(category => category.id === current!.parentId);
+    }
+    if (current) setActiveMobileRootId(current.id);
+  }, [currentCategory, categories]);
 
   useEffect(() => {
     const frameWindow = headerRef.current?.ownerDocument.defaultView ?? window;
@@ -286,7 +350,7 @@ export default function SiteHeader({
     backgroundColor: computedBg,
     backdropFilter: useBackdropBlur ? `blur(${identity.headerBlur}px)` : undefined,
     WebkitBackdropFilter: useBackdropBlur ? `blur(${identity.headerBlur}px)` : undefined,
-    zIndex: megaOpen || accountOpen ? Math.max(80, Number(identity.headerZIndex)) : Number(identity.headerZIndex),
+    zIndex: menuOpen || megaOpen || accountOpen ? Math.max(120, Number(identity.headerZIndex)) : Number(identity.headerZIndex),
     position: headerOverHero && identity.headerPosition === 'static'
       ? 'relative'
       : identity.headerPosition === 'static'
@@ -319,7 +383,7 @@ export default function SiteHeader({
       const descendants = getChildren(node.id);
       const next = new Set(visited); next.add(node.id);
       return <div className="mega-deep-branch" key={node.id}>
-        <Link to={categoryBrowseHref(node.slug)} onClick={closeMenus}>{node.name}</Link>
+        <Link to={categoryBrowseHref(node.slug)} className={currentCategory === node.slug ? 'is-current' : undefined} aria-current={currentCategory === node.slug ? 'page' : undefined} onClick={closeMenus}>{node.name}</Link>
         {descendants.length > 0 && <div className="mega-deep-children">{renderDeepCategories(descendants, next)}</div>}
       </div>;
     });
@@ -502,7 +566,7 @@ export default function SiteHeader({
                         {mobileActiveRoot && (
                           <>
                             <div className="mega-mobile-subhead">
-                              <Link to={categoryBrowseHref(mobileActiveRoot.slug)} onClick={closeMenus}>
+                              <Link to={categoryBrowseHref(mobileActiveRoot.slug)} className={currentCategory === mobileActiveRoot.slug ? 'is-current' : undefined} aria-current={currentCategory === mobileActiveRoot.slug ? 'page' : undefined} onClick={closeMenus}>
                                 <strong>{mobileActiveRoot.name}</strong>
                                 <span aria-hidden="true">←</span>
                               </Link>
@@ -513,7 +577,7 @@ export default function SiteHeader({
                                   const grandchildren = getChildren(child.id);
                                   return (
                                     <div key={child.id} className="mega-mobile-sub-group">
-                                      <Link to={categoryBrowseHref(child.slug)} className="mega-mobile-sub-card" onClick={closeMenus}>
+                                      <Link to={categoryBrowseHref(child.slug)} className={`mega-mobile-sub-card${currentCategory === child.slug ? ' is-current' : ''}`} aria-current={currentCategory === child.slug ? 'page' : undefined} onClick={closeMenus}>
                                         <div className="mega-sub-thumb">
                                           {child.imagePath ? (
                                             <img src={mediaSrc(child.imagePath)} alt={child.name} loading="lazy" />
@@ -534,7 +598,7 @@ export default function SiteHeader({
                               </div>
                             ) : (
                               <div className="mega-subgrid-empty">
-                                <Link to={categoryBrowseHref(mobileActiveRoot.slug)} onClick={closeMenus}>
+                                <Link to={categoryBrowseHref(mobileActiveRoot.slug)} className={currentCategory === mobileActiveRoot.slug ? 'is-current' : undefined} aria-current={currentCategory === mobileActiveRoot.slug ? 'page' : undefined} onClick={closeMenus}>
                                   تصفح {mobileActiveRoot.name}
                                 </Link>
                               </div>
@@ -719,12 +783,43 @@ export default function SiteHeader({
                   />
                   <button type="submit" className="button button-compact">بحث</button>
                 </form>
-                <Link to="/" onClick={closeMenus}>الرئيسية</Link>
-                {navigation.showProducts && <Link to="/products" onClick={closeMenus}>المنتجات</Link>}
-                {navigation.showStores && <Link to="/stores" onClick={closeMenus}>المتاجر</Link>}
+                <Link
+                  to="/"
+                  className={`mobile-drawer-link${location.pathname === '/' ? ' is-current' : ''}`}
+                  aria-current={location.pathname === '/' ? 'page' : undefined}
+                  onClick={closeMenus}
+                >
+                  <MobileDrawerIcon kind="home" />
+                  <span className="mobile-drawer-link-text">الرئيسية</span>
+                </Link>
+                {navigation.showProducts && (
+                  <Link
+                    to="/products"
+                    className={`mobile-drawer-link${location.pathname.startsWith('/products') && !new URLSearchParams(location.search).has('category') ? ' is-current' : ''}`}
+                    aria-current={location.pathname.startsWith('/products') && !new URLSearchParams(location.search).has('category') ? 'page' : undefined}
+                    onClick={closeMenus}
+                  >
+                    <MobileDrawerIcon kind="products" />
+                    <span className="mobile-drawer-link-text">المنتجات</span>
+                  </Link>
+                )}
+                {navigation.showStores && (
+                  <Link
+                    to="/stores"
+                    className={`mobile-drawer-link${location.pathname.startsWith('/stores') ? ' is-current' : ''}`}
+                    aria-current={location.pathname.startsWith('/stores') ? 'page' : undefined}
+                    onClick={closeMenus}
+                  >
+                    <MobileDrawerIcon kind="stores" />
+                    <span className="mobile-drawer-link-text">المتاجر</span>
+                  </Link>
+                )}
                 {navigation.showCategories && roots.length > 0 && (
                   <div className="mobile-drawer-categories">
-                    <strong>التصنيفات</strong>
+                    <div className={`mobile-drawer-cat-heading${location.pathname.startsWith('/products') && new URLSearchParams(location.search).has('category') ? ' is-current' : ''}`}>
+                      <MobileDrawerIcon kind="categories" />
+                      <strong>التصنيفات</strong>
+                    </div>
                     <div className="mega-mobile-explorer is-inline">
                       <div className="mega-mobile-roots-col">
                         {roots.map((root) => (
@@ -742,7 +837,7 @@ export default function SiteHeader({
                         {mobileActiveRoot && (
                           <>
                             <div className="mega-mobile-subhead">
-                              <Link to={categoryBrowseHref(mobileActiveRoot.slug)} onClick={closeMenus}>
+                              <Link to={categoryBrowseHref(mobileActiveRoot.slug)} className={currentCategory === mobileActiveRoot.slug ? 'is-current' : undefined} aria-current={currentCategory === mobileActiveRoot.slug ? 'page' : undefined} onClick={closeMenus}>
                                 <strong>الكل في {mobileActiveRoot.name}</strong>
                                 <span aria-hidden="true">←</span>
                               </Link>
@@ -752,7 +847,7 @@ export default function SiteHeader({
                                 const grandchildren = getChildren(child.id);
                                 return (
                                   <div key={child.id} className="mega-mobile-sub-group">
-                                    <Link to={categoryBrowseHref(child.slug)} className="mega-mobile-sub-card" onClick={closeMenus}>
+                                    <Link to={categoryBrowseHref(child.slug)} className={`mega-mobile-sub-card${currentCategory === child.slug ? ' is-current' : ''}`} aria-current={currentCategory === child.slug ? 'page' : undefined} onClick={closeMenus}>
                                       <div className="mega-sub-thumb">
                                         {child.imagePath ? (
                                           <img src={mediaSrc(child.imagePath)} alt={child.name} loading="lazy" />
@@ -777,8 +872,28 @@ export default function SiteHeader({
                     </div>
                   </div>
                 )}
-                {!user && <Link to="/login" onClick={closeMenus}>تسجيل الدخول</Link>}
-                {user?.role !== 'vendor' && <Link to="/register/vendor" onClick={closeMenus}>افتح متجرك</Link>}
+                {!user && (
+                  <Link
+                    to="/login"
+                    className={`mobile-drawer-link${location.pathname === '/login' ? ' is-current' : ''}`}
+                    aria-current={location.pathname === '/login' ? 'page' : undefined}
+                    onClick={closeMenus}
+                  >
+                    <MobileDrawerIcon kind="login" />
+                    <span className="mobile-drawer-link-text">تسجيل الدخول</span>
+                  </Link>
+                )}
+                {user?.role !== 'vendor' && (
+                  <Link
+                    to="/register/vendor"
+                    className={`mobile-drawer-link${location.pathname === '/register/vendor' ? ' is-current' : ''}`}
+                    aria-current={location.pathname === '/register/vendor' ? 'page' : undefined}
+                    onClick={closeMenus}
+                  >
+                    <MobileDrawerIcon kind="vendor" />
+                    <span className="mobile-drawer-link-text">افتح متجرك</span>
+                  </Link>
+                )}
               </nav>
             </div>
           </div>

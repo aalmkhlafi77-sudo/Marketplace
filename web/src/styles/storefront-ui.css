@@ -8032,7 +8032,7 @@ h3:where(.ui-studio-storefront) { text-wrap: balance; }
 
 /* UI-04 reference used a fixed 132px slot; bind the saved column count without enlarging circle artwork. */
 .ui-studio-storefront .cinematic-cat-item { width: calc((var(--cat-viewport-width, 1200px) - (var(--cat-visible-items, var(--cat-items, 5)) - 1) * var(--cat-gap, 20px)) / var(--cat-visible-items, var(--cat-items, 5))); }
-.ui-studio-storefront .cinematic-cat-circle { width: min(100%, 132px); height: auto; aspect-ratio: 1; }
+.ui-studio-storefront .cinematic-cat-circle { width: min(100%, var(--cat-circle-size, 132px)); height: auto; aspect-ratio: 1; }
 .ui-studio-storefront .pdp-stage { height: clamp(320px, 44vw, 560px); min-height: 0; grid-template-rows: minmax(0, 1fr); }
 .ui-studio-storefront .pdp-stage-trigger { min-height: 0; min-width: 0; grid-template-rows: minmax(0, 1fr); }
 .ui-studio-storefront .pdp-stage-media { min-height: 0; min-width: 0; }
@@ -9764,3 +9764,447 @@ body:where(.ui-studio-storefront, .ui04-attribute-editor),
     align-items: stretch;
   }
 }
+
+/* ==========================================================================
+   R12–R18 — Hero Floating Categories, Copy Repositioning, Home Gallery,
+   Mobile Drawer Active Underline & Footer Designer Credit
+   ========================================================================== */
+
+/* R12 + R13: Lead Hero Content Repositioning & Transparent Floating Categories */
+.ui-studio-storefront .custom-home-hero.is-lead-hero.has-hero-floating-categories.custom-home-block {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: stretch;
+  gap: clamp(12px, 2vh, 24px);
+}
+
+.ui-studio-storefront .custom-home-hero.is-lead-hero.has-hero-floating-categories.hero-mode-split.custom-home-block {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: space-between;
+  gap: clamp(14px, 2.2vh, 24px) clamp(20px, 4vw, 56px);
+}
+
+.ui-studio-storefront .custom-home-hero.is-lead-hero.has-hero-floating-categories.hero-mode-split .hero-floating-categories {
+  flex: 1 0 100%;
+  width: 100%;
+}
+
+.ui-studio-storefront .custom-home-hero.is-lead-hero.is-fullscreen.has-hero-floating-categories.has-floating-header.custom-home-block {
+  padding-top: calc(var(--site-header-height, 84px) + clamp(20px, 3.8vh, 46px));
+  padding-bottom: clamp(92px, 11vh, 108px);
+}
+
+.ui-studio-storefront .custom-home-hero.is-lead-hero.has-hero-floating-categories.has-floating-header:not(.is-fullscreen).custom-home-block {
+  padding-top: calc(var(--site-header-height, 76px) + clamp(14px, 2vh, 24px));
+  padding-bottom: clamp(46px, 5.5vh, 58px);
+}
+
+.ui-studio-storefront .custom-home-hero.is-lead-hero.has-hero-floating-categories:not(.has-floating-header):not(.is-fullscreen).custom-home-block {
+  padding-top: clamp(18px, 3vh, 32px);
+  padding-bottom: clamp(46px, 5.5vh, 58px);
+}
+
+.ui-studio-storefront .customization-preview-storefront .custom-home-hero.is-lead-hero.has-hero-floating-categories.has-floating-header.custom-home-block {
+  padding-top: calc(var(--site-header-height, 112px) + 16px);
+  padding-bottom: 50px;
+}
+
+.ui-studio-storefront .custom-home-hero.is-lead-hero.has-hero-floating-categories:is(.hero-mode-background, .hero-mode-carousel) .custom-home-copy {
+  flex: 0 1 auto;
+  align-self: var(--hero-content-align, start);
+  margin-top: clamp(4px, 1.4vh, 18px);
+  margin-bottom: auto;
+  gap: clamp(10px, 1.6vh, 16px);
+}
+
+/* Keep hero media controls out of floating categories row */
+.ui-studio-storefront .custom-home-hero.is-lead-hero.has-hero-floating-categories:is(.hero-mode-background, .hero-mode-carousel) .custom-hero-media-controls {
+  top: calc(var(--site-header-height, 84px) + 14px);
+  bottom: auto;
+  inset-inline-end: clamp(16px, 3vw, 36px);
+  inset-inline-start: auto;
+  transform: none;
+}
+
+.ui-studio-storefront .custom-home-hero.is-lead-hero.has-hero-floating-categories .hero-scroll-cue {
+  bottom: 12px;
+}
+
+/* R12 Floating Categories Wrapper & Transparent Carousel Overlay */
+.ui-studio-storefront .hero-floating-categories {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  margin-top: auto;
+  padding: 0;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.ui-studio-storefront .cinematic-cat-carousel.is-hero-overlay {
+  position: relative;
+  grid-template-columns: minmax(0, 1fr);
+  padding-inline: 48px;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+
+.ui-studio-storefront .cinematic-cat-carousel.is-hero-overlay .cinematic-cat-viewport {
+  padding-block: 6px 4px;
+  overflow: hidden;
+  clip-path: inset(0);
+  background: transparent !important;
+}
+
+.ui-studio-storefront .cinematic-cat-carousel.is-hero-overlay .cinematic-cat-controls {
+  position: absolute;
+  top: 40px;
+  inset-inline: 0;
+  z-index: 4;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.ui-studio-storefront .cinematic-cat-carousel.is-hero-overlay .cinematic-cat-arrow {
+  pointer-events: auto;
+  width: 36px;
+  height: 36px;
+  border-color: rgb(255 255 255 / 32%);
+  background: rgb(11 26 21 / 58%);
+  color: #fff;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 28%);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.ui-studio-storefront .cinematic-cat-carousel.is-hero-overlay .cinematic-cat-arrow:hover {
+  border-color: rgb(255 255 255 / 72%);
+  background: rgb(11 26 21 / 82%);
+  color: #fff;
+}
+
+.ui-studio-storefront .hero-tone-dark .cinematic-cat-carousel.is-hero-overlay .cinematic-cat-arrow {
+  border-color: rgb(16 38 29 / 18%);
+  background: rgb(255 255 255 / 86%);
+  color: var(--ink, #17231d);
+}
+
+.ui-studio-storefront .hero-floating-categories .cinematic-cat-circle {
+  width: min(100%, var(--cat-circle-size, 160px));
+  height: auto;
+  aspect-ratio: 1;
+  border: 1.5px solid rgb(255 255 255 / 56%);
+  box-shadow: 0 10px 26px rgb(0 0 0 / 34%);
+}
+
+.ui-studio-storefront .hero-tone-dark .hero-floating-categories .cinematic-cat-circle {
+  border-color: rgb(16 38 29 / 22%);
+  box-shadow: 0 10px 24px rgb(16 38 29 / 14%);
+}
+
+.ui-studio-storefront .hero-tone-light .hero-floating-categories .cinematic-cat-title {
+  color: #ffffff;
+  font-weight: 800;
+  text-shadow: 0 2px 10px rgb(0 0 0 / 84%), 0 1px 3px rgb(0 0 0 / 92%);
+}
+
+.ui-studio-storefront .hero-tone-dark .hero-floating-categories .cinematic-cat-title {
+  color: var(--ink, #17231d);
+  font-weight: 800;
+  text-shadow: 0 1px 6px rgb(255 255 255 / 72%);
+}
+
+.ui-studio-storefront .category-skeletons.is-hero-overlay {
+  background: transparent;
+}
+
+.ui-studio-storefront .category-skeletons.is-hero-overlay span {
+  border-radius: 50%;
+  background: rgb(255 255 255 / 22%);
+}
+
+/* Fix search icon contrast when scrolled onto a light header background */
+.site-header.ui-studio-storefront.brand-header-dark .glass-search-toggle {
+  border-color: color-mix(in srgb, var(--ink, #17231d) 18%, transparent) !important;
+  background: color-mix(in srgb, var(--ink, #17231d) 5%, transparent) !important;
+}
+
+.site-header.ui-studio-storefront.brand-header-dark .glass-search-toggle svg {
+  stroke: var(--ink, #17231d) !important;
+}
+
+@media (max-width: 900px) {
+  .ui-studio-storefront .custom-home-hero.is-lead-hero.has-hero-floating-categories.hero-mode-split .custom-hero-media {
+    flex: 1 0 100%;
+    width: 100%;
+    height: clamp(190px, 28vh, 260px);
+    min-height: 180px;
+  }
+}
+
+@media (max-width: 768px) {
+  .ui-studio-storefront .custom-home-hero.is-lead-hero.has-hero-floating-categories.custom-home-block {
+    padding-inline: 14px;
+  }
+  .ui-studio-storefront .custom-home-hero.is-lead-hero.is-fullscreen.has-hero-floating-categories.has-floating-header.custom-home-block {
+    padding-top: calc(var(--site-header-height, 74px) + 14px);
+    padding-bottom: 62px;
+  }
+  .ui-studio-storefront .custom-home-hero.is-lead-hero.has-hero-floating-categories.has-floating-header:not(.is-fullscreen).custom-home-block {
+    padding-top: calc(var(--site-header-height, 74px) + 10px);
+    padding-bottom: 16px;
+  }
+  .ui-studio-storefront .custom-home-hero.is-lead-hero.has-hero-floating-categories:not(.is-fullscreen) .hero-scroll-cue {
+    display: none;
+  }
+  .ui-studio-storefront .custom-home-hero.is-lead-hero.has-hero-floating-categories:is(.hero-mode-background, .hero-mode-carousel):has(.custom-hero-media-controls) {
+    padding-bottom: 62px;
+  }
+  .ui-studio-storefront .custom-home-hero.is-lead-hero.has-hero-floating-categories:is(.hero-mode-background, .hero-mode-carousel):has(.custom-hero-media-controls):not(.is-fullscreen) {
+    padding-bottom: 16px;
+  }
+  .ui-studio-storefront .custom-home-hero.is-lead-hero.has-hero-floating-categories:is(.hero-mode-background, .hero-mode-carousel) .custom-hero-media-controls {
+    top: calc(var(--site-header-height, 74px) + 8px);
+    bottom: auto;
+    inset-inline-end: 12px;
+    inset-inline-start: auto;
+    transform: none;
+  }
+  [dir="ltr"] .ui-studio-storefront .custom-home-hero.is-lead-hero.has-hero-floating-categories:is(.hero-mode-background, .hero-mode-carousel) .custom-hero-media-controls {
+    transform: none;
+  }
+  .ui-studio-storefront .custom-home-hero.is-lead-hero.has-hero-floating-categories:is(.hero-mode-background, .hero-mode-carousel):has(.custom-hero-media-controls) .custom-home-copy {
+    margin-top: 48px;
+  }
+
+  .ui-studio-storefront .custom-home-hero.is-lead-hero.has-hero-floating-categories:not(.is-fullscreen) .custom-home-copy p {
+    font-size: .88rem;
+    line-height: 1.5;
+  }
+  .ui-studio-storefront .cinematic-cat-carousel.is-hero-overlay {
+    padding-inline: 38px;
+  }
+  .ui-studio-storefront .cinematic-cat-carousel.is-hero-overlay .cinematic-cat-controls {
+    top: 24px;
+  }
+  .ui-studio-storefront .cinematic-cat-carousel.is-hero-overlay .cinematic-cat-arrow {
+    width: 30px;
+    height: 30px;
+  }
+  .ui-studio-storefront .hero-floating-categories .cinematic-cat-circle {
+    width: min(100%, var(--cat-circle-size, 160px));
+    height: auto;
+  }
+  .ui-studio-storefront .hero-floating-categories .cinematic-cat-title {
+    font-size: .75rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .ui-studio-storefront .cinematic-cat-carousel.is-hero-overlay {
+    padding-inline: 34px;
+  }
+  .ui-studio-storefront .hero-floating-categories .cinematic-cat-circle {
+    width: min(100%, var(--cat-circle-size, 160px));
+    height: auto;
+  }
+  .ui-studio-storefront .cinematic-cat-carousel.is-hero-overlay .cinematic-cat-controls {
+    top: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-studio-storefront .hero-floating-categories .cinematic-cat-link,
+  .ui-studio-storefront .hero-floating-categories .cinematic-cat-circle img {
+    transition: none !important;
+  }
+}
+
+/* R16: Expanded Home Product Gallery Section */
+.ui-studio-storefront .home-product-gallery {
+  padding-top: clamp(12px, 2vw, 24px);
+  padding-bottom: clamp(28px, 4vw, 48px);
+}
+
+.ui-studio-storefront .home-gallery-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.ui-studio-storefront .home-gallery-load-more {
+  min-width: 170px;
+  min-height: 44px;
+}
+
+/* R17: Enhanced Mobile Sidebar Drawer Navigation & Synced Active Underline */
+.ui-studio-storefront .mobile-drawer-nav {
+  display: grid;
+  gap: 4px;
+  padding-block: 4px;
+}
+
+.ui-studio-storefront .mobile-drawer-nav a.mobile-drawer-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 46px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border-bottom: 1px solid color-mix(in srgb, var(--line, #e3e7e1) 58%, transparent);
+  color: var(--ink, #17231d);
+  font-size: .95rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color .18s ease, color .18s ease;
+}
+
+.ui-studio-storefront .mobile-drawer-nav a.mobile-drawer-link:hover {
+  background: color-mix(in srgb, var(--brand, #146c52) 6%, transparent);
+  color: var(--brand-dark, #0f4f3c);
+}
+
+.ui-studio-storefront .mobile-drawer-nav a.mobile-drawer-link::after {
+  content: "";
+  position: absolute;
+  bottom: 1px;
+  inset-inline: 14px;
+  height: 2.5px;
+  border-radius: 999px;
+  background: var(--brand, #146c52);
+  transform: scaleX(0);
+  transform-origin: right center;
+  transition: transform .24s cubic-bezier(.22, 1, .36, 1);
+}
+
+[dir="ltr"] .ui-studio-storefront .mobile-drawer-nav a.mobile-drawer-link::after {
+  transform-origin: left center;
+}
+
+.ui-studio-storefront .mobile-drawer-nav a.mobile-drawer-link.is-current,
+.ui-studio-storefront .mobile-drawer-nav a.mobile-drawer-link[aria-current="page"] {
+  background: color-mix(in srgb, var(--brand, #146c52) 10%, transparent);
+  color: var(--brand-dark, #0f4f3c);
+  font-weight: 800;
+}
+
+.ui-studio-storefront .mobile-drawer-nav a.mobile-drawer-link.is-current::after,
+.ui-studio-storefront .mobile-drawer-nav a.mobile-drawer-link[aria-current="page"]::after {
+  transform: scaleX(1);
+}
+
+.ui-studio-storefront .mobile-drawer-link-icon {
+  width: 19px;
+  height: 19px;
+  flex: 0 0 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: .88;
+}
+
+.ui-studio-storefront .mobile-drawer-categories {
+  margin-block: 4px;
+  padding-block: 10px;
+}
+
+.ui-studio-storefront .mobile-drawer-cat-heading {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 6px 14px;
+  border-radius: 10px;
+  color: var(--ink, #17231d);
+  font-size: .92rem;
+}
+
+.ui-studio-storefront .mobile-drawer-cat-heading.is-current {
+  background: color-mix(in srgb, var(--brand, #146c52) 9%, transparent);
+  color: var(--brand-dark, #0f4f3c);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-studio-storefront .site-navigation-inline a::after,
+  .ui-studio-storefront .mobile-drawer-nav a.mobile-drawer-link,
+  .ui-studio-storefront .mobile-drawer-nav a.mobile-drawer-link::after {
+    transition: none !important;
+  }
+}
+
+/* R18: Designer Credit in Footer Bottom Bar */
+.site-footer.ui-studio-storefront .footer-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 18px;
+  padding-block: 16px 22px;
+}
+
+.site-footer.ui-studio-storefront .footer-designer-credit {
+  display: inline-flex;
+  align-items: center;
+  color: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  opacity: .94;
+  transition: opacity .18s ease, text-decoration-color .18s ease;
+}
+
+.site-footer.ui-studio-storefront .footer-designer-credit:hover {
+  opacity: 1;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+@media (max-width: 640px) {
+  .site-footer.ui-studio-storefront .footer-bottom {
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+    gap: 8px;
+  }
+}
+
+/* Gallery density uses the same ProductCard with scoped responsive columns. */
+.ui-studio-storefront .home-product-gallery .product-grid { grid-template-columns: repeat(var(--gallery-columns-desktop, 5), minmax(0, 1fr)); }
+@media (max-width: 1023px) { .ui-studio-storefront .home-product-gallery .product-grid { grid-template-columns: repeat(var(--gallery-columns-tablet, 3), minmax(0, 1fr)); } }
+@media (max-width: 600px) { .ui-studio-storefront .home-product-gallery .product-grid { grid-template-columns: repeat(var(--gallery-columns-mobile, 2), minmax(0, 1fr)); } }
+
+.ui-studio-storefront .custom-home-hero.has-hero-floating-categories .custom-home-copy h1 { font-size: min(var(--hero-title-size, 56px), clamp(24px, 5vw, 88px)); }
+@media (max-width: 768px) { .ui-studio-storefront .custom-home-hero.has-hero-floating-categories .custom-home-copy h1 { font-size: min(var(--hero-title-size, 56px), 9vw); } }
+.ui-studio-storefront .mobile-drawer-categories a.is-current { color: var(--brand); text-decoration: underline; text-underline-offset: 5px; }
+/* Reduced motion keeps a single accessible horizontal category row. */
+.ui-studio-storefront .is-hero-overlay .cinematic-cat-viewport.is-static-centered .cinematic-cat-track { flex-wrap: nowrap; justify-content: flex-start; }
+.home-page.ui-studio-storefront .custom-home-hero.is-lead-hero.is-fullscreen.has-hero-floating-categories.custom-home-block { padding-bottom: 64px; }
+@media (max-width: 768px) { .home-page.ui-studio-storefront .custom-home-hero.is-lead-hero.is-fullscreen.has-hero-floating-categories.custom-home-block { padding-bottom: calc(150px + env(safe-area-inset-bottom, 0px)); } }
+.ui-studio-storefront .cinematic-cat-carousel.is-hero-overlay .cinematic-cat-controls { top: var(--cat-circle-center, 80px); transform: translateY(-50%); }
+
+/* The solid header sits outside the hero. Reserve its media-controls row above the copy. */
+.ui-studio-storefront .custom-home-hero.is-lead-hero.has-hero-floating-categories:not(.has-floating-header) .custom-hero-media-controls { top: 12px; }
+.ui-studio-storefront .custom-home-hero.is-lead-hero.has-hero-floating-categories:not(.has-floating-header):has(.custom-hero-media-controls) .custom-home-copy { margin-top: 48px; }
+.ui-studio-storefront .is-hero-overlay .cinematic-cat-viewport.is-static-centered { touch-action: pan-x pan-y; }
+/* Override the inherited hidden !important only for native, reduced-motion swiping. */
+.ui-studio-storefront .is-hero-overlay .cinematic-cat-viewport.is-static-centered { overflow-x: auto !important; overflow-y: hidden !important; }
+/* Floating categories keep their existing section width settings. */
+.ui-studio-storefront .hero-floating-categories { margin-inline: auto; }
+.ui-studio-storefront .hero-floating-categories.custom-home-block-custom { max-width: min(100%, var(--section-custom-width, 1200px)); }
+.ui-studio-storefront .hero-floating-categories.custom-home-block-boxed { max-width: min(100%, var(--content-width, 1200px)); }
+.ui-studio-storefront .hero-floating-categories.custom-home-block-wide { max-width: min(100%, 1520px); }

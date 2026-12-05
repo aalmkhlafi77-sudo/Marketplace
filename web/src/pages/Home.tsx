@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useState, type CSSProperties } from 'react';
+import { FormEvent, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
 import { api } from '../api';
 import ProductCard, { PriceRange, type ProductListItem } from '../components/ProductCard';
@@ -7,7 +7,9 @@ import CarouselRail from '../components/CarouselRail';
 import CinematicCategoryCarousel from '../components/CinematicCategoryCarousel';
 import CinematicPromoSlider from '../components/CinematicPromoSlider';
 import AnnouncementTicker from '../components/AnnouncementTicker';
+import HomeProductGallery, { type HomeCatalogPage } from '../components/HomeProductGallery';
 import { CategoryHierarchyStrip } from '../components/CatalogDiscoveryBar';
+import { DEFAULT_HOME_PAGE } from '../../../src/modules/customization/home-page';
 import UnifiedCatalogFilters from '../components/UnifiedCatalogFilters';
 import { categoryBrowseHref, productSearchHref } from '../lib/navigation';
 import { isSectionActive } from '../lib/customization';
@@ -62,20 +64,31 @@ interface PartnerStore {
   city: { name: string; slug: string } | null;
 }
 
+function loadHomeData() {
+  return Promise.all([
+    api<{ founded: boolean; profile?: Profile }>('GET', '/api/profile'),
+    api<{ categories: Category[] }>('GET', '/api/categories'),
+    api<HomeCatalogPage>('GET', '/api/products?limit=10&offset=0'),
+  ]);
+}
+
 export default function Home() {
   const navigate = useNavigate();
   const [founded, setFounded] = useState<boolean | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<ProductListItem[]>([]);
+  const [initialCatalogPage, setInitialCatalogPage] = useState<HomeCatalogPage | null>(null);
+  const [partnerStores, setPartnerStores] = useState<PartnerStore[]>([]);
   const { customization, previewMode } = useCustomization();
+  const homePage = customization?.homePage ?? DEFAULT_HOME_PAGE;
   const [carouselProducts, setCarouselProducts] = useState<Record<string, ProductListItem[]>>({});
   const [carouselErrors, setCarouselErrors] = useState<Record<string, boolean>>({});
-  const [partnerStores, setPartnerStores] = useState<PartnerStore[]>([]);
   const [query, setQuery] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [reload, setReload] = useState(0);
+  const initialRequest = useRef<{ key: number; work: ReturnType<typeof loadHomeData> } | null>(null);
   const [clock, setClock] = useState(() => Date.now());
   const [failedCategoryImages, setFailedCategoryImages] = useState<Record<string, boolean>>({});
 
@@ -87,19 +100,15 @@ export default function Home() {
   useEffect(() => {
     let active = true;
     setLoading(true);
-    Promise.all([
-      api<{ founded: boolean; profile?: Profile }>('GET', '/api/profile'),
-      api<{ categories: Category[] }>('GET', '/api/categories'),
-      api<{ items: ProductListItem[] }>('GET', '/api/products?limit=10&offset=0'),
-      api<{ stores: PartnerStore[] }>('GET', '/api/stores?limit=12&offset=0').catch(() => ({ stores: [] as PartnerStore[] })),
-    ])
-      .then(([profileResult, categoryResult, productResult, storeResult]) => {
+    if (initialRequest.current?.key !== reload) initialRequest.current = { key: reload, work: loadHomeData() };
+    initialRequest.current.work
+      .then(([profileResult, categoryResult, productResult]) => {
         if (!active) return;
         setFounded(profileResult.founded);
         setProfile(profileResult.profile ?? null);
         setCategories(categoryResult.categories);
         setProducts(productResult.items);
-        setPartnerStores(storeResult.stores.filter(store => Boolean(store.slug)));
+        setInitialCatalogPage(productResult);
         setError(null);
       })
       .catch(() => active && setError('تعذر تحميل السوق الآن. تحقق من اتصالك ثم حاول مرة أخرى.'))
@@ -110,15 +119,25 @@ export default function Home() {
   }, [reload]);
 
   useEffect(() => {
+    if (!homePage.showPartnerStores) return;
+    let active = true;
+    api<{ stores: PartnerStore[] }>('GET', '/api/stores?limit=12&offset=0')
+      .then(result => { if (active) setPartnerStores(result.stores.filter(store => Boolean(store.slug))); })
+      .catch(() => { if (active) setPartnerStores([]); });
+    return () => { active = false; };
+  }, [homePage.showPartnerStores, reload]);
+
+  useEffect(() => {
     let active = true;
     const sections = customization?.sections.filter((section) => section.enabled && section.type === 'product-carousel') ?? [];
     setCarouselProducts({});
     setCarouselErrors({});
-    if (!sections.length || !categories.length) {
+    if (!sections.length || !categories.length || !initialCatalogPage) {
       return () => {
         active = false;
       };
     }
+    const requests = new Map<string, Promise<{ items: ProductListItem[] }>>();
     void Promise.all(
       sections.map(async (section) => {
         const categorySlug = section.categoryId ? categories.find((category) => category.id === section.categoryId)?.slug : undefined;
@@ -126,7 +145,8 @@ export default function Home() {
         const params = new URLSearchParams({ limit: String(section.limit ?? 10), offset: '0' });
         if (categorySlug) params.set('category', categorySlug);
         try {
-          const result = await api<{ items: ProductListItem[] }>('GET', `/api/products?${params.toString()}`);
+          const key = params.toString();
+          const result = !categorySlug && (section.limit ?? 10) === 10 ? initialCatalogPage : await (requests.get(key) ?? (() => { const request = api<{ items: ProductListItem[] }>('GET', `/api/products?${key}`); requests.set(key, request); return request; })());
           return { id: section.id, items: result.items, failed: false };
         } catch {
           return { id: section.id, items: [] as ProductListItem[], failed: true };
@@ -140,7 +160,7 @@ export default function Home() {
     return () => {
       active = false;
     };
-  }, [customization, categories, reload]);
+  }, [customization, categories, initialCatalogPage, reload]);
 
   if (founded === false) return <Navigate to="/setup" replace />;
 
@@ -155,8 +175,10 @@ export default function Home() {
   }
 
   const rootCategories = categories.filter((category) => category.parentId === null);
-  const hasSubcategories = categories.some((category) => category.parentId !== null);
   const customSections = customization?.sections.filter((section) => section.enabled && (previewMode || isSectionActive(section, clock))) ?? [];
+  const hasExplicitCategoryConfig = (customization?.sections ?? []).some(
+    (s) => s.type === 'category-carousel' || s.type === 'category-grid',
+  );
   const heroFeatured = products[0];
 
   const topTickerId = customSections.find((s) => s.type === 'announcement-ticker' && (s.body ?? '').trim().length > 0)?.id ?? null;
@@ -165,6 +187,7 @@ export default function Home() {
   const seenProductCarouselKeys = new Set<string>();
   const remainingSections = customSections.filter((s) => {
     if (s.id === topTickerId || s.id === leadHero?.id || s.id === leadCategorySection?.id) return false;
+    if (s.type === 'partner-carousel' && !homePage.showPartnerStores) return false;
     if (s.type === 'product-carousel' && (!s.title?.trim() || s.title.trim() === 'منتجات مختارة')) {
       const key = `${s.categoryId ?? '__all__'}:${s.limit}`;
       if (seenProductCarouselKeys.has(key)) return false;
@@ -172,18 +195,76 @@ export default function Home() {
     }
     return true;
   });
+  const defaultFeatured = (section: CustomSection) => section.type === 'product-carousel' && !section.categoryId && (!section.title?.trim() || section.title.trim() === 'منتجات مختارة');
+  remainingSections.sort((a, b) => Number(defaultFeatured(b)) - Number(defaultFeatured(a)));
   const hasGeneralProductCarousel = remainingSections.some((s) => s.type === 'product-carousel' && !s.categoryId);
   const headerOverlayActive =
     customization?.brandIdentity.headerAppearance === 'transparent' ||
     customization?.brandIdentity.headerAppearance === 'glass';
 
+  // R12: Float circular category carousel inside lower Hero when lead Hero is active
+  const floatCarouselInHero = Boolean(
+    leadHero && leadHero.heroMode !== 'split' && (loading || rootCategories.length > 0) &&
+    (
+      leadCategorySection?.type === 'category-carousel' ||
+      (!leadCategorySection && !hasExplicitCategoryConfig && (loading || rootCategories.length > 0))
+    ),
+  );
+
+  function resolveHeroFloatingCategories() {
+    if (leadCategorySection && leadCategorySection.type === 'category-carousel') {
+      const configured = categories.filter((category) => leadCategorySection.categoryIds?.includes(category.id));
+      const selected = (configured.length ? configured : rootCategories).slice(0, leadCategorySection.limit ?? 12);
+      return {
+        section: leadCategorySection,
+        selected,
+      };
+    }
+    return {
+      section: null,
+      selected: rootCategories,
+    };
+  }
+
+  function renderHeroFloatingCategories() {
+    if (!floatCarouselInHero) return null;
+    const { section, selected } = resolveHeroFloatingCategories();
+    const widthClass = section ? `custom-home-block-${section.width ?? 'wide'}` : 'custom-home-block-wide';
+    const layoutStyle = section ? sectionLayoutStyle(section) : undefined;
+    if (loading) {
+      return (
+        <div className={`hero-floating-categories ${widthClass}`} style={layoutStyle}>
+          <div className="category-skeletons is-hero-overlay" role="status" aria-label="جارٍ تحميل التصنيفات">
+            <span /><span /><span /><span /><span />
+          </div>
+        </div>
+      );
+    }
+    if (!selected.length) return null;
+    return (
+      <div className={`hero-floating-categories ${widthClass}`} style={layoutStyle}>
+        <CinematicCategoryCarousel
+          categories={selected}
+          label={section?.title || 'تصنيفات مختارة'}
+          itemsPerView={Number(section?.itemsPerView ?? 5)}
+          gap={Number(section?.gap ?? 20)}
+          intervalSeconds={section?.intervalSeconds}
+          autoplay={section?.autoplay ?? true}
+          circleSize={section?.circleSize}
+          variant="hero-overlay"
+        />
+      </div>
+    );
+  }
+
   function renderHeroSection(section: CustomSection, isLead: boolean) {
     const mode = section.heroMode ?? 'split';
     const tone = section.textTone ?? 'light';
+    const withFloatingCats = isLead && floatCarouselInHero;
     return (
       <div className={`hero-stage-cluster${isLead ? ' is-lead-hero-cluster' : ''}`} key={section.id}>
         <section
-          className={`${sectionLayoutClass(section)} custom-home-section custom-home-hero hero-mode-${mode} hero-tone-${tone}${section.fullScreen ? ' is-fullscreen' : ''}${isLead ? ' is-lead-hero' : ''}${isLead && headerOverlayActive ? ' has-floating-header' : ''}`}
+          className={`${sectionLayoutClass(section)} custom-home-section custom-home-hero hero-mode-${mode} hero-tone-${tone}${section.fullScreen ? ' is-fullscreen' : ''}${isLead ? ' is-lead-hero' : ''}${isLead && headerOverlayActive ? ' has-floating-header' : ''}${withFloatingCats ? ' has-hero-floating-categories' : ''}`}
           style={heroLayoutStyle(section)}
         >
           <HeroMedia
@@ -203,6 +284,7 @@ export default function Home() {
               </div>
             )}
           </div>
+          {withFloatingCats && renderHeroFloatingCategories()}
           {isLead && (
             <button
               type="button"
@@ -300,6 +382,7 @@ export default function Home() {
         ) : selected.length ? (
           <CinematicCategoryCarousel
             categories={selected}
+            circleSize={section.circleSize}
             label={section.title || 'تصنيفات مختارة'}
             itemsPerView={Number(section.itemsPerView ?? 5)}
             gap={Number(section.gap ?? 20)}
@@ -405,7 +488,12 @@ export default function Home() {
         </section>
       )}
 
-      {customSections.length > 0 ? (
+      {(() => {
+        const showBelowHeroCategories = Boolean(
+          (!floatCarouselInHero && leadCategorySection) ||
+          (!leadHero && !hasExplicitCategoryConfig && (loading || rootCategories.length > 0)),
+        );
+        return customSections.length > 0 ? (
         <div className="home-content custom-home-content">
           {leadHero && renderHeroSection(leadHero, true)}
 
@@ -418,42 +506,45 @@ export default function Home() {
             </div>
           )}
 
-          {leadCategorySection ? (
-            renderCategorySection(leadCategorySection, true)
-          ) : (loading || rootCategories.length > 0) ? (
-            <section
-              id="home-below-hero"
-              className="custom-home-block-content custom-home-block-wide content-section home-immediate-categories"
-              aria-labelledby="home-fallback-cat-heading"
-            >
-              <div className="section-heading">
-                <div>
-                  <span className="eyebrow">استكشف السوق</span>
-                  <h2 id="home-fallback-cat-heading">تصنيفات مختارة</h2>
+          {showBelowHeroCategories && (
+            leadCategorySection ? (
+              renderCategorySection(leadCategorySection, true)
+            ) : (
+              <section
+                id="home-below-hero"
+                className="custom-home-block-content custom-home-block-wide content-section home-immediate-categories"
+                aria-labelledby="home-fallback-cat-heading"
+              >
+                <div className="section-heading">
+                  <div>
+                    <span className="eyebrow">استكشف السوق</span>
+                    <h2 id="home-fallback-cat-heading">تصنيفات مختارة</h2>
+                  </div>
+                  <Link to="/products">تصفح الكل <span aria-hidden="true">←</span></Link>
                 </div>
-                <Link to="/products">تصفح الكل <span aria-hidden="true">←</span></Link>
-              </div>
-              {loading ? (
-                <div className="category-skeletons" role="status" aria-label="جارٍ تحميل التصنيفات"><span /><span /><span /><span /></div>
-              ) : (
-                <CinematicCategoryCarousel
-                  categories={rootCategories}
-                  label="تصنيفات مختارة"
-                  itemsPerView={5}
-                  gap={20}
-                  autoplay
-                />
-              )}
-            </section>
-          ) : null}
+                {loading ? (
+                  <div className="category-skeletons" role="status" aria-label="جارٍ تحميل التصنيفات"><span /><span /><span /><span /></div>
+                ) : (
+                  <CinematicCategoryCarousel
+                    categories={rootCategories}
+                    label="تصنيفات مختارة"
+                    itemsPerView={5}
+                    gap={20}
+                    autoplay
+                  />
+                )}
+              </section>
+            )
+          )}
 
           <div
-            id={!leadCategorySection && !loading && rootCategories.length === 0 ? 'home-below-hero' : undefined}
+            id={!showBelowHeroCategories ? 'home-below-hero' : undefined}
             className="custom-home-block-content custom-home-block-wide home-immediate-filters"
           >
             <UnifiedCatalogFilters mode="home" categories={categories} />
           </div>
 
+          {!hasGeneralProductCarousel && products.length > 0 && <section className="custom-home-block-content custom-home-block-wide content-section" aria-labelledby="home-selected-heading"><div className="section-heading"><h2 id="home-selected-heading">منتجات مختارة</h2><Link to="/products">تصفح الكل</Link></div><div className="product-grid">{products.map(product => <ProductCard key={product.slug} item={product} />)}</div></section>}
           {remainingSections.map((section) => {
             if (section.type === 'hero') {
               return renderHeroSection(section, false);
@@ -628,28 +719,8 @@ export default function Home() {
             );
           })}
 
-          {hasSubcategories && (
-            <div className="custom-home-block-content custom-home-block-wide">
-              <CategoryHierarchyStrip categories={categories} />
-            </div>
-          )}
-
-          {!hasGeneralProductCarousel && products.length > 0 && (
-            <section className="custom-home-block-content custom-home-block-wide content-section" aria-labelledby="home-commercial-grid-heading">
-              <div className="section-heading">
-                <div>
-                  <span className="eyebrow">كتالوج السوق</span>
-                  <h2 id="home-commercial-grid-heading">أحدث الإصدارات المتاحة</h2>
-                </div>
-                <Link to="/products">تصفح الكل <span aria-hidden="true">←</span></Link>
-              </div>
-              <div className="product-grid">
-                {products.slice(0, 10).map((product) => (
-                  <ProductCard key={product.slug} item={product} />
-                ))}
-              </div>
-            </section>
-          )}
+          {homePage.showCategoryDirectory && categories.some(category => category.parentId !== null) && <div className="custom-home-block-content custom-home-block-wide"><CategoryHierarchyStrip categories={categories} /></div>}
+          <HomeProductGallery config={homePage.gallery} initialPage={initialCatalogPage} initialReady={!loading} />
         </div>
       ) : (
         <div className="site-container home-content home-fallback-content">
@@ -682,28 +753,9 @@ export default function Home() {
 
           <UnifiedCatalogFilters mode="home" categories={categories} />
 
-          <section className="content-section" aria-labelledby="latest-heading">
-            <div className="section-heading">
-              <div><span className="eyebrow">من الكتالوج</span><h2 id="latest-heading">أحدث المنتجات</h2></div>
-              <Link to="/products">عرض الكل <span aria-hidden="true">←</span></Link>
-            </div>
-            {loading ? (
-              <div className="product-skeleton-grid" aria-label="جارٍ تحميل المنتجات"><span /><span /><span /><span /><span /></div>
-            ) : products.length ? (
-              <div className="product-grid">
-                {products.map((product) => <ProductCard key={product.slug} item={product} />)}
-              </div>
-            ) : !error ? (
-              <div className="empty-state">
-                <span className="empty-mark" aria-hidden="true">M</span>
-                <strong>الكتالوج بانتظار أول منتج</strong>
-                <p>ستظهر المنتجات هنا عند نشر أول منتج في السوق.</p>
-                <Link className="button button-outline" to="/products">تصفح الكتالوج</Link>
-              </div>
-            ) : null}
-          </section>
+          <section className="content-section" aria-labelledby="featured-heading"><div className="section-heading"><h2 id="featured-heading">منتجات مختارة</h2><Link to="/products">عرض الكل</Link></div><div className="product-grid">{products.map(product => <ProductCard key={product.slug} item={product} />)}</div></section>
 
-          {partnerStores.length > 0 && (
+          {homePage.showPartnerStores && partnerStores.length > 0 && (
             <section className="store-discovery" aria-labelledby="stores-heading">
               <div>
                 <span className="eyebrow">متاجر معتمدة في السوق</span>
@@ -730,8 +782,10 @@ export default function Home() {
             </div>
             <Link className="button button-light" to="/products">تصفح المنتجات</Link>
           </section>
+          {homePage.showCategoryDirectory && <CategoryHierarchyStrip categories={categories} />}
+          <HomeProductGallery config={homePage.gallery} initialPage={initialCatalogPage} initialReady={!loading} />
         </div>
-      )}
+      ); })()}
     </div>
   );
 }

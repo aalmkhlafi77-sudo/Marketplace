@@ -16,6 +16,7 @@ export default function HeroMedia({
   const slides = items.length ? items : legacyImage ? [{ type: 'image' as const, path: legacyImage, alt: '' }] : [];
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [failedSlides, setFailedSlides] = useState<Record<string, boolean>>({});
   const [reducedMotion, setReducedMotion] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   );
@@ -53,9 +54,11 @@ export default function HeroMedia({
       <div className="custom-hero-media-stage">
         {slides.map((slide, index) => {
           const isCurrent = index === active;
+          const slideKey = `${slide.path}:${index}`;
+          const isFailed = Boolean(failedSlides[slideKey]);
           return (
             <div
-              key={`${slide.path}:${index}`}
+              key={slideKey}
               className={`custom-hero-slide${isCurrent ? ' is-active' : ''}`}
               aria-hidden={!isCurrent}
             >
@@ -71,14 +74,15 @@ export default function HeroMedia({
                   playsInline
                   controls={mode === 'split'}
                 />
-              ) : (
+              ) : !isFailed ? (
                 <img
                   className="custom-hero-media-content"
                   src={slide.path}
                   alt={slide.alt}
                   loading={index === 0 ? 'eager' : 'lazy'}
+                  onError={() => setFailedSlides((prev) => (prev[slideKey] ? prev : { ...prev, [slideKey]: true }))}
                 />
-              )}
+              ) : null}
             </div>
           );
         })}

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { DEFAULT_HOME_PAGE } from './home-page.js';
 
 const color = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 const tokenSchema = z.object({
@@ -218,7 +219,7 @@ export const sectionSchema = z.discriminatedUnion('type', [
   z.object({ ...sectionBase, width: z.enum(['full', 'wide', 'boxed', 'custom']).default('full'), type: z.literal('hero'), body: z.string().trim().max(500), image: imageRef.nullable(), mediaItems: z.array(heroMediaSchema).max(12).default([]), heroMode: z.enum(['split', 'background', 'carousel']).default('split'), fullScreen: z.boolean().default(false), intervalSeconds: z.number().int().min(3).max(60).default(8), heightDesktop: z.number().int().min(300).max(900).default(620), heightTablet: z.number().int().min(260).max(800).default(480), heightMobile: z.number().int().min(240).max(720).default(380), focalX: z.number().int().min(0).max(100).default(50), focalY: z.number().int().min(0).max(100).default(50), overlayOpacity: z.number().int().min(0).max(90).default(48), textTone: z.enum(['light', 'dark']).default('light'), titleSize: z.number().int().min(24).max(88).default(56), contentAlign: z.enum(['start', 'center', 'end']).default('start'), cornerRadius: z.enum(['0px', '8px', '16px', '24px']).default('0px'), gradient: z.boolean().default(true), actionLabel: z.string().trim().max(60), actionPath: safePath.nullable() }),
   z.object({ ...sectionBase, type: z.literal('promo-banner'), body: z.string().trim().max(300), image: imageRef.nullable(), actionLabel: z.string().trim().max(60), actionPath: safePath.nullable(), startsAt: z.string().datetime({ offset: true }).nullable().default(null), endsAt: z.string().datetime({ offset: true }).nullable().default(null) }),
   z.object({ ...sectionBase, type: z.literal('category-grid'), categoryIds: z.array(z.string().uuid()).max(24) }),
-  z.object({ ...sectionBase, type: z.literal('category-carousel'), categoryIds: z.array(z.string().uuid()).max(24), limit: z.number().int().min(2).max(24).default(12), itemsPerView: z.enum(['2', '3', '4', '5', '6']).default('4'), gap: carouselGap, intervalSeconds: z.number().int().min(3).max(60).default(8), autoplay: z.boolean().default(false) }),
+  z.object({ ...sectionBase, type: z.literal('category-carousel'), circleSize: z.number().int().min(48).max(240).default(160), categoryIds: z.array(z.string().uuid()).max(24), limit: z.number().int().min(2).max(24).default(12), itemsPerView: z.enum(['2', '3', '4', '5', '6']).default('4'), gap: carouselGap, intervalSeconds: z.number().int().min(3).max(60).default(8), autoplay: z.boolean().default(false) }),
   z.object({ ...sectionBase, type: z.literal('product-carousel'), categoryId: z.string().uuid().nullable(), limit: z.number().int().min(1).max(24), itemsPerView: z.enum(['2', '3', '4', '5', '6']).default('4'), gap: carouselGap, intervalSeconds: z.number().int().min(3).max(60).default(8), autoplay: z.boolean().default(false) }),
   z.object({ ...sectionBase, type: z.literal('partner-carousel'), limit: z.number().int().min(2).max(24).default(12), itemsPerView: z.enum(['2', '3', '4', '5', '6']).default('4'), gap: carouselGap, intervalSeconds: z.number().int().min(3).max(60).default(10), autoplay: z.boolean().default(false) }),
   z.object({ ...sectionBase, type: z.literal('banner-carousel'), slides: carouselSlides, itemsPerView: z.enum(['1', '2', '3', '4']).default('1'), gap: carouselGap, intervalSeconds: z.number().int().min(3).max(60).default(8), autoplay: z.boolean().default(true) }),
@@ -254,6 +255,23 @@ function compositeHex(foreground: string, background: string, opacity: number): 
   return `#${channels.join('')}`;
 }
 
+export const homePageSchema = z.object({
+  showPartnerStores: z.boolean().default(false),
+  showCategoryDirectory: z.boolean().default(false),
+  gallery: z.object({
+    enabled: z.boolean().default(true),
+    title: z.string().trim().min(1).max(120).default('معرض المنتجات'),
+    initialCount: z.number().int().min(1).max(24).default(10),
+    batchSize: z.number().int().min(1).max(24).default(10),
+    sort: z.enum(['newest', 'price_asc', 'price_desc']).default('newest'),
+    width: z.enum(['full', 'wide', 'boxed', 'custom']).default('wide'),
+    customWidth: z.number().int().min(320).max(1920).default(1200),
+    columnsMobile: z.number().int().min(1).max(2).default(2),
+    columnsTablet: z.number().int().min(1).max(4).default(3),
+    columnsDesktop: z.number().int().min(2).max(6).default(5),
+  }).strict().default(DEFAULT_HOME_PAGE.gallery),
+}).strict().default(DEFAULT_HOME_PAGE);
+
 export const customizationDocumentSchema = z.object({
   schemaVersion: z.literal(1),
   tokens: tokenSchema,
@@ -264,6 +282,7 @@ export const customizationDocumentSchema = z.object({
   bottomNav: bottomNavSchema,
   socialLinks: z.array(socialLinkItemSchema).max(15).default([]),
   aboutPage: aboutPageSchema,
+  homePage: homePageSchema,
   sections: z.array(sectionSchema).max(20),
 }).strict().superRefine((document, ctx) => {
   const ids = document.sections.map((section) => section.id);
@@ -317,6 +336,7 @@ export const DEFAULT_CUSTOMIZATION: CustomizationDocument = {
   },
   socialLinks: [],
   aboutPage: DEFAULT_ABOUT_PAGE,
+  homePage: DEFAULT_HOME_PAGE,
   sections: [],
 };
 

@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { api } from '../api';
+import { DEFAULT_HOME_PAGE, type HomePageConfig } from '../../../src/modules/customization/home-page';
 
 export const DEFAULT_WHATSAPP_TEMPLATE = 'مرحباً، أستفسر عن {{productTitle}} في متجر {{storeName}}. {{variant}} {{note}} {{productUrl}}';
 export type HeaderForeground = 'light' | 'dark';
@@ -134,6 +135,7 @@ export interface CustomizationSection {
   speedSeconds?: '8' | '12' | '16' | '20' | '30' | '45';
   pauseOnHover?: boolean;
   itemsPerView?: string;
+  circleSize?: number;
   gap?: string;
   autoplay?: boolean;
   slides?: Array<{ id: string; enabled: boolean; image: string | null; title: string; body: string; actionLabel: string; actionPath: string | null }>;
@@ -148,6 +150,7 @@ export interface CustomizationDocument {
   bottomNav: BottomNavConfig;
   socialLinks: SocialLinkItem[];
   aboutPage: AboutPageConfig;
+  homePage?: HomePageConfig;
   sections: CustomizationSection[];
 }
 interface CustomizationContextValue {
@@ -178,6 +181,7 @@ function normalizeDoc(doc: CustomizationDocument | null): CustomizationDocument 
     bottomNav: { ...DEFAULT_BOTTOM_NAV_CONFIG, ...(doc.bottomNav ?? {}) },
     socialLinks: Array.isArray(doc.socialLinks) ? doc.socialLinks : [],
     aboutPage: { ...DEFAULT_ABOUT_PAGE_CONFIG, ...(doc.aboutPage ?? {}) },
+    homePage: { ...DEFAULT_HOME_PAGE, ...doc.homePage, gallery: { ...DEFAULT_HOME_PAGE.gallery, ...doc.homePage?.gallery } },
   };
 }
 

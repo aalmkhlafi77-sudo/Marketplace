@@ -1,0 +1,45 @@
+# الملفات المتغيرة
+
+41 ملفًا مقارنة بالإصدار الأساسي المعتمد. تشمل الصور لقطات المتصفح والصورة المرجعية داخل docs فقط.
+
+- `docs/implementation/ui-enhancement-r12-r18/CHANGED-FILES.md`
+- `docs/implementation/ui-enhancement-r12-r18/INTEGRATION.md`
+- `docs/implementation/ui-enhancement-r12-r18/PLAN.md`
+- `docs/implementation/ui-enhancement-r12-r18/evidence/marketplace-r1218-1024-hero.png`
+- `docs/implementation/ui-enhancement-r12-r18/evidence/marketplace-r1218-1440-filters.png`
+- `docs/implementation/ui-enhancement-r12-r18/evidence/marketplace-r1218-1440-gallery-after-retry.png`
+- `docs/implementation/ui-enhancement-r12-r18/evidence/marketplace-r1218-1440-gallery-settings.png`
+- `docs/implementation/ui-enhancement-r12-r18/evidence/marketplace-r1218-1440-gallery.png`
+- `docs/implementation/ui-enhancement-r12-r18/evidence/marketplace-r1218-1440-hero-solid-custom.png`
+- `docs/implementation/ui-enhancement-r12-r18/evidence/marketplace-r1218-1440-hero-video.png`
+- `docs/implementation/ui-enhancement-r12-r18/evidence/marketplace-r1218-1440-hero.png`
+- `docs/implementation/ui-enhancement-r12-r18/evidence/marketplace-r1218-1920-hero.png`
+- `docs/implementation/ui-enhancement-r12-r18/evidence/marketplace-r1218-320-hero.png`
+- `docs/implementation/ui-enhancement-r12-r18/evidence/marketplace-r1218-390-empty-gallery-without-spotlight.png`
+- `docs/implementation/ui-enhancement-r12-r18/evidence/marketplace-r1218-390-filter-drawer.png`
+- `docs/implementation/ui-enhancement-r12-r18/evidence/marketplace-r1218-390-footer.png`
+- `docs/implementation/ui-enhancement-r12-r18/evidence/marketplace-r1218-390-gallery.png`
+- `docs/implementation/ui-enhancement-r12-r18/evidence/marketplace-r1218-390-hero-short-custom.png`
+- `docs/implementation/ui-enhancement-r12-r18/evidence/marketplace-r1218-390-hero.png`
+- `docs/implementation/ui-enhancement-r12-r18/evidence/marketplace-r1218-390-menu-category-active.png`
+- `docs/implementation/ui-enhancement-r12-r18/evidence/marketplace-r1218-430-hero.png`
+- `docs/implementation/ui-enhancement-r12-r18/evidence/marketplace-r1218-768-hero.png`
+- `docs/implementation/ui-enhancement-r12-r18/reference/owner-approved-composition.png`
+- `src/modules/customization/document.ts`
+- `src/modules/customization/home-page.ts`
+- `tests/browser/r12-r18.browser.test.ts`
+- `tests/browser/storefront-admin.browser.test.ts`
+- `tests/browser/ui04-integration.browser.test.ts`
+- `tests/unit/home-page-customization.test.ts`
+- `tests/unit/ui-enhancement-r12-r18-contracts.test.ts`
+- `web/src/components/CinematicCategoryCarousel.tsx`
+- `web/src/components/HeroMedia.tsx`
+- `web/src/components/HomeProductGallery.tsx`
+- `web/src/components/MobileFilterDrawer.tsx`
+- `web/src/components/SiteFooter.tsx`
+- `web/src/components/SiteHeader.tsx`
+- `web/src/components/UnifiedCatalogFilters.tsx`
+- `web/src/contexts/CustomizationContext.tsx`
+- `web/src/pages/AdminCustomization.tsx`
+- `web/src/pages/Home.tsx`
+- `web/src/styles/storefront-ui.css`

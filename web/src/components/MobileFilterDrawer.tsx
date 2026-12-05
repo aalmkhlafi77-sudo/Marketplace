@@ -161,7 +161,7 @@ export default function MobileFilterDrawer({
             </p>
           )}
 
-          {/* Accordion 1: Location & Store */}
+          {/* Accordion 1: City, Category & Store (R14 exact sequence) */}
           <section className="mobile-filter-accordion">
             <button
               type="button"
@@ -169,7 +169,7 @@ export default function MobileFilterDrawer({
               aria-expanded={openGroups.location}
               onClick={() => toggleGroup('location')}
             >
-              <span>المدينة والمتجر</span>
+              <span>المدينة والتصنيف والمتجر</span>
               <span className="mobile-accordion-chevron" aria-hidden="true">
                 {openGroups.location ? '−' : '+'}
               </span>
@@ -186,6 +186,22 @@ export default function MobileFilterDrawer({
                     <option value="">كل المدن</option>
                     {cities.map((c) => (
                       <option key={c.id} value={c.slug}>{c.name}</option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="discovery-select-field">
+                  <span>التصنيف</span>
+                  <select
+                    aria-label="التصنيف (درج الجوال)"
+                    value={draft.category}
+                    onChange={(event) => setDraft((prev) => ({ ...prev, category: event.target.value, attributes: [] }))}
+                  >
+                    <option value="">كل التصنيفات</option>
+                    {flatCategories.map((cat) => (
+                      <option key={cat.id} value={cat.slug}>
+                        {'\u00A0\u00A0'.repeat(cat.depth)}{cat.depth > 0 ? '— ' : ''}{cat.name}
+                      </option>
                     ))}
                   </select>
                 </label>
@@ -209,7 +225,7 @@ export default function MobileFilterDrawer({
             )}
           </section>
 
-          {/* Accordion 2: Category, Brand & Availability */}
+          {/* Accordion 2: Brand & Availability */}
           <section className="mobile-filter-accordion">
             <button
               type="button"
@@ -217,29 +233,13 @@ export default function MobileFilterDrawer({
               aria-expanded={openGroups.catalog}
               onClick={() => toggleGroup('catalog')}
             >
-              <span>التصنيف والعلامة والتوفر</span>
+              <span>العلامة التجارية وحالة التوفر</span>
               <span className="mobile-accordion-chevron" aria-hidden="true">
                 {openGroups.catalog ? '−' : '+'}
               </span>
             </button>
             {openGroups.catalog && (
               <div className="mobile-filter-accordion-panel">
-                <label className="discovery-select-field">
-                  <span>التصنيف</span>
-                  <select
-                    aria-label="التصنيف (درج الجوال)"
-                    value={draft.category}
-                    onChange={(event) => setDraft((prev) => ({ ...prev, category: event.target.value, attributes: [] }))}
-                  >
-                    <option value="">كل التصنيفات</option>
-                    {flatCategories.map((cat) => (
-                      <option key={cat.id} value={cat.slug}>
-                        {'\u00A0\u00A0'.repeat(cat.depth)}{cat.depth > 0 ? '— ' : ''}{cat.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-
                 <label className="discovery-select-field">
                   <span>العلامة التجارية</span>
                   <select

@@ -122,7 +122,14 @@ export default function SiteFooter() {
 
       <div className="site-container footer-bottom">
         <span>{identity.businessName} · سوق متعدد المتاجر</span>
-        <span dir="ltr">© {new Date().getFullYear()}</span>
+        <a
+          className="footer-designer-credit"
+          href="https://almkhlafi.carpetbazar.org/"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          تصميم وتطوير — عبدالله المخلافي © 2026
+        </a>
       </div>
     </footer>
   );

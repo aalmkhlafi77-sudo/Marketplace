@@ -11,6 +11,7 @@ import SiteHeader from '../components/SiteHeader';
 import SiteFooter from '../components/SiteFooter';
 import SpotlightBottomNav from '../components/SpotlightBottomNav';
 import Home from './Home';
+import { DEFAULT_HOME_PAGE, type HomePageConfig } from '../../../src/modules/customization/home-page';
 
 interface Section {
   id: string;
@@ -46,6 +47,7 @@ interface Section {
   speedSeconds?: '8' | '12' | '16' | '20' | '30' | '45';
   pauseOnHover?: boolean;
   itemsPerView?: string;
+  circleSize?: number;
   gap?: string;
   autoplay?: boolean;
   slides?: Array<{ id: string; enabled: boolean; image: string | null; title: string; body: string; actionLabel: string; actionPath: string | null }>;
@@ -63,6 +65,7 @@ interface Document {
   bottomNav: BottomNavConfig;
   socialLinks: SocialLinkItem[];
   aboutPage: AboutPageConfig;
+  homePage?: HomePageConfig;
   sections: Section[];
 }
 interface HistoryItem { id: string; revision: number; status: string; createdAt: string; publishedAt: string | null }
@@ -339,6 +342,7 @@ export default function AdminCustomization() {
       {error && <div className="error" role="alert"><strong>لم تكتمل العملية</strong><p>{error}</p><button className="button button-outline" onClick={() => void refresh()}>إعادة التحميل</button></div>}
       {notice && <p className="success" role="status">{notice}</p>}
       <nav className="customization-group-nav" aria-label="مجموعات إعدادات التخصيص">
+        <a href="#customization-gallery">معرض المنتجات</a>
         <a href="#customization-identity">الهوية</a><a href="#customization-header">الهيدر</a>
         <a href={document.sections.some((section) => section.type === 'hero') ? '#customization-hero' : '#customization-home'}>الهيرو</a>
         <a href={document.sections.some((section) => section.type === 'announcement-ticker') ? '#customization-ticker' : '#customization-home'}>الشريط الإعلاني</a>
@@ -695,6 +699,27 @@ export default function AdminCustomization() {
                 </div>
               );
             })()}
+            {(() => {
+              const home = document.homePage ?? DEFAULT_HOME_PAGE;
+              const gallery = home.gallery;
+              const patchHome = (patch: Partial<HomePageConfig>) => setDocument(current => ({ ...current, homePage: { ...(current.homePage ?? DEFAULT_HOME_PAGE), ...patch } }));
+              const patchGallery = (patch: Partial<HomePageConfig['gallery']>) => setDocument(current => ({ ...current, homePage: { ...(current.homePage ?? DEFAULT_HOME_PAGE), gallery: { ...(current.homePage?.gallery ?? DEFAULT_HOME_PAGE.gallery), ...patch } } }));
+              return <section id="customization-gallery" aria-labelledby="customization-gallery-heading">
+                <h2 id="customization-gallery-heading" className="customization-subheading">معرض المنتجات وأقسام الرئيسية</h2>
+                <div className="form-grid">
+                  <label className="checkbox-line"><input type="checkbox" checked={home.showPartnerStores} onChange={e => patchHome({ showPartnerStores: e.target.checked })} />إظهار أقسام المتاجر المفعّلة في الرئيسية</label>
+                  <label className="checkbox-line"><input type="checkbox" checked={home.showCategoryDirectory} onChange={e => patchHome({ showCategoryDirectory: e.target.checked })} />إظهار دليل التصنيفات السفلي</label>
+                  <label className="checkbox-line"><input type="checkbox" checked={gallery.enabled} onChange={e => patchGallery({ enabled: e.target.checked })} />إظهار معرض المنتجات</label>
+                  <label className="form-field"><span>عنوان معرض المنتجات</span><input maxLength={120} value={gallery.title} onChange={e => patchGallery({ title: e.target.value })} /></label>
+                  <label className="form-field"><span>عدد المنتجات الأولي</span><input type="number" min={1} max={24} value={gallery.initialCount} onChange={e => patchGallery({ initialCount: Number(e.target.value) })} /></label>
+                  <label className="form-field"><span>عدد المنتجات عند عرض المزيد</span><input type="number" min={1} max={24} value={gallery.batchSize} onChange={e => patchGallery({ batchSize: Number(e.target.value) })} /></label>
+                  <label className="form-field"><span>ترتيب معرض المنتجات</span><select aria-label="ترتيب معرض المنتجات" value={gallery.sort} onChange={e => patchGallery({ sort: e.target.value as HomePageConfig['gallery']['sort'] })}><option value="newest">الأحدث</option><option value="price_asc">السعر من الأقل</option><option value="price_desc">السعر من الأعلى</option></select></label>
+                  <label className="form-field"><span>عرض معرض المنتجات</span><select aria-label="عرض معرض المنتجات" value={gallery.width} onChange={e => patchGallery({ width: e.target.value as HomePageConfig['gallery']['width'] })}><option value="full">عرض كامل</option><option value="wide">واسع</option><option value="boxed">داخل المحتوى</option><option value="custom">مخصص</option></select></label>
+                  {gallery.width === 'custom' && <label className="form-field"><span>عرض المعرض المخصص بالبكسل</span><input type="number" min={320} max={1920} value={gallery.customWidth} onChange={e => patchGallery({ customWidth: Number(e.target.value) })} /></label>}
+                  {(['Mobile', 'Tablet', 'Desktop'] as const).map((device, index) => <label className="form-field" key={device}><span>{['أعمدة المعرض على الجوال', 'أعمدة المعرض على التابلت', 'أعمدة المعرض على الكمبيوتر'][index]}</span><input type="number" min={device === 'Desktop' ? 2 : 1} max={device === 'Mobile' ? 2 : device === 'Tablet' ? 4 : 6} value={gallery[`columns${device}`]} onChange={e => patchGallery({ [`columns${device}`]: Number(e.target.value) })} /></label>)}
+                </div>
+              </section>;
+            })()}
             <h2 className="customization-subheading">رسالة واتساب للاستفسار</h2>
             <label className="form-field"><span>قالب الرسالة الموحد</span><textarea dir="auto" maxLength={500} value={document.contact.whatsappTemplate} onChange={(event) => setDocument((current) => ({ ...current, contact: { ...current.contact, whatsappTemplate: event.target.value } }))} /></label>
             <p className="muted small">الحقول المسموح بها: {'{{productTitle}}'}, {'{{storeName}}'}, {'{{variant}}'}, {'{{note}}'}, {'{{productUrl}}'}. لا يتم إرسال الرسالة من المنصة؛ يفتح الرابط تطبيق واتساب للمستخدم.</p>
@@ -745,6 +770,7 @@ export default function AdminCustomization() {
                 {(section.type === 'category-carousel' || section.type === 'partner-carousel') && <label className="form-field"><span>عدد العناصر الأقصى</span><select value={section.limit ?? 12} onChange={(event) => updateSection(section.id, { limit: Number(event.target.value) })}>{[4, 8, 10, 12, 16, 24].map((limit) => <option key={limit} value={limit}>{limit}</option>)}</select></label>}
                 {section.type === 'product-carousel' && <><label className="form-field"><span>قصر المنتجات على تصنيف (اختياري)</span><select value={section.categoryId ?? ''} onChange={(event) => updateSection(section.id, { categoryId: event.target.value || null })}><option value="">كل التصنيفات</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label><label className="form-field"><span>عدد المنتجات الأقصى</span><select value={section.limit ?? 8} onChange={(event) => updateSection(section.id, { limit: Number(event.target.value) })}>{[4, 8, 10, 12, 16, 24].map((limit) => <option key={limit} value={limit}>{limit}</option>)}</select></label></>}
                 {section.type === 'banner-carousel' && <fieldset className="customization-category-options"><legend>عناصر البنر</legend>{(section.slides ?? []).map((slide, slideIndex) => <div className="customization-banner-slide" key={slide.id}><strong>بنر {slideIndex + 1}</strong><label className="form-field"><span>الصورة (اختيارية)</span><input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadBannerImage(section.id, slide.id, file); event.currentTarget.value = ''; }} /></label>{slide.image && <img className="preview-section-image" src={slide.image} alt="" />}<label className="form-field"><span>العنوان</span><input maxLength={120} value={slide.title} onChange={(event) => updateBannerSlide(section.id, slide.id, { title: event.target.value })} /></label><label className="form-field"><span>النص</span><textarea maxLength={300} value={slide.body} onChange={(event) => updateBannerSlide(section.id, slide.id, { body: event.target.value })} /></label><label className="form-field"><span>نص الرابط</span><input maxLength={60} value={slide.actionLabel} onChange={(event) => updateBannerSlide(section.id, slide.id, { actionLabel: event.target.value })} /></label><label className="form-field"><span>مسار داخلي</span><input dir="ltr" maxLength={300} value={slide.actionPath ?? ''} onChange={(event) => updateBannerSlide(section.id, slide.id, { actionPath: event.target.value || null })} /></label><button className="text-button" type="button" disabled={(section.slides?.length ?? 0) <= 1} onClick={() => setDocument((current) => ({ ...current, sections: current.sections.map((item) => item.id === section.id && item.type === 'banner-carousel' ? { ...item, slides: (item.slides ?? []).filter((entry) => entry.id !== slide.id) } : item) }))}>إزالة البنر</button></div>)}<button type="button" className="button button-outline" disabled={(section.slides?.length ?? 0) >= 12} onClick={() => addBannerSlide(section.id)}>إضافة بنر</button></fieldset>}
+                {section.type === 'category-carousel' && <label className="form-field"><span>حجم دوائر التصنيفات بالبكسل</span><input type="number" min={48} max={240} value={section.circleSize ?? 160} onChange={e => updateSection(section.id, { circleSize: Number(e.target.value) })} /></label>}
                 {(['category-carousel', 'product-carousel', 'partner-carousel', 'banner-carousel'] as const).includes(section.type as 'category-carousel' | 'product-carousel' | 'partner-carousel' | 'banner-carousel') && <div className="customization-settings-grid"><label className="form-field"><span>العناصر الظاهرة معاً</span><select value={section.itemsPerView ?? (section.type === 'banner-carousel' ? '1' : '4')} onChange={(event) => updateSection(section.id, { itemsPerView: event.target.value })}>{(section.type === 'banner-carousel' ? ['1', '2', '3', '4'] : ['2', '3', '4', '5', '6']).map((count) => <option key={count} value={count}>{count}</option>)}</select></label><label className="form-field"><span>المسافة بين العناصر</span><select value={section.gap ?? '16'} onChange={(event) => updateSection(section.id, { gap: event.target.value })}>{['8', '12', '16', '20', '24'].map((gap) => <option key={gap} value={gap}>{gap} px</option>)}</select></label><label className="form-field"><span>سرعة الانتقال بالثواني</span><select value={section.intervalSeconds ?? 8} onChange={(event) => updateSection(section.id, { intervalSeconds: Number(event.target.value) })}>{[3, 5, 8, 10, 15, 20, 30].map((seconds) => <option key={seconds} value={seconds}>{seconds}</option>)}</select></label><label className="checkbox-field"><input type="checkbox" checked={section.autoplay ?? section.type === 'banner-carousel'} onChange={(event) => updateSection(section.id, { autoplay: event.target.checked })} /><span>تشغيل تلقائي (يتوقف مع تقليل الحركة أو التفاعل)</span></label></div>}
                 {section.type === 'announcement-ticker' && <><label className="form-field"><span>سرعة الحركة</span><select value={section.speedSeconds ?? '20'} onChange={(event) => updateSection(section.id, { speedSeconds: event.target.value as Section['speedSeconds'] })}>{(['8', '12', '16', '20', '30', '45'] as const).map((seconds) => <option key={seconds} value={seconds}>{seconds} ثانية للدورة</option>)}</select></label><label className="checkbox-field"><input type="checkbox" checked={section.pauseOnHover ?? true} onChange={(event) => updateSection(section.id, { pauseOnHover: event.target.checked })} /><span>إيقاف الحركة عند مرور المؤشر</span></label></>}
                 <label className="checkbox-field"><input type="checkbox" checked={section.enabled} onChange={(event) => updateSection(section.id, { enabled: event.target.checked })} /><span>إظهار في المعاينة والنشر</span></label>

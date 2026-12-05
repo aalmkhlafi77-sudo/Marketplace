@@ -422,7 +422,7 @@ export default function UnifiedCatalogFilters({
         <div>
           <span className="eyebrow">استكشاف متصل عبر السوق</span>
           <h2 id={mode === 'home' ? 'attribute-discovery-heading' : 'browse-filters-heading'}>
-            ابحث حسب المدينة والمتجر والسمات
+            ابحث حسب المدينة والتصنيف والمتجر والسمات
           </h2>
         </div>
         {mode === 'home' ? (
@@ -440,7 +440,7 @@ export default function UnifiedCatalogFilters({
 
       <form className="unified-filters-form" onSubmit={handleSubmit} aria-label="فلاتر المنتجات الموحدة">
         {filterError && <p className="error" role="alert">{filterError}</p>}
-        {/* Primary Row: Shared Order & Labels across Home and Browse */}
+        {/* Primary Row: Shared Order & Labels across Home and Browse (R14: City -> Category -> Store -> Brand -> State) */}
         <div className="discovery-toolbar" role="region" aria-label="الفلاتر الأساسية">
           <label className="discovery-select-field">
             <span>المدينة</span>
@@ -456,23 +456,6 @@ export default function UnifiedCatalogFilters({
           </label>
 
           <label className="discovery-select-field">
-            <span>المتجر</span>
-            <select
-              name="store"
-              aria-label="المتجر"
-              value={draft.store}
-              onChange={(event) => commitState({ ...draft, store: event.target.value })}
-            >
-              <option value="">{draft.city ? 'كل متاجر المدينة' : 'كل المتاجر'}</option>
-              {stores.map((s) => (
-                <option key={s.id} value={s.slug}>
-                  {s.name}{!draft.city && s.city ? ` (${s.city.name})` : ''}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label className="discovery-select-field">
             <span>التصنيف</span>
             <select
               name="category"
@@ -484,6 +467,23 @@ export default function UnifiedCatalogFilters({
               {flatCategories.map((cat) => (
                 <option key={cat.id} value={cat.slug}>
                   {'\u00A0\u00A0'.repeat(cat.depth)}{cat.depth > 0 ? '— ' : ''}{cat.name}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="discovery-select-field">
+            <span>المتجر</span>
+            <select
+              name="store"
+              aria-label="المتجر"
+              value={draft.store}
+              onChange={(event) => commitState({ ...draft, store: event.target.value })}
+            >
+              <option value="">{draft.city ? 'كل متاجر المدينة' : 'كل المتاجر'}</option>
+              {stores.map((s) => (
+                <option key={s.id} value={s.slug}>
+                  {s.name}{!draft.city && s.city ? ` (${s.city.name})` : ''}
                 </option>
               ))}
             </select>

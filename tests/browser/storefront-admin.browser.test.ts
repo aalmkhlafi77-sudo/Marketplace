@@ -208,6 +208,7 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     await page.getByRole('button', { name: 'كروسيل متاجر', exact: true }).click();
     const partnerCarousel = page.locator('.customization-section-item').last();
     await partnerCarousel.locator('label').filter({ hasText: 'العنوان' }).locator('input').fill('متاجرنا الشريكة');
+    await page.getByLabel('إظهار أقسام المتاجر المفعّلة في الرئيسية', { exact: true }).check();
 
     await page.getByRole('button', { name: 'كروسيل منتجات', exact: true }).click();
     const productCarousel = page.locator('.customization-section-item').last();
@@ -277,7 +278,7 @@ describe('MariaDB-backed storefront admin acceptance', () => {
     await page.getByRole('button', { name: 'الوسيط السابق' }).click();
     await expect(page.locator('.custom-home-hero img')).toBeVisible();
     await expect(page.getByLabel('إعلان متحرك')).toContainText('شحن محلي وخيارات متعددة');
-    await expect(page.getByRole('heading', { name: 'تسوق حسب التصنيف' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'تسوق حسب التصنيف', exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'متاجرنا الشريكة' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'منتجات مختارة' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'حملات المتجر' })).toBeVisible();

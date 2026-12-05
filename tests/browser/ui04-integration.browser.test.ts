@@ -172,14 +172,16 @@ describe('UI04 actual API integration in an isolated fixture database',()=>{
       const ticker=await page.locator('.site-top-ticker-slot').boundingBox();
       const header=await page.locator('.site-header').boundingBox();
       const hero=await page.locator('.custom-home-hero').boundingBox();
-      const categories=await page.locator('.home-immediate-categories').boundingBox();
+      const categories=await page.locator('.hero-floating-categories').boundingBox();
       const filters=await page.locator('.home-immediate-filters').boundingBox();
       expect(ticker!.y).toBe(0);expect(header!.y).toBeCloseTo(ticker!.height,0);
       expect(hero!.y).toBeCloseTo(ticker!.height,0);expect(hero!.height+ticker!.height).toBeCloseTo(900,0);
-      expect(categories!.y).toBeGreaterThanOrEqual(hero!.y+hero!.height);
-      expect(filters!.y).toBeGreaterThanOrEqual(categories!.y+categories!.height);
-      expect(await page.locator('.is-lead-hero-cluster').evaluate(el=>el.nextElementSibling?.classList.contains('home-immediate-categories'))).toBe(true);
-      expect(await page.locator('.home-immediate-categories').evaluate(el=>el.nextElementSibling?.classList.contains('home-immediate-filters'))).toBe(true);
+      // R12 moves the same carousel into the hero; filters still follow the full hero.
+      expect(categories!.y).toBeGreaterThanOrEqual(hero!.y);
+      expect(categories!.y+categories!.height).toBeLessThanOrEqual(hero!.y+hero!.height);
+      expect(filters!.y).toBeGreaterThanOrEqual(hero!.y+hero!.height);
+      await expect(page.locator('.home-immediate-categories')).toHaveCount(0);
+      expect(await page.locator('.is-lead-hero-cluster').evaluate(el=>el.nextElementSibling?.classList.contains('home-immediate-filters'))).toBe(true);
       await expect(page.locator('.custom-announcement-ticker')).toHaveCount(1);
       await expect(page.locator('.ticker-sep').first()).toBeVisible();
       if(width<=768){
@@ -233,7 +235,8 @@ describe('UI04 actual API integration in an isolated fixture database',()=>{
       const tickerStart=await tickerTrack.evaluate(el=>getComputedStyle(el).transform);await page.waitForTimeout(250);expect(await tickerTrack.evaluate(el=>getComputedStyle(el).transform)).not.toBe(tickerStart);
       await ticker.hover();expect(await tickerTrack.evaluate(el=>getComputedStyle(el).animationPlayState)).toBe('paused');
       const track=page.locator('.cinematic-cat-track');await page.locator('.cinematic-cat-viewport').scrollIntoViewIfNeeded();
-      await page.mouse.move(0,0);const y=await page.evaluate(()=>scrollY);
+      // Categories now float inside the visible hero; (0,0) can still hover the ticker.
+      await page.mouse.move(1,200);const y=await page.evaluate(()=>scrollY);
       expect(await tickerTrack.evaluate(el=>getComputedStyle(el).animationPlayState)).toBe('running');
       const cycle=await track.evaluate(async(el)=>{
         const x=()=>new DOMMatrixReadOnly(getComputedStyle(el).transform).m41;
@@ -305,7 +308,19 @@ describe('UI04 actual API integration in an isolated fixture database',()=>{
       const promo=page.locator('.cinematic-promo-slider');expect(await promo.evaluate(el=>(el as HTMLElement).style.getPropertyValue('--promo-per-view'))).toBe('2');expect(await promo.evaluate(el=>(el as HTMLElement).style.getPropertyValue('--promo-gap'))).toBe('24px');
       const promoStart=await promo.evaluate(el=>(el as HTMLElement).style.getPropertyValue('--promo-offset-index'));await page.waitForTimeout(3100);expect(await promo.evaluate(el=>(el as HTMLElement).style.getPropertyValue('--promo-offset-index'))).toBe(promoStart);
       const tickerTrack=page.locator('.custom-announcement-ticker-track');expect(await tickerTrack.evaluate(el=>getComputedStyle(el).animationDuration)).toBe('30s');await page.locator('.custom-announcement-ticker').hover();expect(await tickerTrack.evaluate(el=>getComputedStyle(el).animationPlayState)).toBe('running');
-      for(const [width,height]of [[1440,620],[768,480],[390,380]]){await page.setViewportSize({width:width!,height:900});await expect(page.locator('.custom-home-hero')).not.toHaveClass(/is-fullscreen/);expect((await page.locator('.custom-home-hero').boundingBox())!.height).toBe(height)}
+      for(const [width,height]of [[1440,620],[768,480],[390,380]]){
+        await page.setViewportSize({width:width!,height:900});
+        const heroElement=page.locator('.custom-home-hero');
+        await expect(heroElement).not.toHaveClass(/is-fullscreen/);
+        // Height is the existing minimum; R12's added content must remain inside it without clipping.
+        await expect(heroElement).toHaveCSS('min-height',`${height}px`);
+        const bounds=(await heroElement.boundingBox())!;
+        expect(bounds.height).toBeGreaterThanOrEqual(height!);
+        const copy=(await heroElement.locator('.custom-home-copy').boundingBox())!;
+        const categories=(await heroElement.locator('.hero-floating-categories').boundingBox())!;
+        expect(copy.y+copy.height).toBeLessThanOrEqual(categories.y);
+        expect(categories.y+categories.height).toBeLessThanOrEqual(bounds.y+bounds.height);
+      }
       expect(errors).toEqual([]);
     }finally{await page.context().close()}
   },60000);

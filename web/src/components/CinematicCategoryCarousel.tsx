@@ -18,6 +18,8 @@ export default function CinematicCategoryCarousel({
   gap = 20,
   intervalSeconds = 8,
   autoplay = true,
+  variant = 'default',
+  circleSize,
 }: {
   categories: CategoryCarouselItem[];
   label: string;
@@ -25,6 +27,8 @@ export default function CinematicCategoryCarousel({
   gap?: number;
   intervalSeconds?: number;
   autoplay?: boolean;
+  variant?: 'default' | 'hero-overlay';
+  circleSize?: number;
 }) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
@@ -60,6 +64,15 @@ export default function CinematicCategoryCarousel({
       const nextItems = String(Math.min(itemsPerView, width <= 620 ? 3 : width <= 1024 ? 4 : itemsPerView));
       if (viewport.style.getPropertyValue('--cat-viewport-width') !== nextWidth) viewport.style.setProperty('--cat-viewport-width', nextWidth);
       if (viewport.style.getPropertyValue('--cat-visible-items') !== nextItems) viewport.style.setProperty('--cat-visible-items', nextItems);
+      if (variant === 'hero-overlay') {
+        const carousel = viewport.parentElement;
+        const circle = viewport.querySelector<HTMLElement>('.cinematic-cat-circle');
+        if (carousel && circle) {
+          const bounds = circle.getBoundingClientRect();
+          const center = `${bounds.top - carousel.getBoundingClientRect().top + bounds.height / 2}px`;
+          if (carousel.style.getPropertyValue('--cat-circle-center') !== center) carousel.style.setProperty('--cat-circle-center', center);
+        }
+      }
     };
     measure();
     // Writing sizing variables inside ResizeObserver can trigger another layout delivery.
@@ -70,7 +83,7 @@ export default function CinematicCategoryCarousel({
     });
     observer.observe(viewport);
     return () => { observer.disconnect(); frameWindow.cancelAnimationFrame(resizeFrame); };
-  }, [itemsPerView]);
+  }, [itemsPerView, circleSize, variant]);
 
   const canLoop = categories.length >= 2 && !reducedMotion && (autoplay || categories.length > itemsPerView);
   const repeatSets = canLoop ? (categories.length <= 4 ? 4 : 3) : 1;
@@ -191,11 +204,12 @@ export default function CinematicCategoryCarousel({
   const style = {
     '--cat-items': Math.max(itemsPerView, 2),
     '--cat-gap': `${gap}px`,
+    ...(circleSize ? { '--cat-circle-size': `${circleSize}px` } : {}),
   } as CSSProperties;
 
   return (
     <div
-      className="cinematic-cat-carousel"
+      className={`cinematic-cat-carousel${variant === 'hero-overlay' ? ' is-hero-overlay' : ''}`}
       style={style}
       role="region"
       aria-label={label}

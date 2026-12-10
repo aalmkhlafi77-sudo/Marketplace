@@ -1,3 +1,4 @@
+import { DEFAULT_PRODUCT_IMAGE_MOTION, type ProductImageMotionConfig } from '../../../src/modules/customization/product-image-motion';
 import type { PlatformContactChannel } from '../../../src/modules/customization/platform-contact';
 import { DEFAULT_FILTER_BUTTON, type FilterButtonConfig } from '../../../src/modules/customization/filter-button';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
@@ -151,6 +152,7 @@ export interface CustomizationDocument {
   contact: { whatsappTemplate: string; channels?: PlatformContactChannel[] };
   bottomNav: BottomNavConfig;
   filterButton?: FilterButtonConfig;
+  productImageMotion?: ProductImageMotionConfig;
   socialLinks: SocialLinkItem[];
   aboutPage: AboutPageConfig;
   homePage?: HomePageConfig;
@@ -183,6 +185,7 @@ function normalizeDoc(doc: CustomizationDocument | null): CustomizationDocument 
     ...doc,
     bottomNav: { ...DEFAULT_BOTTOM_NAV_CONFIG, ...(doc.bottomNav ?? {}) },
     filterButton: { ...DEFAULT_FILTER_BUTTON, ...doc.filterButton },
+    productImageMotion: { ...DEFAULT_PRODUCT_IMAGE_MOTION, ...doc.productImageMotion },
     socialLinks: Array.isArray(doc.socialLinks) ? doc.socialLinks : [],
     aboutPage: { ...DEFAULT_ABOUT_PAGE_CONFIG, ...(doc.aboutPage ?? {}) },
     homePage: { ...DEFAULT_HOME_PAGE, ...doc.homePage, gallery: { ...DEFAULT_HOME_PAGE.gallery, ...doc.homePage?.gallery } },

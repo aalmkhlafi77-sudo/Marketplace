@@ -1,3 +1,4 @@
+import { DEFAULT_PRODUCT_IMAGE_MOTION, type ProductImageMotionConfig } from '../../../src/modules/customization/product-image-motion';
 import type { PlatformContactChannel } from '../../../src/modules/customization/platform-contact';
 import { DEFAULT_FILTER_BUTTON, type FilterButtonConfig } from '../../../src/modules/customization/filter-button';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -66,6 +67,7 @@ interface Document {
   contact: { whatsappTemplate: string; channels?: PlatformContactChannel[] };
   bottomNav: BottomNavConfig;
   filterButton?: FilterButtonConfig;
+  productImageMotion?: ProductImageMotionConfig;
   socialLinks: SocialLinkItem[];
   aboutPage: AboutPageConfig;
   homePage?: HomePageConfig;
@@ -87,6 +89,7 @@ const fallback: Document = {
   footer: { tagline: 'اكتشف منتجات المتاجر وتواصل معها مباشرة.', links: [] },
   contact: { whatsappTemplate: 'مرحباً، أستفسر عن {{productTitle}} في متجر {{storeName}}. {{variant}} {{note}} {{productUrl}}' },
   bottomNav: DEFAULT_BOTTOM_NAV_CONFIG,
+  productImageMotion: DEFAULT_PRODUCT_IMAGE_MOTION,
   socialLinks: [],
   aboutPage: DEFAULT_ABOUT_PAGE_CONFIG,
   sections: [],
@@ -104,6 +107,7 @@ function normalizeAdminDocument(doc: Partial<Document> | null | undefined): Docu
     contact: { ...fallback.contact, ...(doc.contact ?? {}) },
     bottomNav: { ...DEFAULT_BOTTOM_NAV_CONFIG, ...(doc.bottomNav ?? {}) },
     filterButton: { ...DEFAULT_FILTER_BUTTON, ...doc.filterButton },
+    productImageMotion: { ...DEFAULT_PRODUCT_IMAGE_MOTION, ...doc.productImageMotion },
     socialLinks: Array.isArray(doc.socialLinks) ? doc.socialLinks : [],
     aboutPage: { ...DEFAULT_ABOUT_PAGE_CONFIG, ...(doc.aboutPage ?? {}) },
     sections: Array.isArray(doc.sections) ? doc.sections : [],
@@ -736,6 +740,20 @@ export default function AdminCustomization() {
               {([['textColor', 'لون نص التصفية'], ['iconColor', 'لون أيقونة التصفية'], ['glowColor', 'لون توهج التصفية']] as const).map(([key, label]) => <label className="form-field" key={key}><span>{label}</span><input type="color" aria-label={label} value={(document.filterButton ?? DEFAULT_FILTER_BUTTON)[key]} onChange={event => setDocument(current => ({ ...current, filterButton: { ...DEFAULT_FILTER_BUTTON, ...current.filterButton, [key]: event.target.value } }))} /></label>)}
               <label className="form-field"><span>عتامة الزجاج % (الأقل أكثر شفافية)</span><input aria-label="عتامة زجاج التصفية" type="number" min="0" max="75" value={(document.filterButton ?? DEFAULT_FILTER_BUTTON).glassOpacity} onChange={event => setDocument(current => ({ ...current, filterButton: { ...DEFAULT_FILTER_BUTTON, ...current.filterButton, glassOpacity: Number(event.target.value) } }))} /></label>
               <label><input type="checkbox" checked={(document.filterButton ?? DEFAULT_FILTER_BUTTON).effectsEnabled} onChange={event => setDocument(current => ({ ...current, filterButton: { ...DEFAULT_FILTER_BUTTON, ...current.filterButton, effectsEnabled: event.target.checked } }))} />تفعيل حركة وتوهج التصفية</label>
+            </fieldset>
+            <fieldset className="customization-category-options">
+              <legend>حركة صور بطاقات المنتجات</legend>
+              <p className="muted">تطبق على صور المنتجات في المتجر. الدوران يعمل عند استخدام الماوس؛ وتبقى الروابط واللمس كما هي.</p>
+              {(() => {
+                const motion = { ...DEFAULT_PRODUCT_IMAGE_MOTION, ...document.productImageMotion };
+                const patch = (changes: Partial<ProductImageMotionConfig>) => setDocument(current => ({ ...current, productImageMotion: { ...DEFAULT_PRODUCT_IMAGE_MOTION, ...current.productImageMotion, ...changes } }));
+                return <>
+                  <label><input type="checkbox" checked={motion.enabled} onChange={event => patch({ enabled: event.target.checked })} />تفعيل حركة صور المنتجات</label>
+                  <label className="form-field"><span>تأثير تبديل الصورة</span><select value={motion.effect} disabled={!motion.enabled} onChange={event => patch({ effect: event.target.value as ProductImageMotionConfig['effect'] })}><option value="fade">التلاشي</option><option value="flip">الدوران الأفقي 180°</option></select></label>
+                  <label className="form-field"><span>اتجاه الدوران</span><select value={motion.direction} disabled={!motion.enabled || motion.effect !== 'flip'} onChange={event => patch({ direction: event.target.value as ProductImageMotionConfig['direction'] })}><option value="right">اليمين</option><option value="left">اليسار</option></select></label>
+                  <label className="form-field"><span>سرعة الدوران</span><select value={motion.speed} disabled={!motion.enabled || motion.effect !== 'flip'} onChange={event => patch({ speed: event.target.value as ProductImageMotionConfig['speed'] })}><option value="slow">بطيئة (900 مللي ثانية)</option><option value="medium">متوسطة (650 مللي ثانية)</option><option value="fast">سريعة (400 مللي ثانية)</option></select></label>
+                </>;
+              })()}
             </fieldset>
             <label className="form-field"><span>قالب الرسالة الموحد</span><textarea dir="auto" maxLength={500} value={document.contact.whatsappTemplate} onChange={(event) => setDocument((current) => ({ ...current, contact: { ...current.contact, whatsappTemplate: event.target.value } }))} /></label>
             <p className="muted small">الحقول المسموح بها: {'{{productTitle}}'}, {'{{storeName}}'}, {'{{variant}}'}, {'{{note}}'}, {'{{productUrl}}'}. لا يتم إرسال الرسالة من المنصة؛ يفتح الرابط تطبيق واتساب للمستخدم.</p>

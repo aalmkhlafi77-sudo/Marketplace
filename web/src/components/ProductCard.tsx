@@ -1,3 +1,5 @@
+import { DEFAULT_PRODUCT_IMAGE_MOTION } from '../../../src/modules/customization/product-image-motion';
+import { useCustomization } from '../contexts/CustomizationContext';
 import { useState, type MouseEvent } from 'react';
 import { Link } from 'react-router';
 import InquiryAction from './InquiryAction';
@@ -51,6 +53,9 @@ export default function ProductCard({ item, catalogHref, catalogKey }: { item: P
   const detailState = catalogHref ? { catalogHref, catalogKey } : undefined;
   const [selectedColor, setSelectedColor] = useState('');
   const [wishBusy, setWishBusy] = useState(false);
+  const [loadedSecondary, setLoadedSecondary] = useState<string | null>(null);
+  const { customization } = useCustomization();
+  const motion = { ...DEFAULT_PRODUCT_IMAGE_MOTION, ...customization?.productImageMotion };
   const { has, toggle } = useWishlist();
   const wishKey = item.id ?? item.slug;
   const isSaved = has(wishKey) || has(item.slug);
@@ -84,14 +89,14 @@ export default function ProductCard({ item, catalogHref, catalogKey }: { item: P
         : { label: 'متاح', tone: 'ok', showCorner: false };
 
   return (
-    <article className="card product-card ui-studio-storefront">
+    <article className="card product-card ui-studio-storefront" data-image-motion={motion.enabled ? motion.effect : 'off'} data-image-direction={motion.direction} data-image-speed={motion.speed}>
       <div className="product-card-media-wrap">
-        <Link className={`product-card-media${secondaryImage ? ' has-secondary' : ''}`} to={`/products/${item.slug}`} state={detailState} aria-label={`عرض ${item.title}`}>
+        <Link className={`product-card-media${secondaryImage && loadedSecondary === secondaryImage ? ' has-secondary' : ''}`} to={`/products/${item.slug}`} state={detailState} aria-label={`عرض ${item.title}`}>
           {primaryImage ? (
             <>
               <img className="product-media-primary" src={`/${primaryImage}`} alt={item.title} loading="lazy" />
               {secondaryImage && (
-                <img className="product-media-secondary" src={`/${secondaryImage}`} alt="" aria-hidden="true" loading="lazy" />
+                <img className="product-media-secondary" src={`/${secondaryImage}`} alt="" aria-hidden="true" loading="lazy" onLoad={() => setLoadedSecondary(secondaryImage)} onError={() => setLoadedSecondary(current => current === secondaryImage ? null : current)} />
               )}
             </>
           ) : (

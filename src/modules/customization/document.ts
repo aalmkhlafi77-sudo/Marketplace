@@ -1,6 +1,14 @@
 import { platformContactSchema } from './platform-contact.js';
 import { z } from 'zod';
 import { DEFAULT_FILTER_BUTTON } from './filter-button.js';
+import { DEFAULT_PRODUCT_IMAGE_MOTION, PRODUCT_IMAGE_EFFECTS, PRODUCT_IMAGE_DIRECTIONS, PRODUCT_IMAGE_SPEEDS } from './product-image-motion.js';
+
+const productImageMotionSchema = z.object({
+  effect: z.enum(PRODUCT_IMAGE_EFFECTS).default(DEFAULT_PRODUCT_IMAGE_MOTION.effect),
+  direction: z.enum(PRODUCT_IMAGE_DIRECTIONS).default(DEFAULT_PRODUCT_IMAGE_MOTION.direction),
+  speed: z.enum(PRODUCT_IMAGE_SPEEDS).default(DEFAULT_PRODUCT_IMAGE_MOTION.speed),
+  enabled: z.boolean().default(DEFAULT_PRODUCT_IMAGE_MOTION.enabled),
+}).strict().default(DEFAULT_PRODUCT_IMAGE_MOTION);
 import { DEFAULT_HOME_PAGE } from './home-page.js';
 
 const color = z.string().regex(/^#[0-9a-fA-F]{6}$/);
@@ -291,6 +299,7 @@ export const customizationDocumentSchema = z.object({
   contact: contactSchema,
   bottomNav: bottomNavSchema,
   filterButton: filterButtonSchema,
+  productImageMotion: productImageMotionSchema,
   socialLinks: z.array(socialLinkItemSchema).max(15).default([]),
   aboutPage: aboutPageSchema,
   homePage: homePageSchema,
@@ -336,6 +345,7 @@ export const DEFAULT_CUSTOMIZATION: CustomizationDocument = {
   footer: { tagline: 'اكتشف منتجات المتاجر وتواصل معها مباشرة.', links: [] },
   contact: { whatsappTemplate: contactTemplateDefault, channels: [] },
   filterButton: DEFAULT_FILTER_BUTTON,
+  productImageMotion: DEFAULT_PRODUCT_IMAGE_MOTION,
   bottomNav: {
     enabled: true,
     showLabels: true,
